@@ -1,0 +1,43 @@
+extends Node
+
+signal completed(result: Dictionary)
+signal status_changed(status: String)
+
+# Providers return images in the drawing engine's RGBA format. The shared
+# workspace owns prompts, sources, previews, history, and acceptance.
+var provider_id := ""
+var provider_title := ""
+var model_title := ""
+var destination := ""
+var online := false
+var supports_references := false
+var supports_selection := false
+var supports_transparency := false
+var max_references := 0
+var sizes: Array[Vector2i] = []
+var qualities: Array[String] = []
+var busy := false
+
+
+func ready_to_create() -> bool:
+	return false
+
+
+func output_estimate(_size: Vector2i, _quality: int) -> int:
+	return 0
+
+
+func allowance_estimate(_request: Dictionary) -> int:
+	return 0
+
+
+func is_simulated() -> bool:
+	return false
+
+
+func start(_request: Dictionary) -> String:
+	return "This artwork service is unavailable."
+
+
+func cancel() -> void:
+	pass

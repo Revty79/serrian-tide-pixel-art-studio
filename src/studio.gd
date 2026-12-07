@@ -8,6 +8,7 @@ const Character = preload("res://src/character_view.gd")
 const CharacterProfile = preload("res://src/character_profile.gd")
 const Construction = preload("res://src/character_construction.gd")
 const ConstructionView = preload("res://src/construction_view.gd")
+const AssistedView = preload("res://src/assisted_view.gd")
 
 const PRESETS := [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const PROJECT_EXTENSION := "pixelstudio"
@@ -15,7 +16,7 @@ const ART_FILTER := "*.pixelstudio ; Editable artwork"
 const CHARACTER_FILTER := "*.pixelcharacter ; Editable character"
 const CONSTRUCTION_FILTER := "*.pixelbuild ; Original character creation"
 const PNG_FILTER := "*.png ; PNG image"
-const IDEAS := ["Create creatures and environments", "Create clothing and equipment", "Buildings and scenery", "Terrain and tiles", "Describe what I want to create", "Turn a picture into pixel art", "Turn a sketch into finished artwork", "Create with AI"]
+const IDEAS := ["Create clothing and equipment", "Terrain and tiles", "Animation", "Reusable parts"]
 const FUTURE := {
 	"Animation Studio": "A workspace for building motion one frame at a time. Explore the selectable sample frames in the Draw Artwork timeline.",
 	"Equipment Studio": "A workspace for drawing fantasy equipment. See how separate armor and weapon artwork fits together in the Fashion Studio demo.",
@@ -31,9 +32,11 @@ var document: Artwork
 var character: CharacterProfile
 var construction: Construction
 var preferences_path := "user://workspace.cfg"
+var creation_history_path := "user://creation-history"
 var _editor: Editor
 var _character: Character
 var _construction: ConstructionView
+var _assisted: AssistedView
 var _welcome: ScrollContainer
 var _placeholder: CenterContainer
 var _placeholder_title: Label
@@ -83,6 +86,15 @@ func _ready() -> void:
 	_construction.name = "OriginalCharacter"
 	content.add_child(_construction)
 	_construction.action_requested.connect(_request_original)
+	_assisted = AssistedView.new()
+	_assisted.name = "CreateArtwork"
+	_assisted.theme = theme
+	_assisted.history_directory = creation_history_path
+	content.add_child(_assisted)
+	_assisted.choose_picture.connect(_choose_assisted_picture)
+	_assisted.use_drawing_requested.connect(_share_current_drawing)
+	_assisted.open_drawing_requested.connect(_open_assisted_drawing)
+	_assisted.add_layer_requested.connect(_add_assisted_layer)
 	_build_placeholder(content)
 	_show_workspace("Welcome")
 
@@ -156,7 +168,7 @@ func _build_navigation(parent: Node) -> void:
 	var tabs := UI.row(UI.margin(bar, 8, 3, 8, 3), 2)
 	var group := ButtonGroup.new()
 	group.allow_unpress = true
-	var workspaces := ["Draw Artwork", "Original Character", "Fashion Studio"]
+	var workspaces := ["Draw Artwork", "Create Artwork", "Original Character", "Fashion Studio"]
 	workspaces.append_array(FUTURE.keys())
 	for workspace in workspaces:
 		var button := UI.button(workspace, "Open %s." % workspace, _show_workspace.bind(workspace), "ghost")
@@ -187,19 +199,23 @@ func _build_welcome(parent: Node) -> void:
 	intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UI.spacer(intro, 1, 7)
 	intro.add_child(UI.label("What would you like\nto create today?", 38, UI.TEXT, "heading"))
-	intro.add_child(UI.wrapped("Build an original character from simple shapes, or start with a blank drawing.", 16))
+	intro.add_child(UI.wrapped("Make artwork for any idea. Start with a description, work from a picture, or draw by hand.", 16))
 	UI.spacer(intro, 1, 5)
 	var actions := UI.row(intro, 8)
-	var character_button := UI.button("Create an original character", "Start from an empty page and build an editable body shape.", _show_workspace.bind("Original Character"), "primary", "plus")
-	character_button.name = "WelcomeOriginal"
-	actions.add_child(character_button)
+	var assist := UI.button("Create artwork", "Start with a description, picture, or both.", _show_workspace.bind("Create Artwork"), "primary", "plus")
+	assist.name = "WelcomeAssist"
+	actions.add_child(assist)
 	actions.add_child(UI.button("Draw from scratch", "Start with a blank drawing.", _request.bind("new"), "", "pencil"))
 	var files := UI.row(intro, 6)
+	var character_button := UI.button("Create an original character", "Start from an empty page and build an editable body shape.", _show_workspace.bind("Original Character"), "ghost")
+	character_button.name = "WelcomeOriginal"
+	files.add_child(character_button)
 	var fashion := UI.button("Fashion Studio", "Dress and customize a character using available artwork.", _show_workspace.bind("Fashion Studio"), "ghost")
 	fashion.name = "WelcomeCharacter"
 	files.add_child(fashion)
 	files.add_child(UI.button("Open saved work", "Open a saved drawing or character.", _request.bind("open_any"), "ghost", "folder"))
-	files.add_child(UI.button("Import a picture", "Open a PNG picture and keep the original on disk.", _request.bind("import"), "ghost", "import"))
+	var picture_actions := UI.row(intro, 6)
+	picture_actions.add_child(UI.button("Turn a picture into pixel art", "Open the converter. Choose local tools or an AI request.", _show_conversion, "ghost", "import"))
 	UI.spacer(intro, 1, 9)
 	var preview := UI.panel(UI.INSET, 9, UI.LINE)
 	preview.custom_minimum_size.x = 420
@@ -240,8 +256,6 @@ func _build_welcome(parent: Node) -> void:
 		var label := UI.label(idea, 13, UI.MUTED)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(label)
-		if idea == "Create with AI":
-			card.tooltip_text = "A future way to make artwork from a written description."
 
 
 func _welcome_card(parent: Node, title: String, summary: String, caption: String, action: Callable) -> void:
@@ -291,6 +305,7 @@ func _show_workspace(workspace: String) -> void:
 		_install_original(Construction.new())
 	_welcome.visible = workspace == "Welcome"
 	_editor.visible = workspace == "Draw Artwork"
+	_assisted.visible = workspace == "Create Artwork"
 	_character.visible = workspace == "Fashion Studio"
 	_construction.visible = workspace == "Original Character"
 	_placeholder.visible = FUTURE.has(workspace)
@@ -310,6 +325,7 @@ func _install_document(value: Artwork) -> void:
 func _request(action: String) -> void:
 	_editor.canvas.finish_gesture()
 	match action:
+		"assist": _show_workspace("Create Artwork")
 		"new": _protect_changes(_new_artwork)
 		"open": _protect_changes(_open_project_dialog)
 		"open_any": _open_any_dialog()
@@ -320,6 +336,63 @@ func _request(action: String) -> void:
 		"export": _export_dialog()
 		"duplicate": _duplicate_drawing()
 		"scale", "space", "export_size": _size_dialog(action)
+
+
+func _show_conversion() -> void:
+	_show_workspace("Create Artwork")
+	_assisted._set_mode(1)
+
+
+func _choose_assisted_picture(callback: Callable) -> void:
+	_choose_file("Choose a picture to work from", "*.png, *.jpg, *.jpeg ; PNG or JPEG picture", FileDialog.FILE_MODE_OPEN_FILE, callback)
+
+
+func _share_current_drawing() -> void:
+	if document == null:
+		_assisted._set_status("Open or create a drawing first.")
+		return
+	if not Artwork.memory_available(Artwork.pixel_bytes(document.dimensions) * 2):
+		_assisted._set_status("There is not enough memory to copy this drawing. Try closing another app or use a smaller picture.")
+		return
+	_editor.canvas.finish_gesture()
+	_assisted.set_source(document.composite(), document.title, document.protected_path, document.get_instance_id(), document.revision_number())
+
+
+func _open_assisted_drawing(picture: Image, original_path: String) -> void:
+	_protect_changes(func() -> void:
+		if not Artwork.memory_available(Artwork.pixel_bytes(picture.get_size())):
+			_assisted._set_status("There is not enough room to copy this picture into a new drawing. Try a smaller size.")
+			return
+		var editable := Artwork.new(picture.get_size())
+		editable.title = "Created artwork"
+		editable.protected_path = original_path
+		editable.layers[0] = Artwork.make_layer("Created picture", picture.duplicate())
+		_install_document(editable)
+		_editor.set_notice("Picture opened as one editable layer. Save it as a drawing to keep your work.")
+	)
+
+
+func _add_assisted_layer(picture: Image, selection: Rect2i, drawing_id: int, revision: int) -> void:
+	if document == null:
+		_assisted._set_status("There is no drawing to add this picture to. Use Open as new drawing.")
+		return
+	_editor.canvas.finish_gesture()
+	if selection.has_area() and (drawing_id != document.get_instance_id() or revision != document.revision_number()):
+		_assisted._set_status("The drawing has changed since you selected the area. Open this result as a new drawing or start a new selection.")
+		return
+	var layer := picture
+	if not selection.has_area():
+		layer = preload("res://src/assisted_art.gd").fit_picture(picture, document.dimensions, _assisted._fit.selected)
+		if layer == null:
+			_assisted._set_status("This picture does not fit in drawing memory. Open it at a smaller size.")
+			return
+	var issue := document.add_picture_layer(layer, "Created picture", selection)
+	if not issue.is_empty():
+		_assisted._set_status(issue)
+		return
+	_show_workspace("Draw Artwork")
+	_editor.show_document(document)
+	_editor.set_notice("Picture added as an editable layer. Use Undo to remove the change.")
 
 
 func _protect_changes(proceed: Callable, allow_discard := true) -> void:

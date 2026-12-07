@@ -87,6 +87,10 @@ func mark_clean() -> void:
 	_saved_revision = _revision
 
 
+func revision_number() -> int:
+	return _revision
+
+
 func copy_for_variation():
 	if not memory_available(allocated_bytes()):
 		return null
@@ -201,6 +205,38 @@ func add_layer() -> bool:
 	layers.insert(selected, make_layer(layer_name, null if large() else blank(dimensions)))
 	_record(before)
 	return true
+
+
+func add_picture_layer(picture: Image, layer_name: String, selection := Rect2i()) -> String:
+	if not _pending.is_empty() or layers.size() >= MAX_LAYERS:
+		return "This drawing has no room for another layer. Finish the current edit or open the picture as a new drawing."
+	var bytes := pixel_bytes(dimensions)
+	if allocated_bytes() + bytes > LAYER_BYTES_LIMIT or not memory_available(bytes):
+		return "There is not enough room for a picture layer at this size. Open it as a new drawing instead."
+	var before := _snapshot()
+	var result := picture
+	if selection.has_area():
+		if not Rect2i(Vector2i.ZERO, dimensions).encloses(selection) or picture.get_size() != selection.size:
+			return "This selection no longer fits the drawing. Make a new selection or open a new drawing."
+		var copy_bytes := 0
+		for layer in layers:
+			if layer.visible and layer.image:
+				copy_bytes += bytes
+		if copy_bytes + bytes > HISTORY_BYTES_LIMIT or not memory_available(copy_bytes + bytes):
+			return "There is not enough memory to keep this change in Undo. Open the accepted picture as a new drawing."
+		result = blank(dimensions)
+		result.blit_rect(picture, Rect2i(Vector2i.ZERO, selection.size), selection.position)
+		for layer in layers:
+			if layer.visible and layer.image:
+				var copy: Image = layer.image.duplicate()
+				copy.fill_rect(selection, CLEAR)
+				layer.image = copy
+	elif picture.get_size() != dimensions:
+		return "Choose a picture size that fits this drawing."
+	layers.append(make_layer(layer_name, result))
+	selected = layers.size() - 1
+	_record(before)
+	return ""
 
 
 func rename_layer(layer_name: String) -> void:

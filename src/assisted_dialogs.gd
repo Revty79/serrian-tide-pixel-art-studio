@@ -1,0 +1,221 @@
+extends Control
+
+const UI = preload("res://src/studio_style.gd")
+const History = preload("res://src/assisted_history.gd")
+const Online = preload("res://src/openai_image_provider.gd")
+
+
+static func money(amount: int) -> String:
+	if amount > 0 and amount < 10000:
+		return "$%.4f" % (amount / 1000000.0)
+	return "$%.2f" % (amount / 1000000.0)
+
+
+func _panel(title: String, width: int, height: int, button: String, confirm := false) -> Array:
+	var dialog := AcceptDialog.new()
+	dialog.title = title
+	dialog.theme = theme
+	dialog.ok_button_text = button
+	if confirm:
+		dialog.add_cancel_button("Cancel")
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.confirmed.connect(dialog.queue_free)
+	add_child(dialog)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(width, height)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	dialog.add_child(scroll)
+	var column := UI.column(scroll, 8)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return [dialog, column]
+
+
+func confirm_online(job: Dictionary, destination: String, output: int, hold: int, store: History, send: Callable) -> void:
+	var ui := _panel("Review your %s request" % destination, 548, 295, "Send to %s" % destination, true)
+	var dialog: AcceptDialog = ui[0]
+	var column: VBoxContainer = ui[1]
+	column.add_child(UI.label("One picture · %d × %d" % [job.size.x, job.size.y], 19, UI.TEXT, "heading"))
+	var preview := TextEdit.new()
+	preview.text = job.prompt
+	preview.editable = false
+	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	preview.custom_minimum_size.y = 105
+	column.add_child(preview)
+	if job.images.is_empty():
+		column.add_child(UI.wrapped("The description and settings will be sent to %s." % destination))
+	else:
+		column.add_child(UI.wrapped("%s will receive %d selected picture(s) along with the description and settings. Large pictures may be resized before sending." % [destination, job.images.size()]))
+		column.add_child(UI.wrapped(", ".join(job.names), 13, UI.TEXT))
+	column.add_child(UI.wrapped("Estimated image output %s. Local allowance reservation %s, including inputs. Actual billing can differ." % [money(output), money(hold)]))
+	if (store.monthly_estimate() + hold) >= store.allowance * 0.8:
+		column.add_child(UI.wrapped("This request brings the studio close to its local monthly allowance.", 14, UI.ACCENT))
+	if not job.get("simulated", false):
+		column.add_child(UI.wrapped("Cancelling after sending may still result in a charge."))
+	else:
+		column.add_child(UI.wrapped("Simulated response. The test makes no request to OpenAI and uses no credits.", 14, UI.ACCENT))
+	dialog.confirmed.connect(send, CONNECT_ONE_SHOT)
+	dialog.popup_centered()
+
+
+func art_options(labels: Array, values: Dictionary, mode: int, changed: Callable) -> void:
+	var ui := _panel("Extra choices for your picture", 548, 430, "Use choices", true)
+	var dialog: AcceptDialog = ui[0]
+	var column: VBoxContainer = ui[1]
+	column.add_child(UI.wrapped("Use your own words in any box. Leave a box blank to let the idea guide the result."))
+	var examples := ["Hand-painted pixel art, ink drawing, or your own style", "Simple shapes or highly detailed", "From above, eye level, or another view", "Morning sun, candlelight, or soft shade", "Muted greens, bright colors, or any palette", "A quiet garden or simple clear space", "A game sprite, website border, or anything else"]
+	var fields := {}
+	for index in range(labels.size()):
+		var row := UI.row(column, 8)
+		var label := UI.label(labels[index])
+		label.custom_minimum_size.x = 160
+		row.add_child(label)
+		var input := LineEdit.new()
+		input.placeholder_text = examples[index]
+		input.text = str(values.get(labels[index], ""))
+		input.max_length = 300
+		input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(input)
+		fields[labels[index]] = input
+	var row := UI.row(column, 8)
+	row.add_child(UI.label("Finished background"))
+	var background := OptionButton.new()
+	for caption in ["Let the model choose", "Clear background", "Solid background"]:
+		background.add_item(caption)
+	var backgrounds := ["auto", "transparent", "opaque"]
+	background.select(maxi(0, backgrounds.find(values.get("background", "auto"))))
+	row.add_child(background)
+	var reinterpret := CheckButton.new()
+	reinterpret.text = "Let AI rearrange the picture"
+	reinterpret.button_pressed = values.get("reinterpret", false)
+	reinterpret.visible = mode == 1
+	column.add_child(reinterpret)
+	dialog.confirmed.connect(func() -> void:
+		var edited := {"background": backgrounds[background.selected], "reinterpret": reinterpret.button_pressed}
+		for label in fields:
+			edited[label] = fields[label].text.strip_edges()
+		changed.call(edited)
+	)
+	dialog.popup_centered()
+
+
+func setup(provider: Online, store: History, notice: Callable) -> void:
+	var ui := _panel("OpenAI setup", 550, 414, "Done")
+	var dialog: AcceptDialog = ui[0]
+	var column: VBoxContainer = ui[1]
+	column.add_child(UI.wrapped("An API key lets the studio send requests to your OpenAI developer project. API billing is separate from a ChatGPT subscription. Image requests can use credits or incur charges."))
+	column.add_child(UI.button("Open OpenAI API keys", "Open the official OpenAI developer site in your browser.", func() -> void: OS.shell_open("https://platform.openai.com/api-keys"), "ghost"))
+	var key := LineEdit.new()
+	key.name = "AssistKey"
+	key.secret = true
+	key.max_length = 512
+	key.placeholder_text = "Paste an OpenAI API key for this session"
+	column.add_child(key)
+	var message := UI.wrapped("A key is held in memory only and is removed when the studio closes. Adding a key sends no request.", 13)
+	column.add_child(message)
+	var key_row := UI.row(column, 5)
+	var connect_button := UI.button("Connect or replace key", "Use the key for this session.", func() -> void:
+		if provider.connect_key(key.text):
+			key.clear()
+			message.text = "Key ready for this session. OpenAI checks access when you send your first request."
+		else:
+			message.text = "Paste a valid-looking OpenAI API key and wait for any active request to finish."
+	)
+	connect_button.name = "AssistConnect"
+	key_row.add_child(connect_button)
+	key_row.add_child(UI.button("Disconnect", "Remove the session key and stop waiting for any active request.", func() -> void:
+		provider.disconnect_key()
+		key.clear()
+		message.text = "The key has been removed from this session. A request already sent may still be charged."
+	))
+	column.add_child(HSeparator.new())
+	column.add_child(UI.label("Local monthly spending allowance", 17, UI.TEXT, "heading"))
+	var spending := UI.row(column, 6)
+	var amount := SpinBox.new()
+	amount.name = "AssistAllowance"
+	amount.prefix = "$"
+	amount.step = 0.01
+	amount.min_value = 0
+	amount.max_value = 10000
+	amount.value = store.allowance / 1000000.0
+	amount.custom_minimum_size.x = 130
+	spending.add_child(amount)
+	var allowance_button := UI.button("Save allowance", "Update the studio's allowance for estimated monthly costs. Zero pauses online requests.", func() -> void:
+		amount.apply()
+		if store.set_allowance(roundi(amount.value * 1000000.0)):
+			message.text = "Local allowance saved."
+			notice.call("Local monthly allowance set to %s." % money(store.allowance))
+		else:
+			message.text = "The allowance could not be saved. Check the studio's storage."
+	)
+	allowance_button.name = "AssistSaveAllowance"
+	spending.add_child(allowance_button)
+	column.add_child(UI.wrapped("Estimated this month in this studio: %s. Zero pauses online requests. This allowance cannot see your account balance or control spending elsewhere. OpenAI reports actual charges in your account." % money(store.monthly_estimate()), 13))
+	column.add_child(UI.button("Open OpenAI usage", "See the provider's actual billed usage in your browser.", func() -> void: OS.shell_open("https://platform.openai.com/usage"), "ghost"))
+	dialog.popup_centered()
+
+
+func show_history(store: History, open: Callable, compare: Callable) -> void:
+	var ui := _panel("Creation history", 660, 395, "Done")
+	var dialog: AcceptDialog = ui[0]
+	var column: VBoxContainer = ui[1]
+	var tabs := TabContainer.new()
+	column.add_child(tabs)
+	var artwork := UI.column(tabs, 8)
+	artwork.name = "Artwork results"
+	var heading := UI.wrapped("")
+	artwork.add_child(heading)
+	var results := ItemList.new()
+	results.name = "AssistSavedResults"
+	results.custom_minimum_size.y = 255
+	artwork.add_child(results)
+	var fill := func() -> void:
+		heading.text = "%d stored results · %.1f MiB used. Delete individual results to free space. Pictures shared by several results are stored once." % [store.results.size(), store.bytes_used() / 1048576.0]
+		results.clear()
+		for record: Dictionary in store.results:
+			var description := str(record.get("draft", "")).split("\n")[0]
+			if description.is_empty():
+				description = "Picture conversion"
+			var title := "Simulated · " if record.get("simulated", false) else ""
+			results.add_item(title + description.left(64) + " · " + str(record.get("provider_label", "")))
+		if results.item_count > 0:
+			results.select(0)
+	fill.call()
+	var row := UI.row(artwork, 6)
+	row.add_child(UI.button("Reopen result", "Reopen the picture and its description without running a new request.", func() -> void:
+		var chosen := results.get_selected_items()
+		if not chosen.is_empty():
+			open.call(store.results[chosen[0]])
+			dialog.queue_free()
+	, "primary"))
+	row.add_child(UI.button("Compare with current preview", "Show an earlier result beside your current preview.", func() -> void:
+		var chosen := results.get_selected_items()
+		if not chosen.is_empty():
+			compare.call(store.results[chosen[0]])
+			dialog.queue_free()
+	))
+	row.add_child(UI.button("Delete result", "Remove this result from local history. Saved drawings remain separate.", func() -> void:
+		var chosen := results.get_selected_items()
+		if chosen.is_empty():
+			return
+		var id: String = store.results[chosen[0]].id
+		var confirmation := _panel("Delete this result?", 400, 90, "Delete result", true)
+		confirmation[1].add_child(UI.wrapped("This removes the result from creation history. Drawings and exported pictures you saved separately remain available."))
+		confirmation[0].confirmed.connect(func() -> void:
+			if store.delete_result(id):
+				fill.call()
+			else:
+				heading.text = "The result could not be removed. Check the studio's storage."
+		)
+		confirmation[0].popup_centered()
+	))
+	var usage := UI.column(tabs, 8)
+	usage.name = "Online estimates"
+	usage.add_child(UI.wrapped("Estimated this month in this studio: %s of your %s allowance. Actual charges are available in OpenAI usage." % [money(store.monthly_estimate()), money(store.allowance)]))
+	var log_list := ItemList.new()
+	log_list.custom_minimum_size.y = 255
+	usage.add_child(log_list)
+	for index in range(store.calls.size() - 1, maxi(-1, store.calls.size() - 151), -1):
+		var call: Dictionary = store.calls[index]
+		log_list.add_item("%s · %s · %s" % [call.get("date", ""), money(int(call.get("estimate", 0))), call.get("status", "")])
+	dialog.popup_centered()

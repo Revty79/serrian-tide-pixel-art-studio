@@ -7,7 +7,8 @@
 - When an operation fails, explain what happened, why it happened when known, and what the user can do next.
 - Support guided creation, assisted creation, and precise manual editing. Give experienced artists direct access to manual controls. Use visual choices and live previews where they help, and keep assistance optional.
 - Advertise features as available only after implementation and verification. Clearly identify demonstrations and future functionality.
-- Original artwork creation starts from an empty drawing and gives users control of the shapes and pixels they make. Fashion Studio dresses and equips characters using available artwork. Keep those workflows distinct.
+- Pixel Art Studio is a general-purpose artwork application specializing in pixel art. Support any subject, purpose, proportion, or style the user can describe. Presets, existing artwork, and guided questions are optional starting points. Make sophisticated work easier to create and keep precise manual editing available.
+- Original Character starts with an empty drawing and gives users control of the shapes and pixels they make. Fashion Studio dresses and equips characters using available artwork. Create Artwork supports general-purpose description, reference, and picture workflows.
 
 ## Project boundaries
 
@@ -15,6 +16,12 @@
 - Preserve editable artwork separately from exported images. Protect imported originals, warn before discarding unsaved work, and ask before destructive actions.
 - Treat demonstration artwork as temporary. Permanent character proportions, artwork standards, animation specifications, and equipment rules require owner approval.
 - Work on `main`. Complete the authorized pass and stop at its review boundary before starting another pass.
+
+## Online and offline artwork assistance
+
+- Keep the generation and editing interface provider-independent. Share the editor, reference and selection tools, previews, history, and save and export behavior. Show each provider's verified capabilities and limitations.
+- Keep ordinary drawing available offline. Give users an explicit online or offline choice. Obtain confirmation before any upload or chargeable request. Keep API keys out of saved artwork, history, logs, and Git. Respect the local spending allowance and ask again before any chargeable retry. Offline generation never switches to a paid provider automatically.
+- Use verified runtime and model sources, validate downloads, document licensing, and store runtimes and weights outside Git. Test offline models with external network access disabled before advertising them. Label simulated responses in tests and reports.
 
 ## Artwork dimensions
 

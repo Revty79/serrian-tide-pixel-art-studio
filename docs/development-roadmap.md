@@ -6,6 +6,14 @@ The studio's primary purpose is to help people create original editable artwork,
 
 Fashion Studio customizes an assembled character using the available artwork. Existing character files, guided choices, duplication, drawing copies, and exports stay available here. Reusable body parts and clothing that fits arbitrary new shapes are future work. The current demonstration establishes no permanent proportions or equipment standards.
 
+## General-purpose creation
+
+The **Create Artwork** workspace accepts any subject written in everyday language. Optional questions, style choices, and references can help the user express the idea. The shared workflow compares the result with the original and lets the user open it as a new drawing or add it as a layer. Selected-area edits can protect surrounding pixels locally. Generated images start as an editable layer and can be refined with the existing drawing tools.
+
+Pass 4 delivers local PNG and JPEG pixel conversion and optional online OpenAI image creation and editing. API requests and stored results use the same provider interface as future offline models. Online requests show what will be sent and require approval. A local monthly allowance tracks estimates and can pause online requests. Local conversion changes pixel detail and colors directly on the computer. AI can reinterpret the picture artistically. See the [Pass 4 verification report](pass-4-completion.md).
+
+The authorized Pass 4B adds local AI using stable-diffusion.cpp on Windows. Verify Stable Diffusion 1.5 first, prioritizing AMD Vulkan, then check SDXL on the available hardware. Local packages will have an installation and management screen. Each provider offers only its supported operations and dimensions. Offline generation will remain offline even when a paid provider is configured.
+
 ## Drawing engine delivered in Pass 3
 
 Each side can range independently from 1 through 4,096 pixels. The drawing presets include 2,048 and 4,096 pixels. The controls keep the following operations separate.
@@ -29,6 +37,6 @@ Adding a new artistic detail is an artwork operation. Setting the physical size 
 
 The [Pass 3 completion report](pass-3-completion.md) records measured Windows examples and screenshots. Future gains in crop size, history depth, or layer counts should be justified by actual tests before the studio offers those larger workloads. [Godot 4.5 ImageTexture documentation](https://docs.godotengine.org/en/4.5/classes/class_imagetexture.html)
 
-## Future creation methods
+## Future artwork tools
 
-The welcome screen marks description-based creation, turning a picture into pixel art, finishing a sketch, Create with AI, original clothing and equipment, and creatures and environments as coming later. Future work can connect original bodies and custom components to Fashion Studio after placement and compatibility have been defined and verified.
+Animation, automatic separation into reusable parts, custom garment fitting, and dedicated terrain tools remain future work. The general-purpose workspace can already accept descriptions of creatures, scenery, garments, and props. Future work can connect original bodies and custom components to Fashion Studio after placement and compatibility have been defined and verified.

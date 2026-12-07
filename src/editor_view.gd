@@ -89,6 +89,9 @@ func _build_header() -> void:
 		popup.add_item(caption)
 	popup.id_pressed.connect(func(index: int) -> void: file_action.emit(["scale", "space", "export_size"][index]))
 	row.add_child(size_menu)
+	var assist := UI.button("Create Artwork", "Start with a description or make changes to an existing picture.", func() -> void: file_action.emit("assist"))
+	assist.name = "EditorAssist"
+	row.add_child(assist)
 	for item in [["New", "new", "Start a new drawing (Ctrl+N).", "plus"], ["Open", "open", "Open a saved drawing (Ctrl+O).", "folder"], ["Import Picture", "import", "Open a PNG picture as a drawing and keep the original.", "import"], ["Save", "save", "Save the drawing with all the layers you can edit (Ctrl+S).", ""], ["Save Finished Image", "export", "Save a separate PNG picture with transparent areas.", ""]]:
 		var action: String = item[1]
 		row.add_child(UI.button(item[0], item[2], func() -> void: file_action.emit(action), "primary" if action == "export" else "", item[3]))

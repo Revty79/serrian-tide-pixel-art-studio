@@ -138,7 +138,7 @@ func _guided_walkthrough(studio: Node) -> void:
 
 func _walkthrough(studio: Node) -> void:
 	check(studio._welcome.visible and studio.character == null, "launch starts at Welcome with no active character")
-	check(studio.IDEAS.has("Create with AI"), "welcome includes the future AI entry")
+	check(studio.find_child("WelcomeAssist", true, false) is Button, "welcome provides access to Create Artwork")
 	_click(studio, "WelcomeCharacter")
 	await process_frame
 	var view = studio._character

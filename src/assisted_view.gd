@@ -1,0 +1,729 @@
+extends VBoxContainer
+
+signal choose_picture(callback: Callable)
+signal use_drawing_requested
+signal open_drawing_requested(picture: Image, protected_path: String)
+signal add_layer_requested(picture: Image, selection: Rect2i, source_id: int, source_revision: int)
+
+const Artwork = preload("res://src/artwork.gd")
+const Art = preload("res://src/assisted_art.gd")
+const UI = preload("res://src/studio_style.gd")
+const Preview = preload("res://src/assisted_preview.gd")
+const Guide = preload("res://src/assisted_guide.gd")
+const Provider = preload("res://src/image_provider.gd")
+const OpenAI = preload("res://src/openai_image_provider.gd")
+const History = preload("res://src/assisted_history.gd")
+const Dialogs = preload("res://src/assisted_dialogs.gd")
+const MODE_HELP := [
+	"Describe any artwork you can imagine. You can leave the extra choices blank.",
+	"Open a photo, sketch, or drawing. Use the tools on this computer or ask AI to reinterpret it.",
+	"Choose the drawing or picture you want to change and describe what should look different.",
+	"Choose your picture, then drag a rectangle on the left preview to mark what should change.",
+	"Use a picture or past result as a starting point and describe what to vary.",
+	"Choose up to three references and describe which colors, shapes, or other details to keep.",
+]
+const OPTIONS := ["Art style", "Level of detail", "Viewing angle", "Light", "Colors", "Background description", "Intended use"]
+
+var history_directory := "user://creation-history"
+var store: History
+var cloud: OpenAI
+var provider: Provider
+var pictures: Array[Image] = []
+var names: Array[String] = []
+var source_path := ""
+var source_id := 0
+var source_revision := 0
+var area := Rect2i()
+var mode := 0
+var result: Image
+var prepared: Image
+var active: Dictionary = {}
+var result_job: Dictionary = {}
+var options: Dictionary = {}
+var _providers: Array[Provider] = []
+var _work: Thread
+var _work_done: Callable
+var _reservation := -1
+
+var _method: OptionButton
+var _provider_menu: OptionButton
+var _mode_help: Label
+var _prompt: TextEdit
+var _source_names: Label
+var _source_info: Label
+var _status: Label
+var _price: Label
+var _history_button: Button
+var _ask: Button
+var _stop: Button
+var _local: Button
+var _details: HBoxContainer
+var _detail: SpinBox
+var _palette: OptionButton
+var _choose_more: Button
+var _variation: Button
+var _accept_new: Button
+var _accept_layer: Button
+var _reject: Button
+var _protect: CheckButton
+var _format: HBoxContainer
+var _size: OptionButton
+var _quality: OptionButton
+var _before: Preview
+var _after: Preview
+var _before_label: Label
+var _after_label: Label
+var _fit: OptionButton
+var _width: SpinBox
+var _height: SpinBox
+var _dialogs: Dialogs
+
+
+func _ready() -> void:
+	add_theme_constant_override("separation", 9)
+	store = History.new(history_directory)
+	_dialogs = Dialogs.new()
+	_dialogs.set_as_top_level(true)
+	_dialogs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dialogs.theme = theme
+	add_child(_dialogs)
+	_build_header()
+	var body := UI.row(self, 9)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_build_settings(body)
+	_build_review(body)
+	cloud = OpenAI.new()
+	register_provider(cloud)
+	_set_mode(0)
+	set_process(false)
+
+
+func register_provider(item: Provider) -> void:
+	_providers.append(item)
+	add_child(item)
+	_provider_menu.add_item(item.provider_title)
+	item.completed.connect(_receive.bind(item))
+	item.status_changed.connect(_set_status)
+	if provider == null:
+		_pick_provider(0)
+
+
+func _build_header() -> void:
+	var border := UI.panel(UI.HEADER)
+	add_child(border)
+	var row := UI.row(UI.margin(border, 13, 8, 12, 8), 7)
+	var title := UI.column(row, 3)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_child(UI.label("Create Artwork", 23, UI.TEXT, "heading"))
+	_status = UI.wrapped("Use a description, an existing picture, or both.", 13)
+	_status.name = "AssistStatus"
+	title.add_child(_status)
+	_history_button = UI.button("History", "Open previous results or view estimated online spending.", _open_history, "", "folder")
+	_history_button.name = "AssistHistory"
+	row.add_child(_history_button)
+	row.add_child(UI.button("OpenAI setup", "Connect or disconnect OpenAI and set your spending allowance.", _open_setup))
+	_stop = UI.button("Cancel request", "Stop waiting. An online request may still be charged.", _cancel)
+	_stop.visible = false
+	row.add_child(_stop)
+
+
+func _build_settings(body: Node) -> void:
+	var side := UI.column(body, 5)
+	side.custom_minimum_size.x = 347
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	side.add_child(scroll)
+	var card := UI.panel()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(card)
+	var column := UI.column(UI.margin(card, 12, 11, 12, 12), 9)
+	column.add_child(UI.label("What do you want to do?", 17, UI.TEXT, "heading"))
+	_method = _choice(column, Art.MODES, "AssistMethod", _set_mode)
+	_mode_help = UI.wrapped("")
+	column.add_child(_mode_help)
+	_prompt = TextEdit.new()
+	_prompt.name = "AssistDescription"
+	_prompt.placeholder_text = "For example, an old lantern on a windowsill on a rainy evening"
+	_prompt.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_prompt.custom_minimum_size.y = 105
+	column.add_child(_prompt)
+	_prompt.text_changed.connect(_update_price)
+	var prompt_tools := UI.row(column, 5)
+	prompt_tools.add_child(UI.button("Help me describe it", "Answer a few optional questions, then review your description.", _open_guide))
+	prompt_tools.add_child(UI.button("More choices", "Optionally describe the style, lighting, colors, and more.", _open_options))
+	column.add_child(HSeparator.new())
+	column.add_child(UI.label("Pictures to work from", 16, UI.TEXT, "heading"))
+	_source_names = UI.wrapped("No pictures selected.", 13)
+	column.add_child(_source_names)
+	var picture_tools := UI.row(column, 5)
+	var choose := UI.button("Open picture", "Choose a PNG or JPEG. The original file stays where it is.", _choose_file.bind(false), "", "folder")
+	choose.name = "AssistOpenPicture"
+	picture_tools.add_child(choose)
+	var current := UI.button("Use current drawing", "Take a copy of the visible drawing layers.", func() -> void: use_drawing_requested.emit())
+	current.name = "AssistCurrentDrawing"
+	picture_tools.add_child(current)
+	var reference_tools := UI.row(column, 5)
+	_choose_more = UI.button("Add reference", "Use another PNG or JPEG to guide the result.", _choose_file.bind(true))
+	reference_tools.add_child(_choose_more)
+	reference_tools.add_child(UI.button("Clear pictures", "Remove the selected sources for this request.", _clear_pictures, "ghost"))
+	_details = UI.row(column, 5)
+	_details.add_child(UI.label("Pixel detail", 13, UI.TEXT))
+	_detail = _number(_details, "Pixel detail", 1, 512, 96, "The number of small squares across the longest side before resizing the picture.")
+	_detail.prefix = ""
+	_detail.custom_minimum_size.x = 63
+	_palette = _choice(_details, ["Keep colors", "8 colors", "16 colors", "32 colors", "64 colors"], "AssistColors", func(_value: int) -> void: pass)
+	_palette.select(2)
+	_local = UI.button("Preview local pixel conversion", "Reduce pixel detail and optionally simplify colors on this computer.", _convert, "primary")
+	_local.name = "AssistConvert"
+	column.add_child(_local)
+	column.add_child(HSeparator.new())
+	column.add_child(UI.label("Create with AI", 16, UI.TEXT, "heading"))
+	_provider_menu = _choice(column, [], "AssistProvider", _pick_provider)
+	_format = UI.row(column, 5)
+	_size = _choice(_format, [], "AssistGenerationSize", _update_price_for_choice)
+	_quality = _choice(_format, [], "AssistQuality", _update_price_for_choice)
+	_source_info = UI.wrapped("", 12)
+	column.add_child(_source_info)
+	_price = UI.wrapped("", 12, UI.ACCENT)
+	column.add_child(_price)
+	_ask = UI.button("Review AI request", "Review the description, uploaded artwork, and any estimated cost before sending.", _confirm_request, "primary")
+	_ask.name = "AssistRequest"
+	side.add_child(_ask)
+
+
+func _build_review(body: Node) -> void:
+	var panel := UI.panel()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(panel)
+	var column := UI.column(UI.margin(panel, 11, 9, 11, 10), 8)
+	var title := UI.row(column, 5)
+	title.add_child(UI.label("Preview and compare", 19, UI.TEXT, "heading"))
+	UI.spacer(title)
+	_protect = CheckButton.new()
+	_protect.text = "Protect outside selection"
+	_protect.button_pressed = true
+	_protect.toggled.connect(func(_enabled: bool) -> void: _refresh_result())
+	title.add_child(_protect)
+	var pictures_row := UI.row(column, 7)
+	pictures_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_before = _preview(pictures_row, "Original", true)
+	_after = _preview(pictures_row, "Result", false)
+	_before.selection_changed.connect(_select_area)
+	var size_row := UI.row(column, 6)
+	size_row.add_child(UI.label("Drawing size", 13, UI.MUTED))
+	_width = _number(size_row, "Width", 1, Artwork.MAX_SIDE, 1024, "Width of the editable drawing in pixels.")
+	_height = _number(size_row, "Height", 1, Artwork.MAX_SIDE, 1024, "Height of the editable drawing in pixels.")
+	var fit_row := UI.row(column, 5)
+	_fit = _choice(fit_row, Art.FIT, "AssistFit", func(_value: int) -> void: pass)
+	fit_row.add_child(UI.button("Update size preview", "Preview how the result fits into the editable drawing size.", _refresh_result))
+	var actions := UI.row(column, 5)
+	_accept_new = UI.button("Open as new drawing", "Paint and save the accepted result as an editable drawing.", _open_new, "primary")
+	_accept_new.name = "AssistAccept"
+	actions.add_child(_accept_new)
+	_accept_layer = UI.button("Add as layer", "Add an editable picture layer to the current drawing.", _add_layer)
+	_accept_layer.name = "AssistAddLayer"
+	actions.add_child(_accept_layer)
+	_reject = UI.button("Reject", "Dismiss this preview and keep your drawing. History keeps the result until you delete it there.", _reject_result, "ghost")
+	actions.add_child(_reject)
+	_variation = UI.button("Use result for a variation", "Use this image and description as the next starting point.", _variation_from_result, "ghost")
+	column.add_child(_variation)
+
+
+func _preview(parent: Node, label: String, before: bool) -> Preview:
+	var panel := UI.panel(UI.INSET, 7)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(panel)
+	var column := UI.column(UI.margin(panel, 7, 6, 7, 7), 3)
+	var caption := UI.wrapped(label, 14, UI.TEXT)
+	column.add_child(caption)
+	var preview := Preview.new()
+	preview.name = "AssistOriginalPreview" if before else "AssistResultPreview"
+	preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	preview.mouse_filter = Control.MOUSE_FILTER_STOP if before else Control.MOUSE_FILTER_IGNORE
+	column.add_child(preview)
+	if before:
+		_before_label = caption
+	else:
+		_after_label = caption
+	return preview
+
+
+func _number(parent: Node, label: String, low: int, high: int, value: int, help: String) -> SpinBox:
+	var input := SpinBox.new()
+	input.name = "Assist" + label.replace(" ", "")
+	input.prefix = label
+	input.min_value = low
+	input.max_value = high
+	input.value = value
+	input.tooltip_text = help
+	input.custom_minimum_size.x = 108
+	parent.add_child(input)
+	return input
+
+
+func _choice(parent: Node, choices: Array, node_name: String, callback: Callable) -> OptionButton:
+	var control := OptionButton.new()
+	control.name = node_name
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	control.fit_to_longest_item = false
+	for caption: String in choices:
+		control.add_item(caption)
+	control.item_selected.connect(callback)
+	parent.add_child(control)
+	return control
+
+
+func _set_mode(index: int) -> void:
+	mode = index
+	_method.select(index)
+	_mode_help.text = MODE_HELP[index]
+	_before.allow_selection = mode == 3
+	_before.mouse_default_cursor_shape = Control.CURSOR_CROSS if mode == 3 else Control.CURSOR_ARROW
+	if mode != 3:
+		_before.clear_selection()
+	_details.visible = mode == 1
+	_local.visible = mode == 1
+	_refresh_actions()
+	_update_price()
+
+
+func _pick_provider(index: int) -> void:
+	provider = _providers[index]
+	_provider_menu.select(index)
+	_size.clear()
+	_quality.clear()
+	for dimensions: Vector2i in provider.sizes:
+		_size.add_item("%d × %d" % [dimensions.x, dimensions.y])
+	for quality: String in provider.qualities:
+		_quality.add_item(quality)
+	if _size.item_count > 0:
+		_size.select(0)
+	if _quality.item_count > 0:
+		_quality.select(mini(1, _quality.item_count - 1))
+	_source_info.text = provider.model_title + (" · Uploads selected pictures to %s" % provider.destination if provider.online else " · Runs on this computer")
+	if not provider.supports_references:
+		_source_info.text += " · Text descriptions only"
+	_refresh_actions()
+	_update_price()
+
+
+func _refresh_actions() -> void:
+	var busy := not active.is_empty() or _work != null
+	_stop.visible = not active.is_empty() and not active.get("local", false)
+	_ask.disabled = busy or provider == null or _size.item_count == 0 or _quality.item_count == 0
+	_local.disabled = busy or pictures.is_empty()
+	_choose_more.disabled = pictures.size() >= 3 or mode in [1, 3]
+	_history_button.disabled = _work != null
+	_accept_new.disabled = prepared == null
+	_accept_layer.disabled = prepared == null or (_protected_result() and int(result_job.get("source_id", 0)) == 0)
+	_reject.disabled = result == null
+	_variation.disabled = result == null
+	_variation.visible = result != null
+	_protect.visible = mode == 3 or (not result_job.is_empty() and result_job.get("mode") == 3)
+
+
+func _clear_pictures() -> void:
+	pictures.clear()
+	names.clear()
+	source_path = ""
+	source_id = 0
+	source_revision = 0
+	show_sources()
+
+
+func _choose_file(append: bool) -> void:
+	choose_picture.emit(_load_picture.bind(append))
+
+
+func _load_picture(path: String, append: bool) -> void:
+	var loaded := Art.open_picture(path)
+	if loaded.has("error"):
+		_set_status(loaded.error)
+		return
+	if append and pictures.size() < 3:
+		pictures.append(loaded.image)
+		names.append(path.get_file())
+		show_sources()
+	else:
+		set_source(loaded.image, path.get_file(), path)
+
+
+func set_source(image: Image, title: String, protected_path := "", drawing_id := 0, revision := 0) -> void:
+	pictures.assign([image])
+	names.assign([title])
+	source_path = protected_path
+	source_id = drawing_id
+	source_revision = revision
+	_width.value = image.get_width()
+	_height.value = image.get_height()
+	if provider and not provider.sizes.is_empty():
+		var ratio := float(image.get_width()) / image.get_height()
+		var closest := 0
+		var best := INF
+		for index in range(provider.sizes.size()):
+			var pixels := provider.sizes[index]
+			var difference := absf(log(ratio * pixels.y / pixels.x))
+			if difference < best:
+				best = difference
+				closest = index
+		_size.select(closest)
+	show_sources()
+
+
+func show_sources(clear_area := true) -> void:
+	_before.show_picture(pictures[0] if not pictures.is_empty() else null)
+	_before_label.text = "Original · %d × %d" % [pictures[0].get_width(), pictures[0].get_height()] if not pictures.is_empty() else "Original"
+	_before.allow_selection = mode == 3
+	if clear_area:
+		_before.clear_selection()
+	else:
+		_before.selection = area
+		_before.queue_redraw()
+	_source_names.text = "No pictures selected." if names.is_empty() else ", ".join(names)
+	_refresh_actions()
+	_update_price()
+
+
+func _select_area(marked: Rect2i) -> void:
+	area = marked
+	if area.has_area():
+		_set_status("Marked area is %d × %d pixels. The original stays safe until you accept a result." % [area.size.x, area.size.y])
+	_update_price()
+
+
+func _drawing_size() -> Vector2i:
+	return Vector2i(int(_width.value), int(_height.value))
+
+
+func _job() -> Dictionary:
+	var draft := _prompt.text.strip_edges().left(4000)
+	var prompt := draft
+	if mode == 1:
+		prompt = "Turn the first picture into pixel art. " + ("Reinterpret its composition artistically. " if options.get("reinterpret", false) else "Keep the original composition. ") + draft
+	elif mode == 4:
+		prompt = "Make a new variation of the first picture. " + draft
+	if not prompt.is_empty():
+		for label in OPTIONS:
+			if not str(options.get(label, "")).is_empty():
+				prompt += "\n%s — %s" % [label, options[label]]
+	if mode == 3 and area.has_area() and not prompt.is_empty():
+		prompt += "\nChange the marked rectangle only. Preserve the original framing and alignment."
+	var target: Vector2i = provider.sizes[_size.selected] if provider != null and _size.selected >= 0 else Vector2i.ZERO
+	return {"prompt": prompt, "draft": draft, "images": pictures.duplicate(), "names": names.duplicate(), "size": target, "drawing_size": _drawing_size(),
+		"quality": _quality.selected, "mode": mode, "background": options.get("background", "auto"), "area": area if mode == 3 else Rect2i(),
+		"source_path": source_path, "source_id": source_id, "source_revision": source_revision, "fit": _fit.selected, "options": options.duplicate(),
+		"protect": _protect.button_pressed, "provider": provider.provider_id if provider else "", "provider_label": provider.provider_title if provider else "", "model": provider.model_title if provider else ""}
+
+
+func _update_price_for_choice(_index: int) -> void:
+	_update_price()
+
+
+func _update_price() -> void:
+	if provider == null:
+		return
+	if not provider.online:
+		_price.text = "No API charges. Pictures stay on this computer."
+		return
+	if _quality.selected < 0 or _size.selected < 0:
+		return
+	var cost := provider.output_estimate(provider.sizes[_size.selected], _quality.selected)
+	_price.text = "%s estimated image output. The description and references can add to the cost." % Dialogs.money(cost)
+
+
+func _confirm_request() -> void:
+	if not active.is_empty() or _work != null:
+		return
+	var job := _job()
+	if job.prompt.is_empty():
+		_set_status("Describe the picture you want, or choose Help me describe it.")
+		return
+	if mode != 0 and pictures.is_empty():
+		_set_status("Open a picture or use the current drawing first.")
+		return
+	if mode == 3 and not area.has_area():
+		_set_status("Drag a rectangle on the original picture to select what you want to change.")
+		return
+	if (mode > 0 or not pictures.is_empty()) and not provider.supports_references:
+		_set_status("This model creates from a description. Choose the description workflow and clear the pictures, or explicitly choose a model that supports references.")
+		return
+	if mode == 3 and not provider.supports_selection:
+		_set_status("This model cannot change a selected area. Choose a compatible model or use the drawing tools.")
+		return
+	if pictures.size() > provider.max_references:
+		_set_status("This model supports up to %d reference picture(s). Remove extra pictures and try again." % provider.max_references)
+		return
+	if not provider.supports_transparency and job.background == "transparent":
+		_set_status("This model creates a solid picture. Choose a solid background, or remove it in Draw Artwork after generation.")
+		return
+	if not provider.ready_to_create():
+		_set_status("Connect your OpenAI API key first. Local pixel conversion and the drawing editor work without a key." if provider.online else "Install and select a model before requesting a picture.")
+		return
+	var chosen := provider
+	if chosen.online:
+		job.simulated = chosen.is_simulated()
+		var estimate := chosen.allowance_estimate(job)
+		var problem := store.spending_issue(estimate)
+		if not problem.is_empty():
+			_set_status(problem)
+			return
+		_dialogs.confirm_online(job, chosen.destination, chosen.output_estimate(job.size, job.quality), estimate, store, _submit.bind(job, chosen, estimate))
+	else:
+		_submit(job, chosen, 0)
+
+
+func _submit(job: Dictionary, chosen: Provider, estimate: int) -> void:
+	if not active.is_empty() or _work != null or not chosen.ready_to_create():
+		return
+	if chosen.online:
+		_reservation = store.reserve(estimate, job.provider, job.model)
+		if _reservation < 0:
+			_set_status("The studio could not reserve this request in local spending history. Nothing was sent.")
+			return
+	active = job
+	var problem := chosen.start(job)
+	if not problem.is_empty():
+		_receive({"error": problem, "unsent": true}, chosen)
+	_refresh_actions()
+
+
+func _receive(reply: Dictionary, chosen: Provider) -> void:
+	if active.is_empty() or active.get("provider") != chosen.provider_id:
+		return
+	var job := active
+	active = {}
+	var saved := store.settle(_reservation, reply)
+	_reservation = -1
+	if reply.has("error"):
+		_set_status(reply.error + ("" if saved else " The local spending estimate could not be updated."))
+		_refresh_actions()
+		return
+	_record_result(reply.image, job, "Compare the pictures before accepting the result." if saved else "Picture ready. The local spending estimate could not be updated.")
+
+
+func _convert() -> void:
+	if pictures.is_empty() or not active.is_empty() or _work != null:
+		return
+	var job := _job()
+	job.local = true
+	job.provider = "pixels"
+	job.provider_label = "On this computer · Pixel conversion"
+	job.model = ""
+	job.size = job.drawing_size
+	job.detail = int(_detail.value)
+	job.colors = [0, 8, 16, 32, 64][_palette.selected]
+	active = job
+	_set_status("Converting on this computer. No picture is uploaded.")
+	_run_work(Art.local_pixels.bind(job.images[0], job.size, job.detail, job.colors, job.fit), _converted.bind(job))
+
+
+func _converted(picture: Image, job: Dictionary) -> void:
+	active = {}
+	if picture == null:
+		_set_status("The studio could not convert at that size. Try a smaller drawing or close another app.")
+		return
+	_record_result(picture, job, "Local conversion ready. Compare it with the original before keeping it.")
+
+
+func _record_result(picture: Image, job: Dictionary, notice: String) -> void:
+	_show_result(picture, job)
+	_set_status(notice)
+	var rectangle: Rect2i = job.area
+	var metadata := {"draft": job.draft, "provider": job.provider, "provider_label": job.provider_label, "model": job.model, "mode": job.mode,
+		"names": job.names, "quality": job.quality, "fit": job.fit, "drawing_size": [job.drawing_size.x, job.drawing_size.y],
+		"area": [rectangle.position.x, rectangle.position.y, rectangle.size.x, rectangle.size.y], "options": job.options,
+		"protect": job.protect, "simulated": job.get("simulated", false), "detail": job.get("detail", 96), "colors": job.get("colors", 16)}
+	_run_work(store.add_result.bind(picture, job.images, metadata), _history_saved)
+
+
+func _history_saved(issue: String) -> void:
+	if not issue.is_empty():
+		_set_status(issue)
+
+
+func _run_work(work: Callable, done: Callable) -> void:
+	_work = Thread.new()
+	if _work.start(work) != OK:
+		_work = null
+		active = {}
+		_set_status("The studio could not start this task. Try closing another app.")
+	else:
+		_work_done = done
+		set_process(true)
+	_refresh_actions()
+
+
+func _process(_delta: float) -> void:
+	if _work == null or _work.is_alive():
+		return
+	var outcome: Variant = _work.wait_to_finish()
+	var done := _work_done
+	_work = null
+	_work_done = Callable()
+	set_process(false)
+	done.call(outcome)
+	_refresh_actions()
+
+
+func _exit_tree() -> void:
+	if _work:
+		_work.wait_to_finish()
+
+
+func _show_result(picture: Image, job: Dictionary) -> void:
+	result = picture
+	result_job = job
+	_protect.set_pressed_no_signal(job.protect)
+	_width.value = job.drawing_size.x
+	_height.value = job.drawing_size.y
+	_fit.select(job.fit)
+	if not job.images.is_empty():
+		var source: Image = job.images[0]
+		_before.show_picture(source)
+		_before_label.text = "Original · %d × %d" % [source.get_width(), source.get_height()]
+	else:
+		_before.show_picture(null)
+		_before_label.text = "Original"
+	_before.selection = job.area
+	_refresh_result()
+
+
+func _protected_result() -> bool:
+	return not result_job.is_empty() and result_job.get("mode") == 3 and not result_job.images.is_empty() and _protect.button_pressed
+
+
+func _refresh_result() -> void:
+	if result == null:
+		return
+	if _protected_result():
+		var original: Image = result_job.images[0]
+		prepared = Art.protected_preview(original, result, result_job.area)
+		_width.value = original.get_width()
+		_height.value = original.get_height()
+	else:
+		prepared = Art.fit_picture(result, _drawing_size(), _fit.selected)
+	_after.show_picture(prepared)
+	_after_label.text = ("Simulated result" if result_job.get("simulated", false) else "Result") + " · %d × %d" % [result.get_width(), result.get_height()]
+	if prepared and prepared.get_size() != result.get_size():
+		_after_label.text += " → %d × %d drawing" % [prepared.get_width(), prepared.get_height()]
+	if prepared == null:
+		_set_status("This picture needs more room in memory. Try a smaller drawing size.")
+	_refresh_actions()
+
+
+func _open_new() -> void:
+	if prepared:
+		open_drawing_requested.emit(prepared, result_job.get("source_path", ""))
+
+
+func _add_layer() -> void:
+	if prepared == null:
+		return
+	if _protected_result():
+		var region: Rect2i = result_job.area
+		add_layer_requested.emit(prepared.get_region(region), region, result_job.source_id, result_job.source_revision)
+	else:
+		add_layer_requested.emit(prepared, Rect2i(), 0, 0)
+
+
+func _reject_result() -> void:
+	result = null
+	prepared = null
+	result_job = {}
+	_after.show_picture(null)
+	_after_label.text = "Result"
+	show_sources(false)
+	_set_status("Preview dismissed. Your existing artwork is unchanged.")
+
+
+func _variation_from_result() -> void:
+	var next := prepared if prepared else result
+	if next == null:
+		return
+	_prompt.text = result_job.draft
+	_reject_result()
+	set_source(next, "Previous result")
+	_set_mode(4)
+	_set_status("Previous result selected. Describe what you want to vary.")
+
+
+func _cancel() -> void:
+	for item in _providers:
+		if item.provider_id == active.get("provider", ""):
+			item.cancel()
+			return
+
+
+func _open_guide() -> void:
+	var guide := Guide.new()
+	guide.set_idea(_prompt.text)
+	guide.description_built.connect(func(text: String) -> void:
+		_prompt.text = text
+		_update_price()
+	)
+	add_child(guide)
+	guide.popup_centered()
+
+
+func _open_options() -> void:
+	_dialogs.art_options(OPTIONS, options, mode, func(updated: Dictionary) -> void:
+		options = updated
+		_update_price()
+	)
+
+
+func _open_setup() -> void:
+	_dialogs.setup(cloud, store, _set_status)
+
+
+func _open_history() -> void:
+	if _work == null:
+		_dialogs.show_history(store, _restore_result, _compare_history)
+
+
+func _restore_result(entry: Dictionary) -> void:
+	var picture := store.open_image(entry.picture)
+	if picture == null:
+		_set_status("This stored picture could not be opened. It might have been moved or deleted.")
+		return
+	var sources: Array[Image] = []
+	for key: String in entry.get("sources", []):
+		var source := store.open_image(key)
+		if source:
+			sources.append(source)
+	var saved_size: Array = entry.get("drawing_size", [picture.get_width(), picture.get_height()])
+	var rectangle: Array = entry.get("area", [0, 0, 0, 0])
+	var job := entry.duplicate(true)
+	job.images = sources
+	job.drawing_size = Vector2i(int(saved_size[0]), int(saved_size[1]))
+	job.area = Rect2i(int(rectangle[0]), int(rectangle[1]), int(rectangle[2]), int(rectangle[3]))
+	job.source_id = 0
+	job.source_revision = 0
+	job.source_path = ""
+	_prompt.text = entry.draft
+	options = entry.get("options", {})
+	pictures = sources
+	names.assign(entry.get("names", []))
+	source_path = ""
+	source_id = 0
+	source_revision = 0
+	_set_mode(int(entry.mode))
+	show_sources()
+	area = job.area
+	_show_result(picture, job)
+	_set_status("Opened from local history. No request was sent.")
+
+
+func _compare_history(entry: Dictionary) -> void:
+	var picture := store.open_image(entry.picture)
+	if picture:
+		_before.show_picture(picture)
+		_before_label.text = "Earlier result · %d × %d" % [picture.get_width(), picture.get_height()]
+		_before.allow_selection = false
+		_set_status("Reviewing an earlier result alongside the current preview.")
+
+
+func _set_status(message: String) -> void:
+	_status.text = message
