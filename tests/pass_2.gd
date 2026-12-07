@@ -142,7 +142,7 @@ func _walkthrough(studio: Node) -> void:
 	_click(studio, "WelcomeCharacter")
 	await process_frame
 	var view = studio._character
-	check(studio._workspace == "Character Builder" and view.step == 0, "welcome starts guided creation")
+	check(studio._workspace == "Fashion Studio" and view.step == 0, "welcome starts guided creation")
 	var name := view.find_child("CharacterName", true, false) as LineEdit
 	if name == null:
 		check(false, "there is a name field")
@@ -263,7 +263,7 @@ func _independent_work(studio: Node) -> void:
 	check(Profile.load_character(original_path).character.state == original_state, "reopening the first save restores its own appearance and equipment")
 	studio._request_character("open")
 	await _select_file(studio, "Open an editable character", original_path)
-	check(studio.character.state == original_state, "opening through Character Builder restores the saved options")
+	check(studio.character.state == original_state, "opening through Fashion Studio restores the saved options")
 	view.show_step(5)
 	_click(view, "CharacterAction_draw")
 	check(studio._workspace == "Draw Artwork" and studio.document.layers.size() == Profile.PARTS.size(), "manual copy opens as editable separate layers")
@@ -272,7 +272,7 @@ func _independent_work(studio: Node) -> void:
 	copy.paint_line(Vector2i.ZERO, Vector2i.ZERO, Color.GOLD)
 	copy.finish_pixels()
 	check(copy.composite().get_pixel(0, 0).a > 0.0 and view.preview_image().get_pixel(0, 0).a == 0.0, "editing drawing pixels does not affect the original character")
-	studio._show_workspace("Character Builder")
+	studio._show_workspace("Fashion Studio")
 	check(studio.character.state == original_state and studio.document == copy, "switching modes keeps both sets of work")
 	_click(view, "CharacterAction_draw")
 	await process_frame
@@ -282,7 +282,7 @@ func _independent_work(studio: Node) -> void:
 		confirm.hide()
 		confirm.canceled.emit()
 		await process_frame
-	check(studio.document == copy and studio._workspace == "Character Builder", "cancel keeps both the drawing and guided choices")
+	check(studio.document == copy and studio._workspace == "Fashion Studio", "cancel keeps both the drawing and guided choices")
 
 
 func _compatibility(studio: Node) -> void:

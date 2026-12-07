@@ -6,16 +6,19 @@ const UI = preload("res://src/studio_style.gd")
 const Editor = preload("res://src/editor_view.gd")
 const Character = preload("res://src/character_view.gd")
 const CharacterProfile = preload("res://src/character_profile.gd")
+const Construction = preload("res://src/character_construction.gd")
+const ConstructionView = preload("res://src/construction_view.gd")
 
-const PRESETS := [16, 32, 64, 128, 256, 512, 1024]
+const PRESETS := [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const PROJECT_EXTENSION := "pixelstudio"
 const ART_FILTER := "*.pixelstudio ; Editable artwork"
 const CHARACTER_FILTER := "*.pixelcharacter ; Editable character"
+const CONSTRUCTION_FILTER := "*.pixelbuild ; Original character creation"
 const PNG_FILTER := "*.png ; PNG image"
-const IDEAS := ["Creatures", "Clothing and equipment", "Buildings and scenery", "Terrain and tiles", "Objects and decorations", "Visual effects", "Icons", "Create with AI"]
+const IDEAS := ["Create creatures and environments", "Create clothing and equipment", "Buildings and scenery", "Terrain and tiles", "Describe what I want to create", "Turn a picture into pixel art", "Turn a sketch into finished artwork", "Create with AI"]
 const FUTURE := {
 	"Animation Studio": "A workspace for building motion one frame at a time. Explore the selectable sample frames in the Draw Artwork timeline.",
-	"Equipment Studio": "A workspace for drawing fantasy equipment. See how separate armor and weapon artwork fits together in the Character Builder demo.",
+	"Equipment Studio": "A workspace for drawing fantasy equipment. See how separate armor and weapon artwork fits together in the Fashion Studio demo.",
 	"Creature Studio": "A future workspace for creature concepts and modular parts. You can sketch a creature today in Draw Artwork.",
 	"Terrain and Tilesets": "A future workspace for building reusable ground, water, and scenery tiles. Try drawing individual tiles in Draw Artwork.",
 	"Object Studio": "A future workspace for props, decorations, and other objects. Draw Artwork supports layered object sketches today.",
@@ -26,9 +29,11 @@ const FUTURE := {
 
 var document: Artwork
 var character: CharacterProfile
+var construction: Construction
 var preferences_path := "user://workspace.cfg"
 var _editor: Editor
 var _character: Character
+var _construction: ConstructionView
 var _welcome: ScrollContainer
 var _placeholder: CenterContainer
 var _placeholder_title: Label
@@ -74,6 +79,10 @@ func _ready() -> void:
 	content.add_child(_character)
 	_character.action_requested.connect(_request_character)
 	_character.set_extra_tips(_tips)
+	_construction = ConstructionView.new()
+	_construction.name = "OriginalCharacter"
+	content.add_child(_construction)
+	_construction.action_requested.connect(_request_original)
 	_build_placeholder(content)
 	_show_workspace("Welcome")
 
@@ -109,12 +118,20 @@ func _populate_file_menu() -> void:
 		["New drawing", "new"], ["Open editable drawing", "open"], ["Import a picture", "import"],
 		["Save editable drawing", "save"], ["Save drawing as…", "save_as"], ["Save finished image", "export"],
 		["Duplicate drawing", "duplicate"], ["Open example drawing", "example"],
+		["Make the drawing larger or smaller", "scale"], ["Change the amount of drawing space", "space"],
+		["Choose the size of the finished picture", "export_size"],
 	]
-	if _workspace == "Character Builder":
+	if _workspace == "Fashion Studio":
 		options = [
 			["New character", "new"], ["Open character", "open"], ["Save editable character", "save"],
 			["Save character as…", "save_as"], ["Save finished image", "export"],
 			["Duplicate character", "duplicate"], ["Make a drawing copy", "draw"],
+		]
+	elif _workspace == "Original Character":
+		options = [
+			["New original character", "new"], ["Open creation", "open"], ["Save creation", "save"],
+			["Save creation as…", "save_as"], ["Save finished picture", "export"],
+			["Make a variation", "duplicate"], ["Make a drawing copy", "draw"],
 		]
 	elif _workspace != "Draw Artwork":
 		options[1] = ["Open saved work", "open_any"]
@@ -124,10 +141,7 @@ func _populate_file_menu() -> void:
 
 
 func _file_menu_action(index: int) -> void:
-	if _workspace == "Character Builder":
-		_request_character(_file_actions[index])
-	else:
-		_request(_file_actions[index])
+	_workspace_action(_file_actions[index])
 
 
 func _build_navigation(parent: Node) -> void:
@@ -142,7 +156,7 @@ func _build_navigation(parent: Node) -> void:
 	var tabs := UI.row(UI.margin(bar, 8, 3, 8, 3), 2)
 	var group := ButtonGroup.new()
 	group.allow_unpress = true
-	var workspaces := ["Draw Artwork", "Character Builder"]
+	var workspaces := ["Draw Artwork", "Original Character", "Fashion Studio"]
 	workspaces.append_array(FUTURE.keys())
 	for workspace in workspaces:
 		var button := UI.button(workspace, "Open %s." % workspace, _show_workspace.bind(workspace), "ghost")
@@ -173,14 +187,17 @@ func _build_welcome(parent: Node) -> void:
 	intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UI.spacer(intro, 1, 7)
 	intro.add_child(UI.label("What would you like\nto create today?", 38, UI.TEXT, "heading"))
-	intro.add_child(UI.wrapped("Build a character from pictured choices or start a drawing with a blank page.", 16))
+	intro.add_child(UI.wrapped("Build an original character from simple shapes, or start with a blank drawing.", 16))
 	UI.spacer(intro, 1, 5)
 	var actions := UI.row(intro, 8)
-	var character_button := UI.button("Create a character", "Choose a starting character and make it your own.", _request_character.bind("new"), "primary", "plus")
-	character_button.name = "WelcomeCharacter"
+	var character_button := UI.button("Create an original character", "Start from an empty page and build an editable body shape.", _show_workspace.bind("Original Character"), "primary", "plus")
+	character_button.name = "WelcomeOriginal"
 	actions.add_child(character_button)
 	actions.add_child(UI.button("Draw from scratch", "Start with a blank drawing.", _request.bind("new"), "", "pencil"))
 	var files := UI.row(intro, 6)
+	var fashion := UI.button("Fashion Studio", "Dress and customize a character using available artwork.", _show_workspace.bind("Fashion Studio"), "ghost")
+	fashion.name = "WelcomeCharacter"
+	files.add_child(fashion)
 	files.add_child(UI.button("Open saved work", "Open a saved drawing or character.", _request.bind("open_any"), "ghost", "folder"))
 	files.add_child(UI.button("Import a picture", "Open a PNG picture and keep the original on disk.", _request.bind("import"), "ghost", "import"))
 	UI.spacer(intro, 1, 9)
@@ -216,7 +233,10 @@ func _build_welcome(parent: Node) -> void:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ideas.add_child(card)
 		var column := UI.column(UI.margin(card, 9, 6, 9, 7), 3)
-		column.add_child(UI.art_preview(Demo.idea_preview(idea), Vector2(46, 35)))
+		var picture := Demo.idea_preview(idea)
+		if not picture.get_used_rect().has_area():
+			picture = UI.icon("pencil").get_image()
+		column.add_child(UI.art_preview(picture, Vector2(46, 35)))
 		var label := UI.label(idea, 13, UI.MUTED)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(label)
@@ -251,23 +271,28 @@ func _build_placeholder(parent: Node) -> void:
 	content.add_child(_placeholder_summary)
 	var controls := UI.row(content)
 	controls.add_child(UI.button("Go to Draw Artwork", "Use the working drawing tools.", _show_workspace.bind("Draw Artwork"), "primary"))
-	controls.add_child(UI.button("Try Character Builder", "Open the customizable character demonstration.", _show_workspace.bind("Character Builder")))
+	controls.add_child(UI.button("Try Fashion Studio", "Open the customizable character demonstration.", _show_workspace.bind("Fashion Studio")))
 
 
 func _show_workspace(workspace: String) -> void:
 	if _editor.canvas != null:
 		_editor.canvas.finish_gesture()
-	if _workspace == "Character Builder":
+	if _workspace == "Fashion Studio":
 		_character.flush_name()
+	elif _workspace == "Original Character":
+		_construction.flush_name()
 	_workspace = workspace
 	if workspace == "Draw Artwork" and document == null:
 		_install_document(Demo.landscape())
 		return
-	if workspace == "Character Builder" and character == null:
+	if workspace == "Fashion Studio" and character == null:
 		_install_character(CharacterProfile.new())
+	if workspace == "Original Character" and construction == null:
+		_install_original(Construction.new())
 	_welcome.visible = workspace == "Welcome"
 	_editor.visible = workspace == "Draw Artwork"
-	_character.visible = workspace == "Character Builder"
+	_character.visible = workspace == "Fashion Studio"
+	_construction.visible = workspace == "Original Character"
 	_placeholder.visible = FUTURE.has(workspace)
 	if _placeholder.visible:
 		_placeholder_title.text = workspace
@@ -294,6 +319,7 @@ func _request(action: String) -> void:
 		"save_as": _save(true)
 		"export": _export_dialog()
 		"duplicate": _duplicate_drawing()
+		"scale", "space", "export_size": _size_dialog(action)
 
 
 func _protect_changes(proceed: Callable, allow_discard := true) -> void:
@@ -347,6 +373,7 @@ func _new_artwork() -> void:
 	dialog.add_child(content)
 	content.add_child(UI.label("Choose a drawing size. A pixel is one small square.\nThe drawing starts with a clear background.", 14, UI.MUTED))
 	var preset := OptionButton.new()
+	preset.name = "DrawingSizePreset"
 	for side in PRESETS:
 		preset.add_item("%d × %d pixels" % [side, side])
 	preset.add_item("Custom size")
@@ -380,7 +407,7 @@ func _new_artwork() -> void:
 		elif width.text.strip_edges().is_valid_int() and height.text.strip_edges().is_valid_int():
 			size_value = Vector2i(int(width.text), int(height.text))
 		if not Artwork.valid_size(size_value):
-			error.text = "Use whole numbers from 1 to 1024 for width and height."
+			error.text = "Use whole numbers from 1 to 4,096 for width and height."
 			return
 		dialog.hide()
 		dialog.queue_free()
@@ -389,6 +416,124 @@ func _new_artwork() -> void:
 	dialog.canceled.connect(dialog.queue_free)
 	add_child(dialog)
 	dialog.popup_centered()
+
+
+func _size_dialog(action: String) -> void:
+	if document == null:
+		_report_problem("Choose a drawing first", "Open or create a drawing to use the size tools.")
+		return
+	var titles := {"scale": "Make the drawing larger or smaller", "space": "Change the amount of drawing space", "export_size": "Choose the size of the finished picture"}
+	var dialog := AcceptDialog.new()
+	dialog.title = titles[action]
+	dialog.dialog_hide_on_ok = false
+	dialog.ok_button_text = "Continue to save" if action == "export_size" else "Apply size"
+	dialog.add_cancel_button("Cancel")
+	var column := UI.column(dialog, 9)
+	column.custom_minimum_size.x = 450
+	var explanation := "Resize all drawing layers. Making pixels larger does not add detail."
+	if action == "space":
+		explanation = "Add space or crop the edges. The drawn pixels keep their size."
+	elif action == "export_size":
+		explanation = "Choose a size for the exported copy. Your drawing keeps its current size."
+	column.add_child(UI.label(explanation, 13, UI.MUTED))
+	var fields := UI.row(column, 8)
+	var width := LineEdit.new()
+	var height := LineEdit.new()
+	fields.add_child(UI.label("Width"))
+	fields.add_child(width)
+	fields.add_child(UI.label("Height"))
+	fields.add_child(height)
+	width.text = str(document.dimensions.x)
+	height.text = str(document.dimensions.y)
+	width.tooltip_text = "Width in pixels."
+	height.tooltip_text = "Height in pixels."
+	width.max_length = 4
+	height.max_length = 4
+	width.name = "ResizeWidth"
+	height.name = "ResizeHeight"
+	var anchor := OptionButton.new()
+	for caption in ["Keep artwork in the center", "Keep artwork at the top left", "Keep artwork at the bottom right"]:
+		anchor.add_item(caption)
+	column.add_child(anchor)
+	anchor.visible = action == "space"
+	var images := UI.row(column, 12)
+	var original := _size_preview(images, "Current drawing")
+	var proposed := _size_preview(images, "Preview")
+	var status := UI.label("", 13, UI.ACCENT)
+	column.add_child(status)
+	original.texture = ImageTexture.create_from_image(_sample_size(document.dimensions, true, Vector2i.ONE))
+	original.get_parent().get_node("PixelSize").text = "%d × %d pixels" % [document.dimensions.x, document.dimensions.y]
+	var get_size := func() -> Vector2i:
+		if not width.text.is_valid_int() or not height.text.is_valid_int():
+			return Vector2i.ZERO
+		return Vector2i(int(width.text), int(height.text))
+	var get_alignment := func() -> Vector2i:
+		return [Vector2i.ONE, Vector2i.ZERO, Vector2i.ONE * 2][anchor.selected]
+	var refresh := func() -> void:
+		var size_value: Vector2i = get_size.call()
+		if not Artwork.valid_size(size_value):
+			status.text = "Enter a width and height from 1 through 4,096."
+			dialog.get_ok_button().disabled = true
+			return
+		var issue := document.resize_problem(size_value) if action != "export_size" else ""
+		proposed.texture = ImageTexture.create_from_image(_sample_size(size_value, action != "space", get_alignment.call()))
+		proposed.get_parent().get_node("PixelSize").text = "%d × %d pixels" % [size_value.x, size_value.y]
+		dialog.get_ok_button().disabled = not issue.is_empty()
+		status.text = issue
+		if issue.is_empty() and action == "space" and (size_value.x < document.dimensions.x or size_value.y < document.dimensions.y):
+			status.text = "The smaller space can cut off pixels at the edges."
+	width.text_changed.connect(func(_text: String) -> void: refresh.call())
+	height.text_changed.connect(func(_text: String) -> void: refresh.call())
+	anchor.item_selected.connect(func(_index: int) -> void: refresh.call())
+	dialog.confirmed.connect(func() -> void:
+		var size_value: Vector2i = get_size.call()
+		if not Artwork.valid_size(size_value):
+			return
+		if action != "export_size":
+			var issue := document.change_size(size_value, action == "scale", get_alignment.call())
+			if not issue.is_empty():
+				status.text = issue
+				return
+		dialog.hide()
+		dialog.queue_free()
+		if action == "export_size":
+			_export_dialog(size_value)
+		else:
+			_editor.show_document(document)
+			_editor.set_notice("Drawing size changed. Use Undo to return to the previous size.")
+	)
+	dialog.canceled.connect(dialog.queue_free)
+	add_child(dialog)
+	refresh.call()
+	dialog.popup_centered()
+
+
+func _size_preview(parent: Node, caption: String) -> Control:
+	var panel := UI.panel(UI.INSET, 6, UI.LINE, 9)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(panel)
+	var column := UI.column(panel, 5)
+	column.add_child(UI.label(caption, 14, UI.TEXT, "heading"))
+	var dimensions := UI.label("", 12, UI.MUTED)
+	dimensions.name = "PixelSize"
+	column.add_child(dimensions)
+	var picture := UI.art_preview(Artwork.blank(Vector2i.ONE), Vector2(200, 170))
+	column.add_child(picture)
+	return picture
+
+
+func _sample_size(target: Vector2i, stretch: bool, alignment: Vector2i) -> Image:
+	var factor := minf(1.0, 166.0 / maxi(target.x, target.y))
+	var size_value := Vector2i((Vector2(target) * factor).round()).max(Vector2i.ONE)
+	var image := Artwork.blank(size_value)
+	var offset := Artwork.placement(document.dimensions, target, alignment)
+	for y in range(size_value.y):
+		for x in range(size_value.x):
+			var at := (Vector2(x, y) + Vector2(0.5, 0.5)) * Vector2(target) / Vector2(size_value)
+			var source := Vector2i(at * Vector2(document.dimensions) / Vector2(target)) if stretch else Vector2i(at) - offset
+			if document.contains(source):
+				image.set_pixel(x, y, document.sample_color(source))
+	return image
 
 
 func _choose_file(heading: String, filter: String, mode: FileDialog.FileMode, handle: Callable, suggested := "") -> void:
@@ -427,26 +572,31 @@ func _open_drawing(file_path: String) -> void:
 
 
 func _open_any_dialog() -> void:
-	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
+	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
 
 
 func _open_saved_path(file_path: String) -> void:
 	match file_path.get_extension().to_lower():
 		PROJECT_EXTENSION: _protect_changes(_open_drawing.bind(file_path))
 		CharacterProfile.EXTENSION: _protect_character(_open_character.bind(file_path))
-		_: _report_problem("Could not open this file", "Choose a saved drawing or character. For a PNG picture, use Import a picture.")
+		Construction.EXTENSION: _protect_original(_open_original.bind(file_path))
+		_: _report_problem("Could not open this file", "Choose saved work from Draw Artwork, Original Character, or Fashion Studio. To open a PNG, use Import a picture.")
 
 
 func _import_dialog() -> void:
 	_choose_file("Import a PNG image", PNG_FILTER, FileDialog.FILE_MODE_OPEN_FILE,
 		func(file_path: String) -> void:
-			var result := Artwork.read_local(file_path, 16 * 1024 * 1024)
+			var result := Artwork.read_local(file_path, Artwork.MAX_PNG_BYTES)
 			if result.has("error"):
 				_report_problem("Could not import picture", "The picture could not be read. Make sure it is available on this computer and try again.", result.error)
 				return
+			var picture_size := Artwork.png_dimensions(result.bytes)
+			if picture_size != Vector2i.ZERO and not Artwork.memory_available(Artwork.pixel_bytes(picture_size) * 2):
+				_report_problem("Could not import picture", "There is not enough memory to open this picture. Close another app or try a smaller picture.")
+				return
 			var picture := Artwork.decode_png(result.bytes)
 			if picture == null:
-				_report_problem("Could not import picture", "Choose a PNG picture between 1 and 1,024 pixels wide and tall.")
+				_report_problem("Could not import picture", "Choose a readable PNG picture between 1 and 4,096 pixels wide and tall.")
 				return
 			var imported := Artwork.new(picture.get_size())
 			imported.title = file_path.get_file().get_basename()
@@ -475,9 +625,9 @@ func _save_to(file_path: String, proceed: Callable) -> void:
 	if _same_path(file_path, document.protected_path):
 		_report_problem("Choose a different file name", "That file is the original drawing. Save the copy under a new name.")
 		return
-	var error := Artwork.write_local(file_path, document.serialize())
+	var error := document.save_project(file_path)
 	if error != OK:
-		_report_problem("Could not save artwork", "Choose a writable folder and check that the file is not open in another app.")
+		_report_problem("Could not save artwork", "There is not enough memory to prepare this drawing. Close another app and try again." if error == ERR_OUT_OF_MEMORY else "Check that the folder has space and that the file is not open in another app. You can also choose another folder.", error_string(error))
 		return
 	document.mark_saved(file_path)
 	_remember(file_path, document.title, "Drawing")
@@ -486,11 +636,20 @@ func _save_to(file_path: String, proceed: Callable) -> void:
 		proceed.call()
 
 
-func _export_dialog() -> void:
+func _export_dialog(output_size := Vector2i.ZERO) -> void:
 	if document == null:
 		_report_problem("No artwork to export", "Create or open artwork first.")
 		return
-	_write_finished_image("Export a transparent PNG", document.title, document.protected_path, document.composite,
+	var size_to_save := document.dimensions if output_size == Vector2i.ZERO else output_size
+	if not Artwork.memory_available(Artwork.pixel_bytes(document.dimensions) + Artwork.pixel_bytes(size_to_save) * 2):
+		_report_problem("Could not export artwork", "There is not enough memory to prepare this finished picture. Close another app or choose a smaller finished size.")
+		return
+	_write_finished_image("Export a transparent PNG", document.title, document.protected_path, func() -> Image:
+		var picture := document.composite()
+		if size_to_save != document.dimensions:
+			picture.resize(size_to_save.x, size_to_save.y, Image.INTERPOLATE_NEAREST)
+		return picture
+	,
 		func() -> void: _editor.set_notice("Finished image saved with transparent areas preserved."))
 
 
@@ -512,7 +671,11 @@ func _duplicate_drawing() -> void:
 		_report_problem("No drawing to duplicate", "Create or open a drawing first.")
 		return
 	_protect_changes(func() -> void:
-		_install_document(document.copy_for_variation())
+		var copy: Artwork = document.copy_for_variation()
+		if copy == null:
+			_report_problem("Could not duplicate drawing", "There is not enough memory for a second drawing at this size. Close another app and try again.")
+			return
+		_install_document(copy)
 		_editor.set_notice("This copy can be saved under a new name.")
 	, false)
 
@@ -520,8 +683,102 @@ func _duplicate_drawing() -> void:
 func _install_character(profile: CharacterProfile, first_step := 0) -> void:
 	character = profile
 	_character.set_profile(profile, first_step)
-	if _workspace != "Character Builder":
-		_show_workspace("Character Builder")
+	if _workspace != "Fashion Studio":
+		_show_workspace("Fashion Studio")
+
+
+func _install_original(profile: Construction) -> void:
+	construction = profile
+	_construction.set_source(profile)
+	if _workspace != "Original Character":
+		_show_workspace("Original Character")
+
+
+func _protect_original(proceed: Callable, allow_discard := true) -> void:
+	_construction.flush_name()
+	if construction == null or not construction.dirty():
+		proceed.call()
+		return
+	_confirm_changes(construction.title(), _save_original.bind(false, proceed), proceed, allow_discard)
+
+
+func _request_original(action: String) -> void:
+	_construction.flush_name()
+	match action:
+		"new":
+			_protect_original(func() -> void: _install_original(Construction.new()))
+		"open":
+			_protect_original(func() -> void:
+				_choose_file("Open an original character", CONSTRUCTION_FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_original)
+			)
+		"save": _save_original()
+		"save_as": _save_original(true)
+		"duplicate":
+			_protect_original(func() -> void: _install_original(construction.copy_for_variation()), false)
+		"draw":
+			_protect_changes(_original_drawing_copy)
+		"export":
+			_write_finished_image("Save a finished original character image", construction.title(), "", func() -> Image:
+				var picture := construction.to_artwork()
+				return picture.composite() if picture and Artwork.memory_available(Artwork.pixel_bytes(picture.dimensions)) else null
+			, func() -> void: _constr_notice("Finished picture saved."))
+
+
+func _open_original(file_path: String) -> void:
+	var result := Artwork.load_project(file_path)
+	if result.has("error"):
+		_report_problem("Could not open this creation", result.error)
+		return
+	var profile: Construction = Construction.load_source(result.get("construction"))
+	if profile == null or profile.dimensions() != result.document.dimensions:
+		_report_problem("Could not open this creation", "Its editable shapes could not be read. Try opening an earlier copy.")
+		return
+	profile.mark_saved(file_path)
+	_install_original(profile)
+	_remember(file_path, profile.title(), "Original character")
+
+
+func _save_original(force_picker := false, proceed := Callable()) -> void:
+	if not force_picker and not construction.path.is_empty():
+		_save_original_to(construction.path, proceed)
+		return
+	_choose_file("Save original character", CONSTRUCTION_FILTER, FileDialog.FILE_MODE_SAVE_FILE,
+		_save_original_to.bind(proceed), _file_stem(construction.title()) + "." + Construction.EXTENSION)
+
+
+func _save_original_to(file_path: String, proceed: Callable) -> void:
+	if file_path.get_extension().to_lower() != Construction.EXTENSION:
+		_report_problem("Choose an original character file", "Keep the suggested file ending so you can reopen the shapes.")
+		return
+	if _same_path(file_path, construction.protected_path):
+		_report_problem("Choose a different file name", "Save the variation under a new name to keep the original.")
+		return
+	var drawing := construction.to_artwork()
+	if drawing == null:
+		_report_problem("Could not save creation", "There is not enough memory to prepare its drawing layers. Try a smaller drawing.")
+		return
+	var error := drawing.save_project(file_path, {"version": Construction.VERSION, "state": construction.state})
+	if error != OK:
+		_report_problem("Could not save creation", "Close another app to free memory, then try again." if error == ERR_OUT_OF_MEMORY else "Check that there is enough space in the folder and try again.", error_string(error))
+		return
+	construction.mark_saved(file_path)
+	_remember(file_path, construction.title(), "Original character")
+	_construction._update_status()
+	if proceed.is_valid():
+		proceed.call()
+
+
+func _original_drawing_copy() -> void:
+	var drawing := construction.to_artwork()
+	if drawing == null:
+		_report_problem("Could not open the drawing copy", "There is not enough memory for the painted layers at this size. Try a smaller drawing.")
+		return
+	_install_document(drawing)
+	_editor.set_notice("Drawing copy created. Your construction stays in Original Character.")
+
+
+func _constr_notice(message: String) -> void:
+	_construction.show_status(message)
 
 
 func _request_character(action: String) -> void:
@@ -543,7 +800,7 @@ func _request_character(action: String) -> void:
 		"draw":
 			_protect_changes(func() -> void:
 				_install_document(character.to_artwork())
-				_editor.set_notice("Drawing copy created. Your original is still in Character Builder.")
+				_editor.set_notice("Drawing copy created. Your original is still in Fashion Studio.")
 			)
 
 
@@ -595,9 +852,10 @@ func _write_finished_image(heading: String, title: String, protected_path: Strin
 				_report_problem("Choose a different file name", "That is the original picture. Save the finished picture under a new name.")
 				return
 			var picture: Image = render.call()
-			var error := Artwork.write_local(file_path, picture.save_png_to_buffer())
+			var png := picture.save_png_to_buffer() if picture else PackedByteArray()
+			var error := Artwork.write_local(file_path, png) if not png.is_empty() else ERR_CANT_CREATE
 			if error != OK:
-				_report_problem("Could not save finished image", "Choose a folder you can save to. If this file is open in another app, close it and try again.", error_string(error))
+				_report_problem("Could not save finished image", "Choose a folder with enough space. If this file is open in another app, close it and try again.", error_string(error))
 				return
 			done.call()
 	, _file_stem(title) + "-finished.png")
@@ -615,7 +873,7 @@ func _load_preferences() -> void:
 		for entry in recent:
 			if _recent.size() >= 5:
 				break
-			if entry is Dictionary and entry.get("path") is String and entry.get("title") is String and entry.get("kind") in ["Drawing", "Character"]:
+			if entry is Dictionary and entry.get("path") is String and entry.get("title") is String and entry.get("kind") in ["Drawing", "Character", "Original character"]:
 				_recent.append(entry)
 
 
@@ -690,7 +948,7 @@ func _quick_start() -> void:
 	sections.add_theme_constant_override("separation", 6)
 	dialog.add_child(sections)
 	for item in [
-		["Create a character", "Choose a starting look, then work through the pages.\nSave your choices or make a finished picture on the last page."],
+		["Create an original character", "Start with a blank drawing. Add body shapes, move them, then add colors and light.\nUse Fashion Studio to dress a character with available artwork."],
 		["Draw and choose colors", "Paint with Pencil. Use Eraser to clear. Fill colors a joined area.\nChoose from the color squares or pick a color from your drawing."],
 		["Work in layers", "Layers are like clear sheets. Choose which sheet to draw on.\nUse the eye to show or hide any sheet."],
 		["Move around your drawing", "Scroll to look closer. Hold Space and drag to move around.\nFit view centers the drawing. Grid shows the small squares."],
@@ -732,16 +990,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 						_editor.redo()
 					else:
 						_editor.undo()
-				elif _workspace == "Character Builder":
+				elif _workspace == "Fashion Studio":
 					if event.shift_pressed:
 						_character.redo()
 					else:
 						_character.undo()
+				elif _workspace == "Original Character":
+					if event.shift_pressed:
+						_construction.redo()
+					else:
+						_construction.undo()
 			KEY_Y:
 				if _workspace == "Draw Artwork":
 					_editor.redo()
-				elif _workspace == "Character Builder":
+				elif _workspace == "Fashion Studio":
 					_character.redo()
+				elif _workspace == "Original Character":
+					_construction.redo()
 			_: return
 		get_viewport().set_input_as_handled()
 	elif _workspace == "Draw Artwork" and not event.alt_pressed:
@@ -750,14 +1015,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _workspace_action(action: String) -> void:
-	if _workspace == "Character Builder":
+	if _workspace == "Fashion Studio":
 		_request_character(action)
+	elif _workspace == "Original Character":
+		_request_original(action)
 	else:
 		_request(action)
 
 
 func _close_studio() -> void:
-	_protect_changes(func() -> void: _protect_character(get_tree().quit))
+	_protect_changes(func() -> void:
+		_protect_character(func() -> void: _protect_original(get_tree().quit))
+	)
 
 
 func _notification(what: int) -> void:

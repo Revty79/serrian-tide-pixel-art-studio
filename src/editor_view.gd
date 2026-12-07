@@ -33,6 +33,7 @@ var _zoom: Label
 var _cursor: Label
 var _notice: Label
 var _size: Label
+var _display_size := Vector2i.ZERO
 var _colors: ColorPickerButton
 var _hex: Label
 var _tool_hint: Label
@@ -80,6 +81,14 @@ func _build_header() -> void:
 	document_name.add_child(_title)
 	_unsaved = UI.label("", 12, UI.MUTED)
 	document_name.add_child(_unsaved)
+	var size_menu := MenuButton.new()
+	size_menu.text = "Size & space"
+	size_menu.tooltip_text = "Resize the artwork, change its drawing space, or size a separate finished picture."
+	var popup := size_menu.get_popup()
+	for caption in ["Make the drawing larger or smaller", "Change the amount of drawing space", "Choose the size of the finished picture"]:
+		popup.add_item(caption)
+	popup.id_pressed.connect(func(index: int) -> void: file_action.emit(["scale", "space", "export_size"][index]))
+	row.add_child(size_menu)
 	for item in [["New", "new", "Start a new drawing (Ctrl+N).", "plus"], ["Open", "open", "Open a saved drawing (Ctrl+O).", "folder"], ["Import Picture", "import", "Open a PNG picture as a drawing and keep the original.", "import"], ["Save", "save", "Save the drawing with all the layers you can edit (Ctrl+S).", ""], ["Save Finished Image", "export", "Save a separate PNG picture with transparent areas.", ""]]:
 		var action: String = item[1]
 		row.add_child(UI.button(item[0], item[2], func() -> void: file_action.emit(action), "primary" if action == "export" else "", item[3]))
@@ -287,6 +296,7 @@ func _build_status() -> void:
 func show_document(value: Artwork) -> void:
 	document = value
 	canvas.set_document(value)
+	_display_size = value.dimensions
 	_size.text = "%d × %d px" % [value.dimensions.x, value.dimensions.y]
 	_refresh_layers(false)
 	set_notice("Scroll to look closer · Hold Space and drag to move around")
@@ -366,8 +376,7 @@ func _select_layer(index: int) -> void:
 func _toggle_layer(index: int) -> void:
 	canvas.finish_gesture()
 	document.toggle_visibility(index)
-	_refresh_layers(false)
-	canvas.queue_redraw()
+	_refresh_layers()
 
 
 func _rename_layer() -> void:
@@ -408,6 +417,10 @@ func _remove_layer() -> void:
 
 
 func _refresh_layers(refresh_canvas := true) -> void:
+	if _display_size != document.dimensions:
+		_display_size = document.dimensions
+		_size.text = "%d × %d px" % [_display_size.x, _display_size.y]
+		canvas.fit()
 	if refresh_canvas:
 		canvas.refresh_layers()
 	for child in _layer_rows.get_children():

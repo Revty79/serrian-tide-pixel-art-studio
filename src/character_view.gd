@@ -61,6 +61,7 @@ var _suggestion: Label
 func _ready() -> void:
 	add_theme_constant_override("separation", 9)
 	_build_header()
+	add_child(UI.label("Fashion Studio · Dress and equip a character using the available artwork.", 13, UI.MUTED))
 	_build_steps()
 	var split := HSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -75,7 +76,7 @@ func _build_header() -> void:
 	var row := UI.row(UI.margin(header, 12, 7, 10, 7), 7)
 	var title := UI.column(row, 1)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title = UI.label("Character Builder", 20, UI.TEXT, "heading")
+	_title = UI.label("Fashion Studio", 20, UI.TEXT, "heading")
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.add_child(_title)
 	_status = UI.label("", 12, UI.MUTED)

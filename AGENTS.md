@@ -7,6 +7,7 @@
 - When an operation fails, explain what happened, why it happened when known, and what the user can do next.
 - Support guided creation, assisted creation, and precise manual editing. Give experienced artists direct access to manual controls. Use visual choices and live previews where they help, and keep assistance optional.
 - Advertise features as available only after implementation and verification. Clearly identify demonstrations and future functionality.
+- Original artwork creation starts from an empty drawing and gives users control of the shapes and pixels they make. Fashion Studio dresses and equips characters using available artwork. Keep those workflows distinct.
 
 ## Project boundaries
 
@@ -18,7 +19,7 @@
 ## Artwork dimensions
 
 - Preserve artwork quality beyond low-resolution retro graphics. Let users choose widths and heights independently of the kind of artwork they are making.
-- The planned maximum is 4,096 × 4,096 pixels, with independent sides from 1 through 4,096 and 2,048 and 4,096 square presets alongside the existing choices. Show only dimensions the current engine supports and has verified.
+- The supported drawing range is 1 through 4,096 pixels per side, with independent width and height and 2,048 and 4,096 square presets alongside the existing choices. Keep artwork dimensions and available operations aligned with verified resource limits.
 - Preserve clear pixel edges, transparency, and editable layers. Manage memory for layered artwork and undo history while keeping ordinary projects responsive.
 - Keep changing the view, scaling drawn pixels, changing the space around artwork, and choosing the size of an exported copy distinct. Keep both actual artistic detail and intended size inside a game independent of those settings. See the [development roadmap](docs/development-roadmap.md).
 

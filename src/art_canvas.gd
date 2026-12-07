@@ -1,7 +1,8 @@
 extends Control
 
 const Artwork = preload("res://src/artwork.gd")
-const ZOOM_STEPS := [0.125, 0.25, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 32.0, 48.0, 64.0]
+const TILE_SIDE := 512
+const ZOOM_STEPS := [0.0625, 0.125, 0.25, 0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 32.0, 48.0, 64.0]
 
 signal cursor_changed(pixel: Vector2i)
 signal zoom_changed(zoom: float)
@@ -19,6 +20,7 @@ var zoom := 1.0
 var pan := Vector2.ZERO
 var _fit := true
 var _textures: Array[ImageTexture] = []
+var _tiles := {}
 var _checker: ImageTexture
 var _dots: ImageTexture
 var _gesture := ""
@@ -54,15 +56,46 @@ func set_document(value: Artwork) -> void:
 
 func refresh_layers() -> void:
 	_textures.clear()
-	if document != null:
+	_tiles.clear()
+	if document != null and not document.large():
 		for layer in document.layers:
-			_textures.append(ImageTexture.create_from_image(layer.image))
+			_textures.append(ImageTexture.create_from_image(layer.image) if layer.image else null)
 	queue_redraw()
 
 
 func _update_drawing_texture() -> void:
-	_textures[document.selected].update(document.layers[document.selected].image)
+	var dirty := document.consume_dirty_area()
+	if not dirty.has_area():
+		return
+	if document.large():
+		for point: Vector2i in _tiles.keys():
+			if Rect2i(point, Vector2i.ONE * TILE_SIDE).intersects(dirty):
+				_tiles.erase(point)
+	else:
+		var image: Image = document.layers[document.selected].image
+		if _textures[document.selected] == null:
+			_textures[document.selected] = ImageTexture.create_from_image(image)
+		else:
+			_textures[document.selected].update(image)
 	queue_redraw()
+
+
+func _draw_large(origin: Vector2, art_rect: Rect2) -> void:
+	var visible := art_rect.intersection(Rect2(Vector2.ZERO, size))
+	if not visible.has_area():
+		return
+	var first := Vector2i(((visible.position - origin) / zoom).floor()) / TILE_SIDE
+	var last := (Vector2i(((visible.end - origin) / zoom).ceil()) - Vector2i.ONE) / TILE_SIDE
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			var offset := Vector2i(x, y) * TILE_SIDE
+			var extent := Vector2i.ONE * TILE_SIDE
+			extent = extent.min(document.dimensions - offset)
+			if not _tiles.has(offset):
+				var result := document.composite_region(Rect2i(offset, extent))
+				_tiles[offset] = ImageTexture.create_from_image(result) if result.get_used_rect().has_area() else null
+			if _tiles[offset]:
+				draw_texture_rect(_tiles[offset], Rect2(origin + Vector2(offset) * zoom, Vector2(extent) * zoom), false)
 
 
 func _on_resize() -> void:
@@ -151,9 +184,12 @@ func _draw() -> void:
 	draw_rect(area.grow(1), Color("#585568"), false)
 	if _checker:
 		draw_texture_rect(_checker, area, true)
-	for index in range(_textures.size()):
-		if document.layers[index].visible:
-			draw_texture_rect(_textures[index], area, false)
+	if document.large():
+		_draw_large(origin, area)
+	else:
+		for index in range(_textures.size()):
+			if _textures[index] and document.layers[index].visible:
+				draw_texture_rect(_textures[index], area, false)
 	if grid and zoom >= 4.0:
 		_draw_grid(area)
 	if _gesture == "Rectangle" or _gesture == "Straight Line":
@@ -247,13 +283,15 @@ func _handle_button(event: InputEventMouseButton) -> void:
 		_pick_color(point)
 		return
 	if not document.begin_pixels():
-		notice.emit("This layer is hidden. Use its eye button to show it before drawing.")
+		notice.emit(document.edit_problem)
 		return
 	if tool == "Bucket Fill":
 		document.fill(point, color)
 		_update_drawing_texture()
 		if document.finish_pixels():
 			pixels_committed.emit()
+		elif not document.edit_problem.is_empty():
+			notice.emit(document.edit_problem)
 		return
 	_gesture = tool
 	_start = point
@@ -263,11 +301,7 @@ func _handle_button(event: InputEventMouseButton) -> void:
 
 
 func _pick_color(point: Vector2i) -> void:
-	var sample := Color(0, 0, 0, 0)
-	for layer in document.layers:
-		if layer.visible:
-			var pixels: Image = layer.image
-			sample = sample.blend(pixels.get_pixelv(point))
+	var sample := document.sample_color(point)
 	if sample.a > 0:
 		color_sampled.emit(sample)
 	else:

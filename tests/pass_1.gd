@@ -81,10 +81,10 @@ func _test_layers_and_history() -> void:
 
 
 func _test_fill_and_shapes() -> void:
-	for side in [16, 32, 64, 128, 256, 512, 1024]:
+	for side in [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]:
 		check(Artwork.valid_size(Vector2i(side, side)), "preset %d accepted" % side)
 	check(Artwork.valid_size(Vector2i(7, 81)), "non-square custom dimensions are accepted")
-	check(not Artwork.valid_size(Vector2i(0, 32)) and not Artwork.valid_size(Vector2i(32, 1025)), "zero and oversized sides are rejected")
+	check(not Artwork.valid_size(Vector2i(0, 32)) and not Artwork.valid_size(Vector2i(32, 4097)), "zero and oversized sides are rejected")
 	var doc := Artwork.new(Vector2i(16, 16))
 	doc.begin_pixels()
 	doc.paint_line(Vector2i(7, 0), Vector2i(7, 15), BLUE)
@@ -157,7 +157,7 @@ func _test_files() -> void:
 			check(image.get_pixel(1, 1).to_rgba32() == Color("#f2b98180").to_rgba32(), "PNG preserves semi-transparent color")
 		check(Artwork.decode_png(data.bytes, Vector2i(6, 7)) == null, "reject a layer PNG of the wrong size")
 		var oversized: PackedByteArray = data.bytes.duplicate()
-		oversized[18] = 8
+		oversized[18] = 16
 		check(Artwork.decode_png(oversized) == null, "reject oversized PNG before decoding")
 	check(Artwork.decode_png("not PNG".to_utf8_buffer()) == null, "reject invalid PNG before decoding")
 
@@ -225,7 +225,7 @@ func _test_scene() -> void:
 		check(studio._workspace == workspace and studio.document == kept, "%s navigation preserves the drawing" % workspace)
 	studio._show_workspace("Animation Studio")
 	check(studio._placeholder.visible and studio._placeholder_title.text == "Animation Studio", "future workspace is clearly labeled as a preview")
-	studio._show_workspace("Character Builder")
+	studio._show_workspace("Fashion Studio")
 	var character = studio._character
 	var character_before: PackedByteArray = character.preview_image().get_data()
 	character._choose(2, "hairstyle")

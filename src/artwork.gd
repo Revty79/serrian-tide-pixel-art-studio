@@ -1,22 +1,31 @@
-extends RefCounted
+﻿extends RefCounted
 
-const MAX_SIDE := 1024
+const MAX_SIDE := 4096
 const MAX_LAYERS := 32
+const SMALL_SIDE := 1024
+const LAYER_BYTES_LIMIT := 256 * 1024 * 1024
+const HISTORY_BYTES_LIMIT := 96 * 1024 * 1024
 const MAX_PROJECT_BYTES := 196 * 1024 * 1024
+const MAX_PNG_BYTES := 72 * 1024 * 1024
 const FORMAT := "pixel-art-studio"
 const VERSION := 1
+const STREAM_HEADER := "PIXART2\n"
+const PATCH_SIDE := 64
+const CLEAR := Color(0, 0, 0, 0)
 
 var dimensions: Vector2i
-# Layers are stored bottom to top. Images are shared by history until a new edit.
+# Large transparent layers use no pixel buffer until the first edit.
 var layers: Array[Dictionary] = []
 var selected := 0
 var path := ""
 var protected_path := ""
 var title := "Untitled"
+var edit_problem := ""
 var _undo: Array[Dictionary] = []
 var _redo: Array[Dictionary] = []
 var _pending: Dictionary = {}
 var _pixel_changed := false
+var _dirty_area := Rect2i()
 var _revision := 0
 var _saved_revision := -1
 var _next_revision := 1
@@ -24,7 +33,7 @@ var _next_revision := 1
 
 func _init(size := Vector2i(32, 32)) -> void:
 	dimensions = size
-	layers.append(make_layer("Layer 1", blank(size)))
+	layers.append(make_layer("Layer 1", null if large() else blank(size)))
 
 
 static func valid_size(size: Vector2i) -> bool:
@@ -37,6 +46,27 @@ static func blank(size: Vector2i) -> Image:
 
 static func make_layer(layer_name: String, pixels: Image, visible := true) -> Dictionary:
 	return {"name": layer_name, "image": pixels, "visible": visible}
+
+
+static func pixel_bytes(size: Vector2i) -> int:
+	return size.x * size.y * 4
+
+
+static func memory_available(bytes: int) -> bool:
+	var available := int(OS.get_memory_info().get("available", -1))
+	return available <= 0 or available >= bytes + 32 * 1024 * 1024
+
+
+func large() -> bool:
+	return dimensions.x > SMALL_SIDE or dimensions.y > SMALL_SIDE
+
+
+func allocated_bytes() -> int:
+	var total := 0
+	for layer in layers:
+		if layer.image:
+			total += pixel_bytes(layer.image.get_size())
+	return total
 
 
 func contains(point: Vector2i) -> bool:
@@ -58,10 +88,12 @@ func mark_clean() -> void:
 
 
 func copy_for_variation():
+	if not memory_available(allocated_bytes()):
+		return null
 	var copy = new(dimensions)
 	copy.layers.clear()
 	for layer in layers:
-		copy.layers.append(make_layer(layer.name, layer.image.duplicate(), layer.visible))
+		copy.layers.append(make_layer(layer.name, layer.image.duplicate() if layer.image else null, layer.visible))
 	copy.selected = selected
 	copy.title = title + " copy"
 	copy.protected_path = path if not path.is_empty() else protected_path
@@ -80,39 +112,79 @@ func _snapshot() -> Dictionary:
 	var entries: Array[Dictionary] = []
 	for layer in layers:
 		entries.append(layer.duplicate())
-	return {"layers": entries, "selected": selected, "revision": _revision}
+	return {"layers": entries, "size": dimensions, "selected": selected, "revision": _revision}
 
 
-func _restore(state: Dictionary) -> void:
-	layers = state.layers
+func _exchange(state: Dictionary) -> Dictionary:
+	var reverse := {"revision": _revision, "selected": selected}
+	if state.has("layers"):
+		reverse = _snapshot()
+		layers = state.layers
+		dimensions = state.size
+	else:
+		var image: Image = layers[state.layer].image
+		var patches := {}
+		for origin: Vector2i in state.patches:
+			var before: Image = state.patches[origin]
+			var region := Rect2i(origin, before.get_size())
+			patches[origin] = image.get_region(region)
+			image.blit_rect(before, Rect2i(Vector2i.ZERO, region.size), origin)
+		reverse.layer = state.layer
+		reverse.patches = patches
 	selected = state.selected
 	_revision = state.revision
+	return reverse
+
+
+func history_bytes() -> int:
+	var total := 0
+	var seen := {}
+	for layer in layers:
+		if layer.image:
+			seen[layer.image.get_instance_id()] = true
+	for stack in [_undo, _redo]:
+		for state in stack:
+			if state.has("layers"):
+				for layer in state.layers:
+					var image: Image = layer.image
+					if image and not seen.has(image.get_instance_id()):
+						seen[image.get_instance_id()] = true
+						total += pixel_bytes(image.get_size())
+			else:
+				for patch: Image in state.patches.values():
+					total += pixel_bytes(patch.get_size())
+	return total
+
+
+func _trim_history() -> void:
+	while _undo.size() + _redo.size() > 48 or history_bytes() > HISTORY_BYTES_LIMIT:
+		if not _undo.is_empty():
+			_undo.pop_front()
+		else:
+			_redo.pop_front()
 
 
 func _record(before: Dictionary) -> void:
 	_undo.append(before)
-	var image_bytes := dimensions.x * dimensions.y * 4
-	var history_limit := clampi(int(67108864.0 / image_bytes), 8, 48)
-	if _undo.size() > history_limit:
-		_undo.pop_front()
 	_redo.clear()
 	_revision = _next_revision
 	_next_revision += 1
+	_trim_history()
 
 
 func undo() -> bool:
 	if not can_undo() or not _pending.is_empty():
 		return false
-	_redo.append(_snapshot())
-	_restore(_undo.pop_back())
+	_redo.append(_exchange(_undo.pop_back()))
+	_trim_history()
 	return true
 
 
 func redo() -> bool:
 	if not can_redo() or not _pending.is_empty():
 		return false
-	_undo.append(_snapshot())
-	_restore(_redo.pop_back())
+	_undo.append(_exchange(_redo.pop_back()))
+	_trim_history()
 	return true
 
 
@@ -126,7 +198,7 @@ func add_layer() -> bool:
 		number += 1
 		layer_name = "Layer %d" % number
 	selected += 1
-	layers.insert(selected, make_layer(layer_name, blank(dimensions)))
+	layers.insert(selected, make_layer(layer_name, null if large() else blank(dimensions)))
 	_record(before)
 	return true
 
@@ -169,10 +241,20 @@ func move_layer(offset: int) -> bool:
 
 
 func begin_pixels() -> bool:
+	edit_problem = ""
 	if not layers[selected].visible or not _pending.is_empty():
+		edit_problem = "This layer is hidden. Use its eye button to show it before drawing."
 		return false
-	_pending = _snapshot()
-	layers[selected].image = layers[selected].image.duplicate()
+	if layers[selected].image == null:
+		var bytes := pixel_bytes(dimensions)
+		if allocated_bytes() + bytes > LAYER_BYTES_LIMIT or not memory_available(bytes):
+			edit_problem = "There is not enough drawing memory for another painted layer at this size. Try a smaller drawing or free up a layer."
+			return false
+		_pending = _snapshot()
+		layers[selected].image = blank(dimensions)
+	else:
+		_pending = {"layer": selected, "selected": selected, "revision": _revision, "patches": {}}
+	_dirty_area = Rect2i()
 	_pixel_changed = false
 	return true
 
@@ -186,9 +268,31 @@ func finish_pixels() -> bool:
 	_pixel_changed = false
 	if changed:
 		_record(before)
-	else:
-		_restore(before)
+	elif before.has("layers"):
+		layers = before.layers
 	return changed
+
+
+func consume_dirty_area() -> Rect2i:
+	var result := _dirty_area
+	_dirty_area = Rect2i()
+	return result
+
+
+func _before_paint(region: Rect2i) -> void:
+	_dirty_area = _dirty_area.merge(region) if _dirty_area.has_area() else region
+	_pixel_changed = true
+	if not _pending.has("patches"):
+		return
+	var image: Image = layers[selected].image
+	var first := region.position / PATCH_SIDE
+	var last := (region.end - Vector2i.ONE) / PATCH_SIDE
+	for row in range(first.y, last.y + 1):
+		for column in range(first.x, last.x + 1):
+			var origin := Vector2i(column, row) * PATCH_SIDE
+			if not _pending.patches.has(origin):
+				var area := Rect2i(origin, (dimensions - origin).min(Vector2i.ONE * PATCH_SIDE))
+				_pending.patches[origin] = image.get_region(area)
 
 
 func paint_line(from: Vector2i, to: Vector2i, color: Color, brush_size := 1) -> void:
@@ -198,12 +302,17 @@ func paint_line(from: Vector2i, to: Vector2i, color: Color, brush_size := 1) -> 
 	var direction := Vector2i(1 if from.x < to.x else -1, 1 if from.y < to.y else -1)
 	var delta := (to - from).abs()
 	var error := delta.x - delta.y
+	var image: Image = layers[selected].image
+	var ink := color.to_rgba32()
 	while true:
 		var corner := point - Vector2i.ONE * floori((brush_size - 1) * 0.5)
 		var region := Rect2i(corner, Vector2i.ONE * brush_size).intersection(Rect2i(Vector2i.ZERO, dimensions))
 		for y in range(region.position.y, region.end.y):
 			for x in range(region.position.x, region.end.x):
-				_put_pixel(Vector2i(x, y), color)
+				var pixel := Vector2i(x, y)
+				if image.get_pixelv(pixel).to_rgba32() != ink:
+					_before_paint(Rect2i(pixel, Vector2i.ONE))
+					image.set_pixelv(pixel, color)
 		if point == to:
 			break
 		var doubled := 2 * error
@@ -216,11 +325,15 @@ func paint_line(from: Vector2i, to: Vector2i, color: Color, brush_size := 1) -> 
 
 
 func paint_rectangle(from: Vector2i, to: Vector2i, color: Color, filled: bool) -> void:
+	if _pending.is_empty():
+		return
 	var top_left := from.min(to)
 	var bottom_right := from.max(to)
 	if filled:
-		for y in range(top_left.y, bottom_right.y + 1):
-			paint_line(Vector2i(top_left.x, y), Vector2i(bottom_right.x, y), color)
+		var area := Rect2i(top_left, bottom_right - top_left + Vector2i.ONE).intersection(Rect2i(Vector2i.ZERO, dimensions))
+		if area.has_area():
+			_before_paint(area)
+			layers[selected].image.fill_rect(area, color)
 		return
 	paint_line(top_left, Vector2i(bottom_right.x, top_left.y), color)
 	paint_line(top_left, Vector2i(top_left.x, bottom_right.y), color)
@@ -236,7 +349,14 @@ func fill(point: Vector2i, color: Color) -> void:
 	var target := image.get_pixelv(point)
 	if target.to_rgba32() == color.to_rgba32():
 		return
-	# Span fill avoids both recursive calls and one queue entry per pixel.
+	if _pending.has("layers") and not _pixel_changed:
+		_before_paint(Rect2i(Vector2i.ZERO, dimensions))
+		image.fill(color)
+		return
+	if not memory_available(pixel_bytes(dimensions)):
+		edit_problem = "There is not enough memory to fill and keep Undo available. Free some memory or use a brush for a smaller area."
+		return
+	# Span fill avoids recursion and stores one candidate per connected run.
 	var pending := [point]
 	while not pending.is_empty():
 		var seed: Vector2i = pending.pop_back()
@@ -248,7 +368,9 @@ func fill(point: Vector2i, color: Color) -> void:
 			left -= 1
 		while right < dimensions.x - 1 and image.get_pixel(right + 1, seed.y) == target:
 			right += 1
-		image.fill_rect(Rect2i(left, seed.y, right - left + 1, 1), color)
+		var span := Rect2i(left, seed.y, right - left + 1, 1)
+		_before_paint(span)
+		image.fill_rect(span, color)
 		for next_y in [seed.y - 1, seed.y + 1]:
 			if next_y < 0 or next_y >= dimensions.y:
 				continue
@@ -258,77 +380,179 @@ func fill(point: Vector2i, color: Color) -> void:
 				if matches and not in_run:
 					pending.append(Vector2i(x, next_y))
 				in_run = matches
-	_pixel_changed = true
 
 
-func _put_pixel(point: Vector2i, color: Color) -> void:
-	var image: Image = layers[selected].image
-	if image.get_pixelv(point).to_rgba32() != color.to_rgba32():
-		image.set_pixelv(point, color)
-		_pixel_changed = true
+func sample_color(point: Vector2i) -> Color:
+	var color := CLEAR
+	for layer in layers:
+		if layer.visible and layer.image:
+			color = color.blend(layer.image.get_pixelv(point))
+	return color
 
 
 func composite() -> Image:
-	var result := blank(dimensions)
-	var bounds := Rect2i(Vector2i.ZERO, dimensions)
+	return composite_region(Rect2i(Vector2i.ZERO, dimensions))
+
+
+func composite_region(region: Rect2i) -> Image:
+	var result := blank(region.size)
 	for layer in layers:
-		if layer.visible:
-			result.blend_rect(layer.image, bounds, Vector2i.ZERO)
+		if layer.visible and layer.image:
+			result.blend_rect(layer.image, region, Vector2i.ZERO)
 	return result
+
+
+func resize_problem(next_size: Vector2i) -> String:
+	if not valid_size(next_size):
+		return "Use a width and height from 1 to 4,096 pixels."
+	var old_bytes := allocated_bytes()
+	var filled := layers.filter(func(layer: Dictionary) -> bool: return layer.image != null).size()
+	var new_bytes := filled * pixel_bytes(next_size)
+	if new_bytes > LAYER_BYTES_LIMIT or old_bytes > HISTORY_BYTES_LIMIT or not memory_available(new_bytes + (pixel_bytes(dimensions) if old_bytes > 0 else 0)):
+		return "There is not enough drawing or undo memory to resize these layers safely. Try a smaller size with fewer painted layers."
+	return ""
+
+
+func change_size(next_size: Vector2i, stretch: bool, alignment: Vector2i) -> String:
+	if next_size == dimensions:
+		return ""
+	var issue := resize_problem(next_size)
+	if not issue.is_empty():
+		return issue
+	var before := _snapshot()
+	var next_layers: Array[Dictionary] = []
+	for layer in layers:
+		var source: Image = layer.image
+		var result: Image
+		if source:
+			if stretch:
+				result = source.duplicate()
+				result.resize(next_size.x, next_size.y, Image.INTERPOLATE_NEAREST)
+			else:
+				result = blank(next_size)
+				var offset := placement(dimensions, next_size, alignment)
+				result.blit_rect(source, Rect2i(Vector2i.ZERO, dimensions), offset)
+		next_layers.append(make_layer(layer.name, result, layer.visible))
+	layers = next_layers
+	dimensions = next_size
+	_record(before)
+	return ""
+
+
+static func placement(from: Vector2i, to: Vector2i, alignment: Vector2i) -> Vector2i:
+	return Vector2i((Vector2(to - from) * Vector2(alignment) * 0.5).floor())
+
+
+func _project_header(entries: Array, version: int) -> Dictionary:
+	return {"format": FORMAT, "version": version, "width": dimensions.x, "height": dimensions.y, "selected": selected, "layers": entries}
 
 
 func serialize() -> PackedByteArray:
 	var entries: Array[Dictionary] = []
 	for layer in layers:
-		entries.append({
-			"name": layer.name,
-			"visible": layer.visible,
-			"png": Marshalls.raw_to_base64(layer.image.save_png_to_buffer()),
-		})
-	return JSON.stringify({
-		"format": FORMAT, "version": VERSION,
-		"width": dimensions.x, "height": dimensions.y,
-		"selected": selected, "layers": entries,
-	}).to_utf8_buffer()
+		var image: Image = layer.image if layer.image else blank(dimensions)
+		entries.append({"name": layer.name, "visible": layer.visible, "png": Marshalls.raw_to_base64(image.save_png_to_buffer())})
+	return JSON.stringify(_project_header(entries, VERSION)).to_utf8_buffer()
+
+
+func save_project(file_path: String, construction := {}) -> Error:
+	if not memory_available(pixel_bytes(dimensions) * 2):
+		return ERR_OUT_OF_MEMORY
+	if not large() and construction.is_empty():
+		return write_local(file_path, serialize())
+	return write_atomic(file_path, func(file: FileAccess) -> Error:
+		var entries: Array[Dictionary] = []
+		for layer in layers:
+			entries.append({"name": layer.name, "visible": layer.visible})
+		var metadata := _project_header(entries, 2)
+		if not construction.is_empty():
+			metadata.construction = construction
+		var header := JSON.stringify(metadata, "", true, true).to_utf8_buffer()
+		file.store_buffer(STREAM_HEADER.to_ascii_buffer())
+		file.store_32(header.size())
+		file.store_buffer(header)
+		for layer in layers:
+			var image: Image = layer.image
+			var png := image.save_png_to_buffer() if image else PackedByteArray()
+			if image and (png.is_empty() or png.size() > MAX_PNG_BYTES):
+				return ERR_CANT_CREATE
+			file.store_32(png.size())
+			if not png.is_empty():
+				file.store_buffer(png)
+			if file.get_error() != OK:
+				return file.get_error()
+		return file.get_error()
+	)
 
 
 static func load_project(file_path: String) -> Dictionary:
-	var contents := read_local(file_path, MAX_PROJECT_BYTES)
-	if contents.has("error"):
-		return contents
+	var file := FileAccess.open(file_path, FileAccess.READ)
+	if file == null:
+		return {"error": "The drawing file could not be opened."}
+	var streamed := file.get_buffer(STREAM_HEADER.length()).get_string_from_ascii() == STREAM_HEADER
+	var length := file.get_length()
+	if streamed:
+		length = file.get_32()
+		if length < 2 or length > 32768 or file.get_position() + length > file.get_length():
+			return {"error": "The drawing file is incomplete or damaged."}
+	else:
+		file.seek(0)
+		if length <= 0 or length > MAX_PROJECT_BYTES:
+			return {"error": "The drawing file is empty or too large to open safely."}
 	var parser := JSON.new()
-	if parser.parse(contents.bytes.get_string_from_utf8()) != OK or not parser.data is Dictionary:
+	if parser.parse(file.get_buffer(length).get_string_from_utf8()) != OK or not parser.data is Dictionary:
 		return {"error": "This file is not a readable Pixel Art Studio project."}
 	var data: Dictionary = parser.data
-	if data.get("format") != FORMAT or data.get("version") != VERSION:
+	if data.get("format") != FORMAT or data.get("version") != (2 if streamed else VERSION):
 		return {"error": "This project format or version is not supported."}
 	var width: Variant = data.get("width")
 	var height: Variant = data.get("height")
 	if not _whole_number(width) or not _whole_number(height):
 		return {"error": "The project has invalid canvas dimensions."}
 	var size := Vector2i(int(width), int(height))
-	if not valid_size(size) or not data.get("layers") is Array:
+	if not valid_size(size) or (not streamed and (size.x > SMALL_SIDE or size.y > SMALL_SIDE)) or not data.get("layers") is Array:
 		return {"error": "The project has invalid dimensions or layers."}
 	var entries: Array = data.layers
 	if entries.is_empty() or entries.size() > MAX_LAYERS:
 		return {"error": "This project must have between 1 and %d layers." % MAX_LAYERS}
 	var doc = new(size)
 	doc.layers.clear()
+	var resident := 0
 	for entry in entries:
-		if not entry is Dictionary or not entry.get("name") is String or not entry.get("visible") is bool or not entry.get("png") is String:
-			return {"error": "A project layer is missing its name, visibility, or image."}
+		if not entry is Dictionary or not entry.get("name") is String or not entry.get("visible") is bool:
+			return {"error": "A project layer is missing its name or visibility."}
 		var layer_name: String = entry.name
-		if layer_name.strip_edges().is_empty() or layer_name.length() > 80 or entry.png.length() > 8 * 1024 * 1024:
-			return {"error": "A project layer has an invalid name or image size."}
-		var pixels := decode_png(Marshalls.base64_to_raw(entry.png), size)
+		if layer_name.strip_edges().is_empty() or layer_name.length() > 80:
+			return {"error": "A project layer has an invalid name."}
+		var encoded: PackedByteArray
+		if streamed:
+			if file.get_position() + 4 > file.get_length():
+				return {"error": "The drawing file ended before all layers were read."}
+			var png_size := file.get_32()
+			if png_size > MAX_PNG_BYTES or file.get_position() + png_size > file.get_length():
+				return {"error": "A project layer has incomplete or oversized image data."}
+			if png_size == 0:
+				doc.layers.append(make_layer(layer_name, null, entry.visible))
+				continue
+			encoded = file.get_buffer(png_size)
+		else:
+			if not entry.get("png") is String or entry.png.length() > 8 * 1024 * 1024:
+				return {"error": "A project layer has an invalid image size."}
+			encoded = Marshalls.base64_to_raw(entry.png)
+		resident += pixel_bytes(size)
+		if resident > LAYER_BYTES_LIMIT or not memory_available(pixel_bytes(size) * 2):
+			return {"error": "There is not enough drawing memory to open all the painted layers in this file."}
+		var pixels := decode_png(encoded, size)
 		if pixels == null:
 			return {"error": "A project layer has an unreadable image or the wrong dimensions."}
 		doc.layers.append(make_layer(layer_name, pixels, entry.visible))
+	if streamed and file.get_position() != file.get_length():
+		return {"error": "The drawing file contains unexpected data after its last layer."}
 	var saved_selection: Variant = data.get("selected")
 	if _whole_number(saved_selection):
 		doc.selected = clampi(int(saved_selection), 0, entries.size() - 1)
 	doc.mark_saved(file_path)
-	return {"document": doc}
+	return {"document": doc, "construction": data.get("construction", {})}
 
 
 static func read_local(file_path: String, limit: int) -> Dictionary:
@@ -337,23 +561,27 @@ static func read_local(file_path: String, limit: int) -> Dictionary:
 		return {"error": "Could not open %s." % file_path.get_file()}
 	var length := file.get_length()
 	if length <= 0 or length > limit:
-		return {"error": "The file is empty or exceeds the size supported by this prototype."}
+		return {"error": "The file is empty or exceeds the size supported by the studio."}
 	var contents := file.get_buffer(length)
 	if contents.size() != length:
 		return {"error": "The file could not be read completely."}
 	return {"bytes": contents}
 
 
-static func decode_png(bytes: PackedByteArray, expected := Vector2i.ZERO) -> Image:
+static func png_dimensions(bytes: PackedByteArray) -> Vector2i:
 	const PNG_MAGIC := "89504e470d0a1a0a0000000d49484452"
 	if bytes.size() < 33 or bytes.slice(0, 16).hex_encode() != PNG_MAGIC:
-		return null
+		return Vector2i.ZERO
 	var width := (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19]
 	var height := (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23]
 	if width < 1 or height < 1 or width > MAX_SIDE or height > MAX_SIDE:
-		return null
-	var size := Vector2i(width, height)
-	if expected != Vector2i.ZERO and expected != size:
+		return Vector2i.ZERO
+	return Vector2i(width, height)
+
+
+static func decode_png(bytes: PackedByteArray, expected := Vector2i.ZERO) -> Image:
+	var size := png_dimensions(bytes)
+	if size == Vector2i.ZERO or (expected != Vector2i.ZERO and expected != size) or not memory_available(pixel_bytes(size) * 2):
 		return null
 	var image := Image.new()
 	if image.load_png_from_buffer(bytes) != OK or image.get_size() != size:
@@ -363,14 +591,22 @@ static func decode_png(bytes: PackedByteArray, expected := Vector2i.ZERO) -> Ima
 
 
 static func write_local(file_path: String, contents: PackedByteArray) -> Error:
-	# Keep the previous file intact if the new file cannot be written completely.
+	return write_atomic(file_path, func(file: FileAccess) -> Error:
+		file.store_buffer(contents)
+		return file.get_error()
+	)
+
+
+static func write_atomic(file_path: String, writer: Callable) -> Error:
+	# Replace the previous file only when the new file has been written completely.
 	var temporary := file_path + ".%s.tmp" % Crypto.new().generate_random_bytes(12).hex_encode()
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	file.store_buffer(contents)
-	file.flush()
-	var status := file.get_error()
+	var status: Error = writer.call(file)
+	if status == OK:
+		file.flush()
+		status = file.get_error()
 	file.close()
 	if status == OK:
 		status = DirAccess.rename_absolute(temporary, file_path)
