@@ -22,6 +22,7 @@
 - Keep the generation and editing interface provider-independent. Share the editor, reference and selection tools, previews, history, and save and export behavior. Show each provider's verified capabilities and limitations.
 - Keep ordinary drawing available offline. Give users an explicit online or offline choice. Obtain confirmation before any upload or chargeable request. Keep API keys out of saved artwork, history, logs, and Git. Respect the local spending allowance and ask again before any chargeable retry. Offline generation never switches to a paid provider automatically.
 - Use verified runtime and model sources, validate downloads, document licensing, and store runtimes and weights outside Git. Test offline models with external network access disabled before advertising them. Label simulated responses in tests and reports.
+- Check hardware and storage on the computer running the studio. Keep artwork files portable across installations, keep machine-specific model settings separate, and report accelerator support according to actual tests.
 
 ## Artwork dimensions
 

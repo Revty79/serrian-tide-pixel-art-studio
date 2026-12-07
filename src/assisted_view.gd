@@ -14,6 +14,10 @@ const Provider = preload("res://src/image_provider.gd")
 const OpenAI = preload("res://src/openai_image_provider.gd")
 const History = preload("res://src/assisted_history.gd")
 const Dialogs = preload("res://src/assisted_dialogs.gd")
+const Offline = preload("res://src/offline_image_provider.gd")
+const OfflineInstall = preload("res://src/offline_install.gd")
+const OfflineSetup = preload("res://src/offline_setup.gd")
+const OfflineCatalog = preload("res://src/offline_catalog.gd")
 const MODE_HELP := [
 	"Describe any artwork you can imagine. You can leave the extra choices blank.",
 	"Open a photo, sketch, or drawing. Use the tools on this computer or ask AI to reinterpret it.",
@@ -22,11 +26,13 @@ const MODE_HELP := [
 	"Use a picture or past result as a starting point and describe what to vary.",
 	"Choose up to three references and describe which colors, shapes, or other details to keep.",
 ]
-const OPTIONS := ["Art style", "Level of detail", "Viewing angle", "Light", "Colors", "Background description", "Intended use"]
+const OPTIONS := ["Art style", "Level of detail", "Viewing angle", "Light", "Colors", "Background description", "Intended use", "Details to avoid"]
 
 var history_directory := "user://creation-history"
+var offline_directory := "user://offline-ai"
 var store: History
 var cloud: OpenAI
+var offline_install: OfflineInstall
 var provider: Provider
 var pictures: Array[Image] = []
 var names: Array[String] = []
@@ -62,6 +68,7 @@ var _detail: SpinBox
 var _palette: OptionButton
 var _choose_more: Button
 var _variation: Button
+var _pixelate_result: Button
 var _accept_new: Button
 var _accept_layer: Button
 var _reject: Button
@@ -94,6 +101,13 @@ func _ready() -> void:
 	_build_review(body)
 	cloud = OpenAI.new()
 	register_provider(cloud)
+	offline_install = OfflineInstall.new()
+	offline_install.directory = offline_directory
+	add_child(offline_install)
+	for model: String in OfflineCatalog.SUPPORTED_MODELS:
+		register_provider(Offline.new(offline_install, model))
+	if FileAccess.file_exists(offline_install.directory.path_join("settings.cfg")):
+		_select_offline_model(offline_install.selected_model)
 	_set_mode(0)
 	set_process(false)
 
@@ -121,6 +135,9 @@ func _build_header() -> void:
 	_history_button = UI.button("History", "Open previous results or view estimated online spending.", _open_history, "", "folder")
 	_history_button.name = "AssistHistory"
 	row.add_child(_history_button)
+	var offline := UI.button("Offline AI", "Install and manage models that create artwork on this computer.", _open_offline_setup)
+	offline.name = "AssistOfflineSetup"
+	row.add_child(offline)
 	row.add_child(UI.button("OpenAI setup", "Connect or disconnect OpenAI and set your spending allowance.", _open_setup))
 	_stop = UI.button("Cancel request", "Stop waiting. An online request may still be charged.", _cancel)
 	_stop.visible = false
@@ -227,8 +244,11 @@ func _build_review(body: Node) -> void:
 	actions.add_child(_accept_layer)
 	_reject = UI.button("Reject", "Dismiss this preview and keep your drawing. History keeps the result until you delete it there.", _reject_result, "ghost")
 	actions.add_child(_reject)
+	var next := UI.row(column, 5)
 	_variation = UI.button("Use result for a variation", "Use this image and description as the next starting point.", _variation_from_result, "ghost")
-	column.add_child(_variation)
+	next.add_child(_variation)
+	_pixelate_result = UI.button("Convert result to pixel art", "Use this picture in the local converter and preview simpler colors and pixel detail.", _convert_result, "ghost")
+	next.add_child(_pixelate_result)
 
 
 func _preview(parent: Node, label: String, before: bool) -> Preview:
@@ -292,6 +312,8 @@ func _set_mode(index: int) -> void:
 func _pick_provider(index: int) -> void:
 	provider = _providers[index]
 	_provider_menu.select(index)
+	_ask.text = "Review AI request" if provider.online else "Create on this computer"
+	_ask.tooltip_text = "Review the description, uploads, and estimated cost before sending." if provider.online else "Generate locally with the selected model. No picture is uploaded."
 	_size.clear()
 	_quality.clear()
 	for dimensions: Vector2i in provider.sizes:
@@ -305,6 +327,8 @@ func _pick_provider(index: int) -> void:
 	_source_info.text = provider.model_title + (" · Uploads selected pictures to %s" % provider.destination if provider.online else " · Runs on this computer")
 	if not provider.supports_references:
 		_source_info.text += " · Text descriptions only"
+	elif not provider.online:
+		_source_info.text += " · Descriptions and one starting picture. Produces a solid background."
 	_refresh_actions()
 	_update_price()
 
@@ -321,6 +345,7 @@ func _refresh_actions() -> void:
 	_reject.disabled = result == null
 	_variation.disabled = result == null
 	_variation.visible = result != null
+	_pixelate_result.visible = result != null and result_job.get("provider") != "pixels"
 	_protect.visible = mode == 3 or (not result_job.is_empty() and result_job.get("mode") == 3)
 
 
@@ -404,8 +429,12 @@ func _job() -> Dictionary:
 		prompt = "Turn the first picture into pixel art. " + ("Reinterpret its composition artistically. " if options.get("reinterpret", false) else "Keep the original composition. ") + draft
 	elif mode == 4:
 		prompt = "Make a new variation of the first picture. " + draft
+	if mode in [2, 4] and options.get("reinterpret", false) and not prompt.is_empty():
+		prompt += "\nBigger changes to the source picture are welcome."
 	if not prompt.is_empty():
 		for label in OPTIONS:
+			if label == "Details to avoid" and provider != null and not provider.online:
+				continue
 			if not str(options.get(label, "")).is_empty():
 				prompt += "\n%s — %s" % [label, options[label]]
 	if mode == 3 and area.has_area() and not prompt.is_empty():
@@ -451,6 +480,9 @@ func _confirm_request() -> void:
 		return
 	if mode == 3 and not provider.supports_selection:
 		_set_status("This model cannot change a selected area. Choose a compatible model or use the drawing tools.")
+		return
+	if mode == 5 and not provider.supports_style_reference:
+		_set_status("This model can change one starting picture. It cannot match a separate style reference. Choose Improve existing artwork to use a picture with this model.")
 		return
 	if pictures.size() > provider.max_references:
 		_set_status("This model supports up to %d reference picture(s). Remove extra pictures and try again." % provider.max_references)
@@ -500,7 +532,13 @@ func _receive(reply: Dictionary, chosen: Provider) -> void:
 		_set_status(reply.error + ("" if saved else " The local spending estimate could not be updated."))
 		_refresh_actions()
 		return
-	_record_result(reply.image, job, "Compare the pictures before accepting the result." if saved else "Picture ready. The local spending estimate could not be updated.")
+	var notice := "Compare the pictures before accepting the result." if saved else "Picture ready. The local spending estimate could not be updated."
+	if not chosen.online:
+		notice = "Offline picture ready. No picture was uploaded."
+		job.device = reply.get("device", "")
+		if reply.get("installation_test", false):
+			notice = "Local test succeeded with %s. The picture is ready to open in Draw Artwork." % reply.get("device", "your computer")
+	_record_result(reply.image, job, notice)
 
 
 func _convert() -> void:
@@ -534,7 +572,7 @@ func _record_result(picture: Image, job: Dictionary, notice: String) -> void:
 	var metadata := {"draft": job.draft, "provider": job.provider, "provider_label": job.provider_label, "model": job.model, "mode": job.mode,
 		"names": job.names, "quality": job.quality, "fit": job.fit, "drawing_size": [job.drawing_size.x, job.drawing_size.y],
 		"area": [rectangle.position.x, rectangle.position.y, rectangle.size.x, rectangle.size.y], "options": job.options,
-		"protect": job.protect, "simulated": job.get("simulated", false), "detail": job.get("detail", 96), "colors": job.get("colors", 16)}
+		"protect": job.protect, "simulated": job.get("simulated", false), "device": job.get("device", ""), "detail": job.get("detail", 96), "colors": job.get("colors", 16)}
 	_run_work(store.add_result.bind(picture, job.images, metadata), _history_saved)
 
 
@@ -639,14 +677,22 @@ func _reject_result() -> void:
 
 
 func _variation_from_result() -> void:
+	_use_result_as_source(4, "Previous result selected. Describe what you want to vary.")
+
+
+func _convert_result() -> void:
+	_use_result_as_source(1, "Previous result selected. Adjust pixel detail and colors, then preview the local conversion.")
+
+
+func _use_result_as_source(next_mode: int, notice: String) -> void:
 	var next := prepared if prepared else result
 	if next == null:
 		return
 	_prompt.text = result_job.draft
 	_reject_result()
 	set_source(next, "Previous result")
-	_set_mode(4)
-	_set_status("Previous result selected. Describe what you want to vary.")
+	_set_mode(next_mode)
+	_set_status(notice)
 
 
 func _cancel() -> void:
@@ -676,6 +722,45 @@ func _open_options() -> void:
 
 func _open_setup() -> void:
 	_dialogs.setup(cloud, store, _set_status)
+
+
+func _open_offline_setup() -> void:
+	var setup := OfflineSetup.new()
+	setup.install = offline_install
+	setup.model_selected.connect(_select_offline_model)
+	setup.test_requested.connect(_test_offline_model)
+	add_child(setup)
+	setup.popup_centered()
+
+
+func _select_offline_model(id: String) -> void:
+	for index in range(_providers.size()):
+		if _providers[index].provider_id == id:
+			_pick_provider(index)
+			return
+
+
+func _test_offline_model(id: String) -> void:
+	if provider == null or provider.provider_id != id or not active.is_empty() or _work != null:
+		_set_status("Wait for the current artwork task before testing the local model.")
+		return
+	var job := _job()
+	job.mode = 0
+	job.prompt = "Pixel art illustration of a little terracotta plant pot beside a book on a sunny windowsill"
+	job.draft = job.prompt
+	job.images = []
+	job.names = []
+	job.area = Rect2i()
+	job.background = "auto"
+	job.options = {}
+	job.size = provider.sizes[0]
+	job.drawing_size = job.size
+	job.quality = 0
+	job.source_path = ""
+	job.source_id = 0
+	job.source_revision = 0
+	job.installation_test = true
+	_submit(job, provider, 0)
 
 
 func _open_history() -> void:

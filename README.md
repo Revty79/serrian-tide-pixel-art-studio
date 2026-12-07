@@ -8,10 +8,9 @@ On the development computer, double-click **Launch Pixel Art Studio.cmd** in thi
 
 On another computer, download and extract the **standard** Windows x86-64 build. Place `Godot_v4.5.2-stable_win64.exe` in a `.tools` folder next to the launcher. [Godot 4.5.2 downloads](https://godotengine.org/download/archive/4.5.2-stable/)
 
-You can also point Godot directly at the project from PowerShell.
+From the repository folder on any Windows computer, you can also launch the project from PowerShell.
 
 ```powershell
-Set-Location 'D:\serrian-tide-pixel-art-studio'
 & '.\.tools\Godot_v4.5.2-stable_win64.exe' --path .
 ```
 
@@ -27,6 +26,13 @@ Set-Location 'D:\serrian-tide-pixel-art-studio'
 - For a local conversion, choose **Turn a picture into pixel art** and open a PNG or JPEG. Adjust **Pixel detail**, the number of colors, and the drawing size, then preview the result. Your original file stays separate.
 - To use the optional online service, open **OpenAI setup**. Create an API key in your developer account, connect it for the session, and set a local monthly allowance. The studio keeps the key in memory for the session. It shows what will be sent and asks before charging can occur. API billing and any available credits are managed in the OpenAI developer account.
 - To edit part of a picture, select **Change part of a picture** and drag a rectangle over the original preview. **Protect outside selection** preserves surrounding pixels when you accept the result. Compare the pictures, then choose **Open as new drawing** or **Add as layer**. **History** opens stored results without another request. [OpenAI API keys](https://platform.openai.com/api-keys)
+
+## Use AI offline on Windows
+
+- Open **Create Artwork → Offline AI** and check this computer. Start with **Stable Diffusion 1.5**, the lighter model to run, or choose optional **Stable Diffusion XL** for higher-resolution results on a suitable machine. Review the download size and model license before choosing **Download and install**. **Install from a file** verifies the same publisher packages if you already downloaded them on another computer.
+- Choose **Graphics card (Vulkan)** if your driver and graphics memory suit the model. Choose **Computer processor (CPU)** on a PC without a suitable graphics card. Then choose **Make a test picture**. Installation and testing decisions apply to the Windows computer you are using.
+- Offline generation stays on the computer and uses no API account or credits. The model creates from descriptions and can use one starting picture for whole-picture changes. Accepted results use the regular editor. The studio keeps the offline and online provider choices separate.
+- Copy your `.pixelstudio`, `.pixelbuild`, `.pixelcharacter`, and exported images to move your work to another computer. Model packages, local history, and the OpenAI session key are separate from those files. [Offline AI packages and verification](docs/pass-4b-completion.md)
 
 ## Dress a character in Fashion Studio
 
@@ -56,6 +62,7 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_2.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_3.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_4.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_4b.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_3.gd --quit-after 900 -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_4.gd --quit-after 2700 -- --desktop
 ```

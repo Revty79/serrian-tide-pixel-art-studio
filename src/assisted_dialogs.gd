@@ -63,7 +63,7 @@ func art_options(labels: Array, values: Dictionary, mode: int, changed: Callable
 	var dialog: AcceptDialog = ui[0]
 	var column: VBoxContainer = ui[1]
 	column.add_child(UI.wrapped("Use your own words in any box. Leave a box blank to let the idea guide the result."))
-	var examples := ["Hand-painted pixel art, ink drawing, or your own style", "Simple shapes or highly detailed", "From above, eye level, or another view", "Morning sun, candlelight, or soft shade", "Muted greens, bright colors, or any palette", "A quiet garden or simple clear space", "A game sprite, website border, or anything else"]
+	var examples := ["Hand-painted pixel art, ink drawing, or your own style", "Simple shapes or highly detailed", "From above, eye level, or another view", "Morning sun, candlelight, or soft shade", "Muted greens, bright colors, or any palette", "A quiet garden or simple clear space", "A game sprite, website border, or anything else", "For example, watermarks, borders, or objects you do not want"]
 	var fields := {}
 	for index in range(labels.size()):
 		var row := UI.row(column, 8)
@@ -86,9 +86,9 @@ func art_options(labels: Array, values: Dictionary, mode: int, changed: Callable
 	background.select(maxi(0, backgrounds.find(values.get("background", "auto"))))
 	row.add_child(background)
 	var reinterpret := CheckButton.new()
-	reinterpret.text = "Let AI rearrange the picture"
+	reinterpret.text = "Let the model make bigger changes"
 	reinterpret.button_pressed = values.get("reinterpret", false)
-	reinterpret.visible = mode == 1
+	reinterpret.visible = mode in [1, 2, 4]
 	column.add_child(reinterpret)
 	dialog.confirmed.connect(func() -> void:
 		var edited := {"background": backgrounds[background.selected], "reinterpret": reinterpret.button_pressed}

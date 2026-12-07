@@ -34,6 +34,7 @@ func _run() -> void:
 	_studio = Studio.instantiate()
 	_studio.preferences_path = ""
 	_studio.creation_history_path = _folder.path_join("history")
+	_studio.offline_ai_path = _folder.path_join("offline")
 	root.add_child(_studio)
 	await process_frame
 	_view = _studio._assisted

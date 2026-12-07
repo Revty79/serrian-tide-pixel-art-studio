@@ -33,6 +33,7 @@ var character: CharacterProfile
 var construction: Construction
 var preferences_path := "user://workspace.cfg"
 var creation_history_path := "user://creation-history"
+var offline_ai_path := "user://offline-ai"
 var _editor: Editor
 var _character: Character
 var _construction: ConstructionView
@@ -90,6 +91,7 @@ func _ready() -> void:
 	_assisted.name = "CreateArtwork"
 	_assisted.theme = theme
 	_assisted.history_directory = creation_history_path
+	_assisted.offline_directory = offline_ai_path
 	content.add_child(_assisted)
 	_assisted.choose_picture.connect(_choose_assisted_picture)
 	_assisted.use_drawing_requested.connect(_share_current_drawing)

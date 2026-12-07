@@ -27,6 +27,7 @@ func _init() -> void:
 	destination = "OpenAI"
 	online = true
 	supports_references = true
+	supports_style_reference = true
 	supports_selection = true
 	supports_transparency = true
 	max_references = MAX_REFERENCES

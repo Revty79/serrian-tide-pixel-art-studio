@@ -12,7 +12,7 @@ The **Create Artwork** workspace accepts any subject written in everyday languag
 
 Pass 4 delivers local PNG and JPEG pixel conversion and optional online OpenAI image creation and editing. API requests and stored results use the same provider interface as future offline models. Online requests show what will be sent and require approval. A local monthly allowance tracks estimates and can pause online requests. Local conversion changes pixel detail and colors directly on the computer. AI can reinterpret the picture artistically. See the [Pass 4 verification report](pass-4-completion.md).
 
-The authorized Pass 4B adds local AI using stable-diffusion.cpp on Windows. Verify Stable Diffusion 1.5 first, prioritizing AMD Vulkan, then check SDXL on the available hardware. Local packages will have an installation and management screen. Each provider offers only its supported operations and dimensions. Offline generation will remain offline even when a paid provider is configured.
+Pass 4B adds stable-diffusion.cpp on Windows x64. Start with Stable Diffusion 1.5 for lower working-memory needs and processor-only generation. Stable Diffusion XL is the optional higher-resolution package. **Offline AI** checks the hardware on each computer, lists package sizes, verifies downloads and transferred files, and lets users select, test, and remove models. Offline generation runs on the machine even when a paid provider is configured. See the [Pass 4B report and runtime measurements](pass-4b-completion.md).
 
 ## Drawing engine delivered in Pass 3
 

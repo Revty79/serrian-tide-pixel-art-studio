@@ -11,6 +11,7 @@ var model_title := ""
 var destination := ""
 var online := false
 var supports_references := false
+var supports_style_reference := false
 var supports_selection := false
 var supports_transparency := false
 var max_references := 0
