@@ -18,6 +18,9 @@ var document: Artwork
 var tool := "Pencil"
 var color := Color("#f2b981")
 var brush_size := 1
+var repeat_axes := Vector2i.ZERO
+var repeat_across_edges := false
+var match_opposite_edges := false
 var filled_rectangle := false
 var grid := false
 var zoom := 1.0
@@ -473,8 +476,12 @@ func _pick_color(point: Vector2i) -> void:
 
 
 func _extend(point: Vector2i) -> void:
-	point = point.clamp(Vector2i.ZERO, document.dimensions - Vector2i.ONE)
-	if _gesture not in SELECTION_TOOLS:
+	if repeat_across_edges and _gesture in ["Pencil", "Eraser"] and repeat_axes != Vector2i.ZERO:
+		var margin := repeat_axes * mini(32, brush_size + 8)
+		point = point.clamp(-margin, document.dimensions - Vector2i.ONE + margin)
+	else:
+		point = point.clamp(Vector2i.ZERO, document.dimensions - Vector2i.ONE)
+	if _gesture not in SELECTION_TOOLS and not (repeat_across_edges and _gesture in ["Pencil", "Eraser"]):
 		point = _snap(point)
 	if _gesture in ["Freehand Selection", "Freeform Shape"] and shape_points.size() < 2048 and Vector2(point) != shape_points[-1]:
 		shape_points.append(Vector2(point))
@@ -542,7 +549,7 @@ func _mirrored(point: Vector2i, axes: Vector2i) -> Vector2i:
 
 func _paint_mirrored_line(from: Vector2i, to: Vector2i, ink: Color) -> void:
 	for axes in _mirrors():
-		document.paint_line(_mirrored(from, axes), _mirrored(to, axes), ink, brush_size)
+		document.paint_line(_mirrored(from, axes), _mirrored(to, axes), ink, brush_size, repeat_axes if repeat_across_edges or match_opposite_edges else Vector2i.ZERO, match_opposite_edges, repeat_across_edges)
 
 
 func _begin_shape_or_selection(point: Vector2i, double_click: bool) -> void:

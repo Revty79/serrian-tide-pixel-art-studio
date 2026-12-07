@@ -66,6 +66,9 @@ var clipboard: Dictionary = {}
 var _fashion_strip: HBoxContainer
 var _animation_strip: HBoxContainer
 var _animation_palette: HBoxContainer
+var _specialty_strip: HBoxContainer
+var _specialty_keep: Button
+var _specialty_palette: HBoxContainer
 
 
 func _ready() -> void:
@@ -133,10 +136,34 @@ func _build_header() -> void:
 		button.name = "Frame" + action.capitalize().replace(" ", "")
 		_animation_strip.add_child(button)
 	_animation_strip.get_parent().hide()
+	_specialty_strip = UI.row(UI.margin(self, 8, 2, 8, 1), 6)
+	_specialty_strip.add_child(UI.button("Back to studio", "Preview this drawing in the studio where you started.", func() -> void: file_action.emit("return_specialty")))
+	_specialty_keep = UI.button("Keep in collection", "Keep these edits in this artwork collection.", func() -> void: file_action.emit("keep_specialty"), "primary")
+	_specialty_strip.add_child(_specialty_keep)
+	UI.spacer(_specialty_strip)
+	_specialty_palette = UI.row(_specialty_strip, 4)
+	_specialty_strip.get_parent().hide()
 
 
 func set_fashion_layout(enabled: bool) -> void:
 	_fashion_strip.get_parent().visible = enabled
+
+
+func set_specialty_layout(enabled: bool, can_keep: bool, colors: Array[Color]) -> void:
+	_specialty_strip.get_parent().visible = enabled
+	_specialty_keep.visible = can_keep
+	if not enabled:
+		return
+	for child in _specialty_palette.get_children():
+		_specialty_palette.remove_child(child)
+		child.queue_free()
+	if not colors.is_empty():
+		_specialty_palette.add_child(UI.label("Collection colors", 12, UI.MUTED))
+	for color in colors:
+		var button := UI.button("", "Draw with this saved collection color.", _set_color.bind(color))
+		button.custom_minimum_size = Vector2(18, 22)
+		button.add_theme_stylebox_override("normal", UI.style(color, UI.LINE, 4, 1))
+		_specialty_palette.add_child(button)
 
 
 func set_animation_layout(enabled: bool, colors: Array[Color] = []) -> void:

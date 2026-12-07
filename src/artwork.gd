@@ -485,18 +485,19 @@ func layer_piece(selection: Selection = null) -> Dictionary:
 	return {"picture": picture, "position": area.position}
 
 
-func add_piece(picture: Image, position: Vector2i, layer_name: String, opacity := 1.0) -> String:
-	var bytes := pixel_bytes(dimensions)
+func add_piece(picture: Image, position: Vector2i, layer_name: String, opacity := 1.0, keep_compact := false) -> String:
+	var drawn := Rect2i(position, picture.get_size()).intersection(Rect2i(Vector2i.ZERO, dimensions))
+	var bytes := pixel_bytes(drawn.size if keep_compact else dimensions)
 	if not _pending.is_empty() or layers.size() >= MAX_LAYERS or allocated_bytes() + bytes > LAYER_BYTES_LIMIT or not memory_available(bytes):
 		return "There is not enough room for another painted layer. Open the piece as a separate drawing or free up a layer."
-	var drawn := Rect2i(position, picture.get_size()).intersection(Rect2i(Vector2i.ZERO, dimensions))
 	if not drawn.has_area():
 		return "Move the picture into the drawing first."
 	var before := _snapshot()
-	var result := blank(dimensions)
-	result.blit_rect(picture, Rect2i(drawn.position - position, drawn.size), drawn.position)
+	var offset := drawn.position if keep_compact else Vector2i.ZERO
+	var result := blank(drawn.size if keep_compact else dimensions)
+	result.blit_rect(picture, Rect2i(drawn.position - position, drawn.size), drawn.position - offset)
 	selected += 1
-	layers.insert(selected, make_layer(layer_name.strip_edges().left(80) if not layer_name.strip_edges().is_empty() else "Artwork piece", result, true, opacity))
+	layers.insert(selected, make_layer(layer_name.strip_edges().left(80) if not layer_name.strip_edges().is_empty() else "Artwork piece", result, true, opacity, false, offset))
 	_record(before)
 	return ""
 
@@ -680,7 +681,7 @@ func _before_paint(region: Rect2i) -> void:
 				_pending.patches[origin] = image.get_region(area)
 
 
-func paint_line(from: Vector2i, to: Vector2i, color: Color, brush_size := 1) -> void:
+func paint_line(from: Vector2i, to: Vector2i, color: Color, brush_size := 1, repeat_axes := Vector2i.ZERO, opposite := false, wrap := true) -> void:
 	if _pending.is_empty():
 		return
 	var point := from
@@ -689,15 +690,31 @@ func paint_line(from: Vector2i, to: Vector2i, color: Color, brush_size := 1) -> 
 	var error := delta.x - delta.y
 	var image: Image = layers[selected].image
 	var ink := color.to_rgba32()
+	var crosses := wrap and repeat_axes != Vector2i.ZERO
 	while true:
 		var corner := point - Vector2i.ONE * floori((brush_size - 1) * 0.5)
-		var region := Rect2i(corner, Vector2i.ONE * brush_size).intersection(Rect2i(Vector2i.ZERO, dimensions))
+		var region := Rect2i(corner, Vector2i.ONE * brush_size)
+		if not crosses:
+			region = region.intersection(Rect2i(Vector2i.ZERO, dimensions))
 		for y in range(region.position.y, region.end.y):
 			for x in range(region.position.x, region.end.x):
 				var pixel := Vector2i(x, y)
-				if (not _paint_selection or _paint_selection.includes(pixel)) and image.get_pixelv(pixel).to_rgba32() != ink:
-					_before_paint(Rect2i(pixel, Vector2i.ONE))
-					image.set_pixelv(pixel, color)
+				if crosses and repeat_axes.x:
+					pixel.x = posmod(pixel.x, dimensions.x)
+				if crosses and repeat_axes.y:
+					pixel.y = posmod(pixel.y, dimensions.y)
+				if crosses and not contains(pixel):
+					continue
+				_paint_pixel(image, pixel, color, ink)
+				if opposite:
+					var across := repeat_axes.x and pixel.x in [0, dimensions.x - 1]
+					var down := repeat_axes.y and pixel.y in [0, dimensions.y - 1]
+					if across:
+						_paint_pixel(image, Vector2i(dimensions.x - 1 - pixel.x, pixel.y), color, ink)
+					if down:
+						_paint_pixel(image, Vector2i(pixel.x, dimensions.y - 1 - pixel.y), color, ink)
+					if across and down:
+						_paint_pixel(image, dimensions - Vector2i.ONE - pixel, color, ink)
 		if point == to:
 			break
 		var doubled := 2 * error
@@ -707,6 +724,12 @@ func paint_line(from: Vector2i, to: Vector2i, color: Color, brush_size := 1) -> 
 		if doubled < delta.x:
 			error += delta.x
 			point.y += direction.y
+
+
+func _paint_pixel(image: Image, pixel: Vector2i, color: Color, ink: int) -> void:
+	if (not _paint_selection or _paint_selection.includes(pixel)) and image.get_pixelv(pixel).to_rgba32() != ink:
+		_before_paint(Rect2i(pixel, Vector2i.ONE))
+		image.set_pixelv(pixel, color)
 
 
 func paint_rectangle(from: Vector2i, to: Vector2i, color: Color, filled: bool, brush_width := 1) -> void:
@@ -887,10 +910,10 @@ func _resize_marks(next_size: Vector2i, stretch: bool, alignment: Vector2i) -> v
 			group.points = Details.clean_points(map.call(group.points), Rect2i(Vector2i.ZERO, next_size))
 			var pivot := Details.pair(group.pivot)
 			group.pivot = Details.packed((Vector2i((Vector2(pivot) * scale).round()) if stretch else pivot + shift).clamp(Vector2i.ZERO, next_size - Vector2i.ONE))
-			var position := Details.pair(group.position)
+			var position := Details.pair(group.get("position"))
 			group.position = Details.packed(Vector2i((Vector2(position) * scale).round()) if stretch else position + shift)
 			if stretch:
-				group.size = Details.packed(Vector2i((Vector2(Details.pair(group.size)) * scale).round()).clamp(Vector2i.ONE, Vector2i.ONE * MAX_SIDE))
+				group.size = Details.packed(Vector2i((Vector2(Details.pair(group.get("size"), Vector2i.ONE)) * scale).round()).clamp(Vector2i.ONE, Vector2i.ONE * MAX_SIDE))
 
 
 static func placement(from: Vector2i, to: Vector2i, alignment: Vector2i) -> Vector2i:

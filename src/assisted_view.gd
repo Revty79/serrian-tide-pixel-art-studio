@@ -6,6 +6,7 @@ signal open_drawing_requested(picture: Image, protected_path: String)
 signal add_layer_requested(picture: Image, selection: Rect2i, source_id: int, source_revision: int)
 signal plan_requested
 signal draw_requested
+signal specialty_requested
 signal placement_requested(picture: Image, job: Dictionary)
 signal advanced_conversion_requested(picture: Image, title: String, path: String)
 signal reusable_requested(picture: Image, job: Dictionary)
@@ -72,6 +73,7 @@ var _price: Label
 var _history_button: Button
 var _ask: Button
 var _stop: Button
+var _specialty_return: Button
 var _local: Button
 var _details: HBoxContainer
 var _detail: SpinBox
@@ -148,6 +150,9 @@ func _build_header() -> void:
 	_status.name = "AssistStatus"
 	title.add_child(_status)
 	row.add_child(UI.button("Draw Artwork", "Return to the existing drawing.", func() -> void: draw_requested.emit()))
+	_specialty_return = UI.button("Back to studio", "Return to the specialized artwork studio.", func() -> void: specialty_requested.emit())
+	_specialty_return.hide()
+	row.add_child(_specialty_return)
 	_history_button = UI.button("History", "Open previous results or view estimated online spending.", _open_history, "", "folder")
 	_history_button.name = "AssistHistory"
 	row.add_child(_history_button)
@@ -158,6 +163,10 @@ func _build_header() -> void:
 	_stop = UI.button("Cancel request", "Stop waiting. An online request may still be charged.", _cancel)
 	_stop.visible = false
 	row.add_child(_stop)
+
+
+func show_specialty_return(enabled: bool) -> void:
+	_specialty_return.visible = enabled
 
 
 func _build_settings(body: Node) -> void:

@@ -14,6 +14,9 @@ const Components = preload("res://src/component_workflow.gd")
 const Library = preload("res://src/component_library.gd")
 const AnimationWorkflow = preload("res://src/animation_workflow.gd")
 const Motion = preload("res://src/animation_project.gd")
+const Specialty = preload("res://src/specialty_workflow.gd")
+const SpecialtyView = preload("res://src/specialty_view.gd")
+const Collection = preload("res://src/specialty_project.gd")
 
 const PRESETS := [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const PROJECT_EXTENSION := "pixelstudio"
@@ -21,15 +24,6 @@ const ART_FILTER := "*.pixelstudio ; Editable artwork"
 const CHARACTER_FILTER := "*.pixelcharacter ; Editable character"
 const CONSTRUCTION_FILTER := "*.pixelbuild ; Original character creation"
 const PNG_FILTER := "*.png ; PNG image"
-const IDEAS := ["Terrain and tiles"]
-const FUTURE := {
-	"Equipment Studio": "A workspace for drawing fantasy equipment. See how separate armor and weapon artwork fits together in the Fashion Studio demo.",
-	"Creature Studio": "A future workspace for creature concepts and modular parts. You can sketch a creature today in Draw Artwork.",
-	"Terrain and Tilesets": "A future workspace for building reusable ground, water, and scenery tiles. Try drawing individual tiles in Draw Artwork.",
-	"Object Studio": "A future workspace for props, decorations, and other objects. Draw Artwork supports layered object sketches today.",
-	"Effects Studio": "A future workspace for effects such as fire, light, and weather. See sample fire frames in the Draw Artwork timeline.",
-	"Icon Studio": "A future workspace for icon sets. Draw Artwork can create individual icons at a size you choose.",
-}
 
 var document: Artwork
 var character: CharacterProfile
@@ -45,11 +39,10 @@ var _assisted: AssistedView
 var _layer_work: LayerWorkflow
 var _components: Components
 var _animation: AnimationWorkflow
+var _specialty: Specialty
+var _studios_menu: MenuButton
 var _fashion_custom := false
 var _welcome: ScrollContainer
-var _placeholder: CenterContainer
-var _placeholder_title: Label
-var _placeholder_summary: Label
 var _workspace_buttons: Dictionary = {}
 var _workspace := ""
 var _folder := ""
@@ -126,7 +119,12 @@ func _ready() -> void:
 	add_child(_animation)
 	_animation.install(content)
 	_assisted.animate_requested.connect(_animate_picture)
-	_build_placeholder(content)
+	_specialty = Specialty.new()
+	_specialty.studio = self
+	add_child(_specialty)
+	_specialty.install(content)
+	_components.collection_piece_requested.connect(_specialty.keep_library_object)
+	_assisted.specialty_requested.connect(_return_to_specialty)
 	_show_workspace("Welcome")
 
 
@@ -176,6 +174,12 @@ func _populate_file_menu() -> void:
 			["Save editable animation", "save"], ["Save animation as…", "save_as"],
 			["Export a sprite sheet", "sheet_export"], ["Export animated PNG", "export_animated"],
 		]
+	elif SpecialtyView.GOALS.has(_workspace):
+		options = [
+			["New collection", "new"], ["Open artwork collection", "open"],
+			["Save editable collection", "save"], ["Save collection as…", "save_as"],
+			["Open saved work", "open_any"],
+		]
 	elif _workspace == "Original Character":
 		options = [
 			["New original character", "new"], ["Open creation", "open"], ["Save creation", "save"],
@@ -206,7 +210,6 @@ func _build_navigation(parent: Node) -> void:
 	var group := ButtonGroup.new()
 	group.allow_unpress = true
 	var workspaces := ["Draw Artwork", "Create Artwork", "Original Character", "Fashion Studio", "Animation Studio", "Asset Library"]
-	workspaces.append_array(FUTURE.keys())
 	for workspace in workspaces:
 		var action := _components_browse if workspace == "Asset Library" else _show_workspace.bind(workspace)
 		var button := UI.button("Reusable artwork" if workspace == "Asset Library" else workspace, "Open %s." % workspace, action, "ghost")
@@ -215,10 +218,17 @@ func _build_navigation(parent: Node) -> void:
 		button.custom_minimum_size.y = 33
 		button.toggle_mode = true
 		button.button_group = group
-		if FUTURE.has(workspace):
-			button.tooltip_text = "Preview the future %s workspace." % workspace
 		tabs.add_child(button)
 		_workspace_buttons[workspace] = button
+	_studios_menu = MenuButton.new()
+	_studios_menu.name = "SpecializedStudios"
+	_studios_menu.text = "More studios"
+	_studios_menu.tooltip_text = "Open a workspace for terrain, tiles, creatures, and other original artwork."
+	tabs.add_child(_studios_menu)
+	var studio_names := SpecialtyView.GOALS.keys()
+	for workspace in studio_names:
+		_studios_menu.get_popup().add_item(workspace)
+	_studios_menu.get_popup().index_pressed.connect(func(index: int) -> void: _show_workspace(studio_names[index]))
 
 
 func _build_welcome(parent: Node) -> void:
@@ -283,24 +293,16 @@ func _build_welcome(parent: Node) -> void:
 	_recent_list = UI.column(UI.margin(recent, 13, 10, 13, 10), 3)
 	_refresh_recent()
 	_welcome_card(cards, "Learn the basics", "Learn what the drawing tools do and how to save your work.", "Read the quick-start guide", _quick_start)
-	welcome.add_child(UI.label("Coming later", 18, UI.TEXT, "heading"))
-	var ideas := GridContainer.new()
-	ideas.columns = IDEAS.size()
-	ideas.add_theme_constant_override("h_separation", 8)
-	ideas.add_theme_constant_override("v_separation", 8)
-	welcome.add_child(ideas)
-	for idea in IDEAS:
-		var card := UI.panel(UI.PANEL, 8)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ideas.add_child(card)
-		var column := UI.column(UI.margin(card, 9, 6, 9, 7), 3)
-		var picture := Demo.idea_preview(idea)
-		if not picture.get_used_rect().has_area():
-			picture = UI.icon("pencil").get_image()
-		column.add_child(UI.art_preview(picture, Vector2(46, 35)))
-		var label := UI.label(idea, 13, UI.MUTED)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		column.add_child(label)
+	welcome.add_child(UI.label("Start with a creative goal", 18, UI.TEXT, "heading"))
+	var goals := HFlowContainer.new()
+	goals.add_theme_constant_override("h_separation", 8)
+	goals.add_theme_constant_override("v_separation", 7)
+	welcome.add_child(goals)
+	for workspace in SpecialtyView.GOALS:
+		var spec: Array = SpecialtyView.GOALS[workspace]
+		var button := UI.button(spec[0], spec[1], _show_workspace.bind(workspace), "ghost")
+		button.name = workspace.replace(" ", "").replace("&", "") + "Goal"
+		goals.add_child(button)
 
 
 func _welcome_card(parent: Node, title: String, summary: String, caption: String, action: Callable) -> void:
@@ -313,24 +315,6 @@ func _welcome_card(parent: Node, title: String, summary: String, caption: String
 	var button := UI.button(caption, summary, action, "ghost")
 	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(button)
-
-
-func _build_placeholder(parent: Node) -> void:
-	_placeholder = CenterContainer.new()
-	parent.add_child(_placeholder)
-	var card := UI.panel(UI.PANEL, 12)
-	card.custom_minimum_size.x = 500
-	_placeholder.add_child(card)
-	var content := UI.column(UI.margin(card, 25, 23, 25, 23), 11)
-	content.add_child(UI.label("Workspace preview", 13, UI.ACCENT))
-	_placeholder_title = UI.label("", 30, UI.TEXT, "heading")
-	content.add_child(_placeholder_title)
-	_placeholder_summary = UI.wrapped("", 16)
-	_placeholder_summary.custom_minimum_size.x = 485
-	content.add_child(_placeholder_summary)
-	var controls := UI.row(content)
-	controls.add_child(UI.button("Go to Draw Artwork", "Use the working drawing tools.", _show_workspace.bind("Draw Artwork"), "primary"))
-	controls.add_child(UI.button("Try Fashion Studio", "Open the customizable character demonstration.", _show_workspace.bind("Fashion Studio")))
 
 
 func _show_workspace(workspace: String, animation_resume := false) -> void:
@@ -358,7 +342,8 @@ func _show_workspace(workspace: String, animation_resume := false) -> void:
 	_assisted.visible = workspace == "Create Artwork"
 	_character.visible = workspace == "Fashion Studio" and not _fashion_custom
 	_construction.visible = workspace == "Original Character"
-	_placeholder.visible = FUTURE.has(workspace)
+	_specialty.view.visible = SpecialtyView.GOALS.has(workspace)
+	_assisted.show_specialty_return(not _specialty.view.workspace.is_empty())
 	_components.view.visible = workspace == "Asset Library"
 	_animation.view.visible = workspace == "Animation Studio"
 	if not _animation.view.visible and _animation.view.playing:
@@ -366,9 +351,9 @@ func _show_workspace(workspace: String, animation_resume := false) -> void:
 	if _components.view.visible:
 		_components.view.fit = document.asset if document else {}
 		_components.view.refresh()
-	if _placeholder.visible:
-		_placeholder_title.text = workspace
-		_placeholder_summary.text = FUTURE[workspace]
+	if _specialty.view.visible:
+		_specialty.visit(workspace)
+	_specialty.configure_editor(document)
 	for item in _workspace_buttons:
 		_workspace_buttons[item].set_pressed_no_signal(item == workspace)
 
@@ -394,6 +379,11 @@ func _install_document(value: Artwork, workspace := "Draw Artwork") -> void:
 	_fashion_custom = value.asset.get("kind") == "character" and workspace == "Fashion Studio"
 	_show_workspace(workspace)
 	_editor.show_document(document)
+	_specialty.drawing_opened(document)
+
+
+func _return_to_specialty() -> void:
+	_show_workspace(_specialty.last_workspace)
 
 
 func _request(action: String) -> void:
@@ -404,7 +394,10 @@ func _request(action: String) -> void:
 		"return_animation": _animation.visit()
 		"save_frame_drawing": _animation.separate_draft()
 		"ai_draft_selection": _animation.ai_for_draft_selection()
+		"return_specialty": _return_to_specialty()
+		"keep_specialty": _specialty.action("keep_draft")
 		"assist":
+			_specialty.ai_started = false
 			_assisted.leave_layer_request()
 			_show_workspace("Create Artwork")
 		"new": _protect_changes(_new_artwork)
@@ -466,6 +459,8 @@ func _open_assisted_drawing(picture: Image, original_path: String) -> void:
 		editable.protected_path = original_path
 		editable.layers[0] = Artwork.make_layer("Created picture", picture.duplicate())
 		_install_document(editable)
+		if _specialty.ai_started:
+			_specialty._topic_opened()
 		_editor.set_notice("Picture opened as one editable layer. Save it as a drawing to keep your work.")
 	)
 
@@ -750,11 +745,12 @@ func _open_drawing(file_path: String) -> void:
 
 
 func _open_any_dialog() -> void:
-	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER + "\n" + Components.PORTABLE_FILTER + "\n" + AnimationWorkflow.FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
+	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER + "\n" + Components.PORTABLE_FILTER + "\n" + AnimationWorkflow.FILTER + "\n" + Specialty.FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
 
 
 func _open_saved_path(file_path: String) -> void:
 	match file_path.get_extension().to_lower():
+		Collection.EXTENSION: _specialty.protect(_specialty.open.bind(file_path))
 		Motion.EXTENSION: _animation.protect(_animation.open_file.bind(file_path))
 		PROJECT_EXTENSION, Library.PIECE_EXT, Library.ASSEMBLY_EXT: _protect_changes(_open_drawing.bind(file_path))
 		CharacterProfile.EXTENSION: _protect_character(_open_character.bind(file_path))
@@ -1192,7 +1188,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_O: _workspace_action("open" if _workspace != "Welcome" else "open_any")
 			KEY_S: _workspace_action("save_as" if event.shift_pressed else "save")
 			KEY_Z:
-				if _workspace == "Animation Studio":
+				if SpecialtyView.GOALS.has(_workspace):
+					_specialty.action("redo" if event.shift_pressed else "undo")
+				elif _workspace == "Animation Studio":
 					_animation.action("redo" if event.shift_pressed else "undo")
 				elif _drawing_workspace():
 					if event.shift_pressed:
@@ -1210,7 +1208,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 					else:
 						_construction.undo()
 			KEY_Y:
-				if _workspace == "Animation Studio":
+				if SpecialtyView.GOALS.has(_workspace):
+					_specialty.action("redo")
+				elif _workspace == "Animation Studio":
 					_animation.action("redo")
 				elif _drawing_workspace():
 					_editor.redo()
@@ -1247,6 +1247,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _workspace_action(action: String) -> void:
 	if _workspace == "Animation Studio":
 		_animation.action(action)
+	elif SpecialtyView.GOALS.has(_workspace) and action != "open_any":
+		_specialty.action(action)
 	elif _workspace == "Fashion Studio" and not _fashion_custom:
 		_request_character(action)
 	elif _workspace == "Original Character":
@@ -1270,7 +1272,7 @@ func _close_studio() -> void:
 			finish.call()
 		return
 	_protect_changes(func() -> void:
-		_protect_character(func() -> void: _protect_original(func() -> void: _animation.protect(get_tree().quit)))
+		_protect_character(func() -> void: _protect_original(func() -> void: _animation.protect(_specialty.protect.bind(get_tree().quit))))
 	)
 
 

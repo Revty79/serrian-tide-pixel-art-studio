@@ -62,7 +62,7 @@ func _ready() -> void:
 	_grid.max_text_lines = 2
 	_grid.texture_filter = TEXTURE_FILTER_NEAREST
 	_grid.item_selected.connect(_choose)
-	_grid.item_activated.connect(func(_index: int) -> void: _send("body" if purpose == "body" else "place"))
+	_grid.item_activated.connect(func(_index: int) -> void: _send("body" if purpose == "body" else ("test_object" if purpose == "test_object" else "place")))
 	left.add_child(_grid)
 	var pager := UI.row(left, 6)
 	pager.add_child(UI.button("Previous", "See the previous set of pieces.", _turn.bind(-1)))
@@ -89,6 +89,7 @@ func _ready() -> void:
 	info.add_child(_detail)
 	for item in [
 		["Add to my drawing", "place", "Preview position, size and connections before placing a copy."],
+		["Keep as a test object", "test_object", "Keep an independent layered copy in the temporary tile test."],
 		["Use as a character body", "body", "Dress this body with original artwork in Fashion Studio."],
 		["Animate this artwork", "animate", "Use the saved layers and connection points to start an independent animation."],
 		["Open for editing", "open", "Open all layers and make changes."],
@@ -133,7 +134,10 @@ func refresh() -> void:
 		for label in names:
 			picker.add_item(label)
 		picker.select(names.find(chosen) + 1)
-	_help.text = "Choose the body you want to dress. Its saved connection points can help position hair and equipment." if purpose == "body" else "Choose a piece to add to your drawing, change its artwork, or keep a portable copy."
+	match purpose:
+		"body": _help.text = "Choose the body you want to dress. Its saved connection points can help position hair and equipment."
+		"test_object": _help.text = "Choose an artwork piece to place over tiles in your temporary test."
+		_: _help.text = "Choose a piece to add to your drawing, change its artwork, or keep a portable copy."
 	_fill()
 
 
@@ -194,7 +198,8 @@ func _show_info() -> void:
 	var ready := not item.is_empty()
 	for action in _buttons:
 		_buttons[action].disabled = not ready
-	_buttons.place.visible = purpose != "body"
+	_buttons.place.visible = purpose.is_empty()
+	_buttons.test_object.visible = purpose == "test_object"
 	_buttons.body.visible = true
 	_buttons.favorite.text = "Remove from favorites" if ready and item.favorite else "Add to favorites"
 	var cover := library.thumbnail(_id) if ready else null

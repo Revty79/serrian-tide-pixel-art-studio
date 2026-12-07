@@ -22,6 +22,9 @@
 - Keep reusable artwork portable and suitable for any subject. Existing placements own their editable pixels. Reusable source updates need an explicit preview and approval before replacing a placed copy. Keep attachment, fit, and intended-size notes optional.
 - Keep animation suitable for any subject. Separate editable pictures, optional important poses, viewing directions, and playback or export settings. Preserve independent artwork and keep previews, guides, and other comparison images out of finished exports.
 - Store portable animations with the artwork they need. Keep source projects, frame edits, reusable pieces, and AI requests independent. Check large previews, sheet sizes, frame counts, and resource use before advertising them.
+- Keep specialized studios connected to the shared drawing, reusable artwork, AI, and animation tools. Guide users through a creative task and allow them to start with any subject, proportions, view, or style.
+- Keep terrain tests temporary and keep independently editable sections separate from their arrangement. Distinguish tile sizes, artwork sizes, overview positions, intended size, display sizes, and finished exports. Report missing transitions and uncovered or overlapping artwork honestly.
+- Store the layers, references, test arrangements, and resize regions needed to reopen a collection independently. Preview wraparound joins, connections, and interface sizes before users export copies. Preserve the 4,096-pixel drawing limit and measure the cost of new operations.
 
 ## Online and offline artwork assistance
 

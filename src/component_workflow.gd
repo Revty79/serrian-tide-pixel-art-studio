@@ -1,5 +1,7 @@
 extends Node
 
+signal collection_piece_requested(drawing: Artwork)
+
 const Artwork = preload("res://src/artwork.gd")
 const Selection = preload("res://src/art_selection.gd")
 const Details = preload("res://src/component_details.gd")
@@ -94,6 +96,12 @@ func _library_action(name: String, id: String) -> void:
 				_report("Could not open artwork", opened.error)
 			else:
 				studio._animation.from_drawing(opened.document)
+		"test_object":
+			var opened := library.open(id)
+			if opened.has("error"):
+				_report("Could not open artwork", opened.error)
+			else:
+				collection_piece_requested.emit(opened.document)
 		"place": _choose_place(id)
 
 

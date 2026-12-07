@@ -50,7 +50,7 @@ func _run() -> void:
 	_view = _work.view
 	await _capture("00-welcome-animation-entry")
 	await _click(_studio.find_child("WelcomeAnimation", true, false) as Button)
-	_check(_view.visible and not _studio._placeholder.visible, "Welcome opens Animation Studio")
+	_check(_view.visible and not _studio._specialty.view.visible, "Welcome opens Animation Studio")
 	_engine()
 	await _walk()
 	await _mill()

@@ -78,9 +78,21 @@ A connection point helps line up two places in a preview. Fitting details such a
 - **Layer actions** duplicates, clears, joins, imports, copies, and exports individual layers. The eye toggles visibility. **Visibility** sets how much shows through and **Lock** protects pixels. **Manage drawing reference** places a separate photo or sketch beside or behind the drawing. The reference stays in the editable file and out of the finished image.
 - **Quick start** opens the optional guide. Turn off **Show extra guidance** there to hide extra drawing and Fashion Studio hints.
 
-Fashion Studio keeps a set of temporary demonstration artwork. Open Animation Studio for an editable timeline. The sample strip in Draw Artwork shows an example and provides a shortcut into your own animation. Future specialized tools are labeled **Coming later** on Welcome.
+Fashion Studio keeps a set of temporary demonstration artwork. Open Animation Studio for an editable timeline. The sample strip in Draw Artwork shows an example and provides a shortcut into your own animation.
 
 The engine supports 1 to 4,096 pixels per side. The amount of painted artwork and undo history the studio can hold depends on layer sizes and available memory. See the [development roadmap](docs/development-roadmap.md).
+
+## Pick a creative goal
+
+From **Welcome**, choose a creative goal. The **More studios** menu also opens any of the ten workspaces. **Walk me through it** gives one suggested step at a time and opens the tools for that step. You can still start by drawing, importing a picture or using it as a sketch, describing an idea, or using artwork you have already saved.
+
+- **Terrain Studio** repeats your current drawing across, down, or both ways. Red marks show where opposite edges differ. **Move edges into the middle** gives you a layered copy to paint, and **Draw across edges** lets the pencil and eraser wrap. **Match opposite edges** copies strokes along the chosen edges. Compare the repeat again before keeping it as a tile.
+- **Tileset Studio** uses one custom tile width and height per collection. Draw a tile, open a reusable piece and keep its drawing, or choose cells from an imported sheet. In **Name and mark edges**, give touching sides the same label. Enable **Find matching tiles** to use those labels and the selected tile's variation tag. When no tile matches, the test leaves the cell alone and explains the missing join. Paint, fill, erase, replace, and place reusable objects on the temporary grid. A saved animation with the same drawing dimensions can play on a tile. **Export tile sheets** keeps the original pixels and writes a companion description.
+- **Connected Sections** divides an overview into editable drawings. Edit one or import an independently detailed replacement. Its footprint is the space it takes in the overview. **Choose a neighbor** checks a shared border, and **Draw with neighbor beside** opens the other artwork as a separate reference. Export selected section drawings, transparent pictures, and their positions.
+- **Building, Character, Creature, Equipment, Object, and Effects Studios** offer editable plans, comparison, and access to the existing layer, reusable artwork, placement, and animation tools. You can bypass the body-shape tool and draw any character. In Effects Studio, **Paint a glow layer** sets two colors, a center, dimensions, and strength. Adjust its layer or animate it like any other piece.
+- **Icon & Interface Studio** compares icons at different display sizes and on light, dark, or clear backgrounds. Keep a frame as a picture, choose **Mark corners and edges**, and set what stays fixed or stretches or repeats. **Try a panel size** previews a new copy. **Export picture and regions** saves the source PNG and its marked regions. **Export at panel size** saves a separate image using the target size.
+
+**Save collection** writes a portable `.pixelcollection` file that contains the artwork, layers, test setup, and optional colors and style notes. **Keep in collection** updates the selected tile, section, or picture after editing it in Draw Artwork. **Save** in Draw Artwork can still write a separate drawing. Shared notes are available across the studios in the same collection. Online requests still ask before uploading or spending, and offline generation uses the model installed on the current computer. [Pass 8 formats, limits, and walkthroughs](docs/pass-8-completion.md)
 
 ## Verify the studio
 
@@ -96,6 +108,7 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_5.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_6.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_7.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_8.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_3.gd --quit-after 900 -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_4.gd --quit-after 2700 -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_5.gd -- --desktop
@@ -104,6 +117,8 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_6.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_7.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_7.gd -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_8.gd -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_8.gd -- --desktop
 ```
 
-See the [Pass 7 completion report and desktop captures](docs/pass-7-completion.md), [Pass 6 report](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).
+See the [Pass 8 completion report and desktop captures](docs/pass-8-completion.md), [Pass 7 report](docs/pass-7-completion.md), [Pass 6 report](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).

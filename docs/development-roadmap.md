@@ -22,6 +22,8 @@ Pass 6 adds a local artwork library. Single images, layered pieces, and assembli
 
 Pass 7 adds Animation Studio for hand-drawn frames and motion built from artwork pieces. It supports custom movement and direction names, connected motion, important poses with timing and easing, per-frame edits, nearby-picture comparison, and portable projects. Sprite sheets, individual PNG files, and animated PNG exports keep the editable project available for later work. See the [Pass 7 completion report](pass-7-completion.md).
 
+Pass 8 adds Terrain, Tileset, Connected Sections, Building, Character, Creature, Equipment, Object, Effects, and Icon & Interface workspaces. Users can check repeats and clean up joins, label tiles and test the connections, compare independently editable sections, and mark which parts of a frame preserve their pixels when resized. Goal-specific guidance and previews use the existing drawing, component, animation, and AI tools. A portable collection stores related editable artwork, positions, and optional style notes. See the [Pass 8 completion report](pass-8-completion.md).
+
 ## Drawing engine delivered in Pass 3
 
 Each side can range independently from 1 through 4,096 pixels. The drawing presets include 2,048 and 4,096 pixels. The controls keep the following operations separate.
@@ -51,4 +53,4 @@ The [Pass 3 completion report](pass-3-completion.md) records measured Windows ex
 
 ## Future artwork tools
 
-Dedicated terrain tools, engine-specific export profiles, and more comprehensive artwork collections remain future work. Animation uses named connections and explicit artwork poses. The prototype keeps authored silhouettes and manual corrections editable for later passes.
+Engine-specific export profiles and comprehensive asset management remain future work. Connected artwork sections use user-chosen positions and footprints. The standalone studio keeps each drawing editable and uses local files.

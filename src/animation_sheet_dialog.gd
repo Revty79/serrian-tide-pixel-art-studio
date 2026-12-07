@@ -7,6 +7,7 @@ const UI = preload("res://src/studio_style.gd")
 
 var project: Project
 var source: Image
+var initial_cell := Vector2i.ZERO
 var frames_selected: Array[int] = []
 var import_pictures: Callable
 var export_sheet: Callable
@@ -126,8 +127,8 @@ func _import_controls(controls: Node) -> void:
 	_source_preview.show_picture(source)
 	_menu(controls, "mode", ["Pick a grid of pictures", "Mark rectangles by hand"])
 	controls.add_child(UI.wrapped("Use Ctrl or Shift to select pictures in the list. For hand-marked rectangles, drag on the original sheet in the order you want.", 12))
-	_spin(controls, "wide", "Picture width in pixels", 1, 4096, mini(32, source.get_width()))
-	_spin(controls, "tall", "Picture height in pixels", 1, 4096, mini(32, source.get_height()))
+	_spin(controls, "wide", "Picture width in pixels", 1, 4096, initial_cell.x if initial_cell.x > 0 else mini(32, source.get_width()))
+	_spin(controls, "tall", "Picture height in pixels", 1, 4096, initial_cell.y if initial_cell.y > 0 else mini(32, source.get_height()))
 	_spin(controls, "columns", "Columns", 1, 120, 1)
 	_spin(controls, "rows", "Rows", 1, 120, 1)
 	_spin(controls, "margin_x", "Left margin", 0, 4095, 0)

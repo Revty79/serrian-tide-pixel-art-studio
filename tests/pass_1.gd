@@ -223,8 +223,13 @@ func _test_scene() -> void:
 	for workspace in studio._workspace_buttons:
 		studio._show_workspace(workspace)
 		check(studio._workspace == workspace and studio.document == kept, "%s navigation preserves the drawing" % workspace)
+	var specialties = studio._studios_menu.get_popup()
+	for index in specialties.item_count:
+		var workspace: String = specialties.get_item_text(index)
+		specialties.index_pressed.emit(index)
+		check(studio._workspace == workspace and studio.document == kept, "%s navigation preserves the drawing" % workspace)
 	studio._show_workspace("Animation Studio")
-	check(studio._animation.view.visible and not studio._placeholder.visible, "Animation Studio opens its working workspace")
+	check(studio._animation.view.visible and not studio._specialty.view.visible, "Animation Studio opens its working workspace")
 	studio._show_workspace("Fashion Studio")
 	var character = studio._character
 	var character_before: PackedByteArray = character.preview_image().get_data()
