@@ -3,6 +3,7 @@ extends SceneTree
 const RootScene = preload("res://studio.tscn")
 const Artwork = preload("res://src/artwork.gd")
 const Profile = preload("res://src/character_profile.gd")
+const Demo = preload("res://src/demo_art.gd")
 const PassOneFixture := "res://tests/fixtures/pass-1-two-layers.pixelstudio"
 
 var checks := 0
@@ -24,6 +25,13 @@ func check(condition: bool, label: String) -> void:
 func _run() -> void:
 	location = ProjectSettings.globalize_path("res://build/pass-2-verify-" + Crypto.new().generate_random_bytes(5).hex_encode())
 	check(DirAccess.make_dir_recursive_absolute(location) == OK, "create an isolated test folder")
+	var guided_studio = RootScene.instantiate()
+	guided_studio.preferences_path = ""
+	root.add_child(guided_studio)
+	await process_frame
+	await _guided_walkthrough(guided_studio)
+	guided_studio.queue_free()
+	await process_frame
 	var studio = RootScene.instantiate()
 	studio.preferences_path = location.path_join("workspace.cfg")
 	root.add_child(studio)
@@ -42,6 +50,54 @@ func _run() -> void:
 	await process_frame
 	print("Pass 2: %d checks, %d failures." % [checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _guided_walkthrough(studio: Node) -> void:
+	_click(studio, "WelcomeCharacter")
+	var view = studio._character
+	check(view.guided and view.step == 0, "new characters start with the guide instead of the full list")
+	var name := view.find_child("CharacterName", true, false) as LineEdit
+	name.text = "Harbor guard"
+	name.text_submitted.emit(name.text)
+	_click(view, "starterChoice1")
+	check(studio.character.state.choices.armor == 2 and studio.character.state.choices.weapon == 1 and studio.character.state.choices.shield == 1, "the chosen role applies a matching starting outfit and equipment")
+	_click(view, "CharacterNext")
+	var haircut := view.find_child("hairstyleChoice0", true, false) as Button
+	check(haircut != null and haircut.text.contains("Suggested") and haircut.icon != null, "appearance explains and pictures a suggested hair shape")
+	check(view.find_child("faceChoice0", true, false) == null, "guided appearance asks one question and keeps finer controls out of the decision")
+	_click(view, "CharacterNext")
+	var outfit := view.find_child("outfitChoice1", true, false) as Button
+	check(outfit != null and outfit.text.contains("Suggested"), "clothing recommendation follows the starting role")
+	_click(view, "GuidePageDetails")
+	_click(view, "clothChoice3")
+	_click(view, "CharacterNext")
+	check(view.guided and view.find_child("kitChoice1", true, false) != null and studio.character.state.choices.cloth == 3, "a detail change returns to the next guided question")
+	var outfit_before: Dictionary = studio.character.state.choices.duplicate()
+	var preview_before: PackedByteArray = view.preview_image().get_data()
+	_click(view, "kitChoice2")
+	check(studio.character.state.choices.weapon == 2 and studio.character.state.choices.shield == 0 and studio.character.state.choices.accessory == 1, "equipment guide applies the pictured set together")
+	check(preview_before != view.preview_image().get_data(), "the equipment suggestion updates the live character")
+	view.undo()
+	check(studio.character.state.choices == outfit_before, "one undo restores the previous equipment set")
+	view.redo()
+	_click(view, "GuideMode")
+	_click(view, "shieldChoice2")
+	_click(view, "GuideMode")
+	check(view.guided and view._suggestion.text.contains("Your own equipment mix") and studio.character.state.choices.shield == 2, "switching guide mode preserves individual choices")
+	_click(view, "CharacterNext")
+	check(view.step == 4 and not view._controls.get_children().any(func(child: Node) -> bool: return child is CheckBox), "guided review shows a summary instead of extra options")
+	_click(view, "CharacterNext")
+	_click(view, "CharacterAction_save")
+	var saved_path := location.path_join("guided.pixelcharacter")
+	await _select_file(studio, "Save an editable character", saved_path)
+	var saved := Profile.load_character(saved_path)
+	check(saved.has("character") and saved.character.title() == "Harbor guard" and saved.character.state.choices.shield == 2, "guide reaches a saved editable character")
+	_click(view, "CharacterAction_export")
+	var image_path := location.path_join("guided.png")
+	await _select_file(studio, "Save a finished character image", image_path)
+	var picture := Artwork.decode_png(FileAccess.get_file_as_bytes(image_path))
+	check(picture != null and picture.get_size() == Demo.FIGURE and picture.get_pixel(0, 0).a == 0.0, "guide exports the larger sample artwork with transparency")
+	check(picture != null and picture.get_used_rect().size.y > 130, "the revised adult sprite has a full-height rendered figure")
 
 
 func _walkthrough(studio: Node) -> void:
@@ -63,6 +119,7 @@ func _walkthrough(studio: Node) -> void:
 	_click(view, "starterChoice2")
 	_click(view, "CharacterNext")
 	check(view.step == 1, "next goes to Appearance")
+	_click(view, "GuideMode")
 	var original: PackedByteArray = view.preview_image().get_data()
 	check((view.find_child("hairstyleChoice0", true, false) as Button).icon != null, "hairstyle choices have thumbnails")
 	_click(view, "hairstyleChoice0")

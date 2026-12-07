@@ -2,6 +2,25 @@
 
 Pixel Art Studio runs locally from the Windows [launcher](../Launch%20Pixel%20Art%20Studio.cmd) in `D:\serrian-tide-pixel-art-studio`. Double-click **Launch Pixel Art Studio.cmd**. The [README](../README.md#launch-on-windows) has the Godot 4.5.2 setup and PowerShell command for a fresh checkout.
 
+## Owner review update
+
+Character Builder begins with the character's role, then asks what their hair should look like, what they should wear, and what they should carry. The guide explains one recommendation per question. Equipment sets apply several compatible parts together and undo as one change. The individual control pages are still available, and the page-specific detail links return to guidance automatically when the user moves to the next step.
+
+The new 100 × 160 temporary sprite uses an adult trail scout as its base. The builder still assembles separate body, clothing, armor, hair, weapon, shield, and accessory layers. Previously saved characters keep their choices and render them using the revised temporary art. Existing drawing copies and finished images keep the pixels saved in those files.
+
+All 93 Pass 1 and 110 revised Pass 2 checks passed using the commands below. The automated guide walkthrough reached an editable save and a transparent export. The Windows test exercised a role change, reopening the character, following its recommended hairstyle, choosing an optional fabric color, returning to the next guided question, and trying a different equipment set. [Start](screenshots/pass-2/guide-start.jpg) · [Appearance](screenshots/pass-2/guide-appearance.jpg) · [Equipment](screenshots/pass-2/guide-equipment.jpg)
+
+The base cutout was created with built-in ImageGen and sampled to the editable sprite dimensions for use in the studio. [Temporary scout artwork](../assets/character/trail-scout.png)
+
+<details>
+<summary>Source art prompt</summary>
+
+Use case: stylized-concept. Asset type: one temporary, original character sprite for a layered desktop pixel-art editor. Create a single full-body mature adult human fantasy trail scout, facing slightly screen right, neutral standing pose, arms relaxed slightly away from torso with both hands easy to see for later equipment overlays. Realistic adult proportions approximately seven heads tall. Short, neatly swept dark espresso hair, medium warm tan skin, clean-shaven, forest teal fitted collared adventurer's coat or tunic with modest brown leather utility belt, sleeves rolled just above forearms, charcoal fitted trousers and rich worn brown shin-high boots. Intricate tactile tailoring and boot construction, handsome angular face, asymmetric folds, expressive silhouette, carefully placed highlights. Outfit reads teal cloth and brown leather, with dark gray trousers clearly distinct. Fantasy tactics game sprite craft, deliberate sharp square pixels, selective outline, sculpted high-contrast light from upper left, judicious highlights, grounded muted jewel tones. World-class hand-pixeled art direction with clusters that read well at an effective sprite height of about 150 pixels. Put the entire subject in the center of the image with enough empty padding around top, bottom, and both sides. Truly transparent background, no floor or cast ground shadow. One character only. No armor plates, cloak, weapons, shields, jewelry, objects, grid, drop shadow, labels, or text. Avoid chibi, oversized head or hands, glossy airbrushed edges, photographic realism, modern styling, dramatic action poses, and excessive outlines.
+
+</details>
+
+## Initial delivery
+
 ## Implemented
 
 - Welcome keeps the existing dark layout and layered example. It offers guided character creation, drawing from scratch, opening saved work, importing pictures, recently opened files, and optional help. Future categories, including Create with AI, appear under **Coming later**.
@@ -53,6 +72,6 @@ This was a developer walkthrough. Human usability testing remains for owner revi
 - At the minimum Windows size, galleries, welcome content, and the last navigation tabs use scrolling. Standard file choosers show folder locations and file types. Testing in this pass covered Windows.
 - No open functional defects were found in the verified flows. The current drawing limit is 1,024 pixels per side. The [Pass 3 roadmap](development-roadmap.md) documents the approved 4,096 × 4,096 target, distinct size controls, memory and storage estimates, and the tests required before offering the larger sizes. The artwork engine expansion is planned for Pass 3.
 
-## Screenshots
+## Initial delivery screenshots
 
 [Welcome](screenshots/pass-2/welcome.jpg) · [Appearance](screenshots/pass-2/appearance.jpg) · [Equipment](screenshots/pass-2/equipment.jpg) · [Finish](screenshots/pass-2/finish.jpg) · [Drawing copy](screenshots/pass-2/drawing-copy.jpg) · [Small window](screenshots/pass-2/small-window.jpg) · [Pass 1 compatibility](screenshots/pass-2/pass-1-compatibility.jpg)

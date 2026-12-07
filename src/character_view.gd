@@ -10,12 +10,36 @@ const STEPS := ["Start", "Appearance", "Clothing", "Equipment", "Review", "Finis
 const APPEARANCE := ["skin", "hair", "hairstyle", "face", "build"]
 const CLOTHING := ["outfit", "cloth"]
 const EQUIPMENT := ["armor", "weapon", "shield", "accessory"]
+const GUIDED_NEXT := ["Start with this character", "Keep this hairstyle", "Keep this outfit", "Keep this equipment", "Finish and save"]
+const ROLES := ["Scout wild places", "Guard a gate", "Wander the woods"]
+const ROLE_NOTES := ["A practical coat and light gear.", "Steel armor with a sword and shield.", "A long mantle and a walking staff."]
+const HAIR_NOTES := ["A close cut that leaves the face clear.", "A swept shape with a fuller outline.", "A braid that changes the outline."]
+const OUTFIT_NOTES := ["A fitted coat for a traveler.", "A shorter coat that shows more of the legs.", "A long outer layer for a heavier outline."]
+const KITS := ["Light traveler", "Sword and shield", "Staff and scarf"]
+const KIT_NOTES := ["Leather armor and a sword.", "Steel armor, a sword, and a shield.", "A walking staff and a scarf."]
+const APPEARANCE_ADVICE := [
+	"A swept cut frames the scout’s face and still leaves the eyes easy to see.",
+	"A close cut keeps the guard’s face easy to see beneath the hair.",
+	"A braid gives the wanderer a shape you can recognize even from far away.",
+]
+const CLOTHING_ADVICE := [
+	"The fitted coat gives the scout a narrow outline. Try the mantle for a broader shape.",
+	"The shorter tunic leaves more of the guard’s legs visible below the armor.",
+	"The long mantle gives the wanderer a distinctive outline.",
+]
+const EQUIPMENT_ADVICE := [
+	"Leather armor and a sword leave most of the scout’s coat in view.",
+	"The sword and shield make the guard recognizable from far away.",
+	"A tall staff makes the wanderer easy to spot. The scarf adds a spot of color.",
+]
 
 signal action_requested(action: String)
 
 var profile: Model
 var step := 0
 var extra_tips := true
+var guided := true
+var _show_step_details := false
 var _preview: PixelPreview
 var _title: Label
 var _status: Label
@@ -29,6 +53,8 @@ var _back: Button
 var _next: Button
 var _skip: Button
 var _name_edit: LineEdit
+var _guide_mode: Button
+var _suggestion: Label
 
 
 func _ready() -> void:
@@ -81,6 +107,9 @@ func _build_preview(parent: Node) -> void:
 	var header := UI.row(column)
 	header.add_child(UI.label("Live character preview", 15, UI.TEXT, "heading"))
 	UI.spacer(header)
+	_guide_mode = UI.button("Show all choices", "Switch between step-by-step guidance and individual choices.", _switch_guide, "ghost")
+	_guide_mode.name = "GuideMode"
+	header.add_child(_guide_mode)
 	_undo = UI.button("Undo", "Reverse your last character change.", undo, "", "undo")
 	_redo = UI.button("Redo", "Bring back the last change you undid.", redo, "", "redo")
 	header.add_child(_undo)
@@ -123,6 +152,7 @@ func set_profile(value: Model, first_step := 0) -> void:
 	_name_edit = null
 	profile = value
 	step = first_step
+	_show_step_details = false
 	_preview_label.text = "Uses temporary sample artwork."
 	_render_step()
 	refresh_preview()
@@ -132,7 +162,10 @@ func show_step(index: int) -> void:
 	if profile == null:
 		return
 	flush_name()
-	step = clampi(index, 0, STEPS.size() - 1)
+	var destination := clampi(index, 0, STEPS.size() - 1)
+	if destination != step:
+		_show_step_details = false
+	step = destination
 	_render_step()
 	_scroll.set_deferred("scroll_vertical", 0)
 
@@ -152,6 +185,7 @@ func flush_name() -> void:
 
 func _render_step() -> void:
 	_name_edit = null
+	_suggestion = null
 	for child in _controls.get_children():
 		_controls.remove_child(child)
 		child.queue_free()
@@ -161,13 +195,56 @@ func _render_step() -> void:
 	_skip.visible = step >= 1 and step <= 3
 	_next.visible = step < STEPS.size() - 1
 	_next.text = "Finish" if step == 4 else "Next"
+	var show_guide := guided and not _show_step_details
+	_guide_mode.text = "Show all choices" if show_guide else "Back to the guide"
+	if guided and _next.visible:
+		_next.text = "Continue the guide" if _show_step_details else GUIDED_NEXT[step]
 	match step:
 		0: _render_start()
-		1: _render_appearance()
-		2: _render_clothing()
-		3: _render_equipment()
+		1:
+			if show_guide:
+				_guide_appearance()
+			else:
+				_render_appearance()
+		2:
+			if show_guide:
+				_guide_clothing()
+			else:
+				_render_clothing()
+		3:
+			if show_guide:
+				_guide_equipment()
+			else:
+				_render_equipment()
 		4: _render_review()
 		5: _render_finish()
+
+
+func _switch_guide() -> void:
+	flush_name()
+	if _show_step_details:
+		_show_step_details = false
+	else:
+		guided = not guided
+	show_step(step)
+
+
+func _show_details(caption: String, explanation: String) -> void:
+	var button := UI.button(caption, explanation, _open_step_details, "ghost")
+	button.name = "GuidePageDetails"
+	_controls.add_child(button)
+
+
+func _open_step_details() -> void:
+	_show_step_details = true
+	show_step(step)
+
+
+func _guide_question(question: String, explanation: String) -> void:
+	_controls.add_child(UI.label("Step %d of %d" % [step + 1, STEPS.size()], 12, UI.ACCENT, "heading"))
+	_controls.add_child(UI.wrapped(question, 21, UI.TEXT))
+	_controls.add_child(UI.wrapped(explanation, 14))
+	UI.spacer(_controls, 1, 4)
 
 
 func _section(title: String, help: String, reset := []) -> void:
@@ -181,7 +258,14 @@ func _section(title: String, help: String, reset := []) -> void:
 
 
 func _render_start() -> void:
-	_section("Choose a starting character", "Choose a look, then change any of its parts. You can use the selected look to begin right away.")
+	if guided:
+		_guide_question("What will this character do?", "Choose a role. The guide will suggest a look, clothes, and equipment to match.")
+		var group := ButtonGroup.new()
+		for index in range(ROLES.size()):
+			_guide_card(ROLES[index], ROLE_NOTES[index], "starterChoice%d" % index, _thumbnail("starter", index, 67), profile.state.starter == index, group, _choose.bind(index, "starter"))
+		UI.spacer(_controls, 1, 6)
+	else:
+		_section("Choose a starting character", "Choose a look, then change any of its parts. You can use the selected look to begin right away.")
 	_controls.add_child(UI.label("Character name", 14, UI.TEXT, "heading"))
 	_name_edit = LineEdit.new()
 	_name_edit.name = "CharacterName"
@@ -192,14 +276,91 @@ func _render_start() -> void:
 	_name_edit.focus_exited.connect(flush_name)
 	_name_edit.text_submitted.connect(func(_text: String) -> void: flush_name())
 	_controls.add_child(_name_edit)
-	_gallery("Starting looks", "starter", Model.STARTERS)
+	if not guided:
+		_gallery("Starting looks", "starter", Model.STARTERS)
+
+
+func _guide_appearance() -> void:
+	_guide_question("How should their hair look?", APPEARANCE_ADVICE[profile.state.starter])
+	_guide_options("hairstyle", Demo.HAIRSTYLES, HAIR_NOTES)
+	_show_details("Change more appearance details", "Adjust skin tone, hair color, face, and build.")
+
+
+func _guide_clothing() -> void:
+	_guide_question("What should they wear?", CLOTHING_ADVICE[profile.state.starter])
+	_guide_options("outfit", Demo.OUTFITS, OUTFIT_NOTES)
+	_show_details("Choose a fabric color", "Open the clothing color choices.")
+
+
+func _guide_equipment() -> void:
+	_guide_question("What should they carry?", EQUIPMENT_ADVICE[profile.state.starter] + " Try a set to see it on your character.")
+	_guide_options("kit", KITS, KIT_NOTES)
+	_show_details("Change one item", "Choose armor, weapon, shield, and accessories individually.")
+
+
+func _guide_options(key: String, names: Array, notes: Array) -> void:
+	var group := ButtonGroup.new()
+	var recommendation: int = profile.state.starter if key == "kit" else Model.DEFAULTS[profile.state.starter][key]
+	var present: int = _current_kit() if key == "kit" else profile.state.choices[key]
+	for index in range(names.size()):
+		var detail: String = notes[index]
+		var heading: String = names[index] + ("  ·  Suggested" if index == recommendation else "")
+		var thumbnail := _kit_thumbnail(index) if key == "kit" else _thumbnail(key, index, 67)
+		_guide_card(heading, detail, "%sChoice%d" % [key, index], thumbnail, index == present, group, _apply_kit.bind(index) if key == "kit" else _choose.bind(index, key))
+	_suggestion = UI.wrapped("Current choice · %s" % (names[present] if present >= 0 else "Your own equipment mix"), 13, UI.ACCENT)
+	_controls.add_child(_suggestion)
+
+
+func _guide_card(heading: String, detail: String, id: String, artwork: Image, selected: bool, group: ButtonGroup, action: Callable) -> void:
+	var option := UI.button("%s\n%s" % [heading, detail], heading + ". " + detail, action)
+	option.name = id
+	option.toggle_mode = true
+	option.button_group = group
+	option.button_pressed = selected
+	option.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	option.custom_minimum_size.y = 74
+	option.add_theme_font_size_override("font_size", 13)
+	option.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	option.icon = ImageTexture.create_from_image(artwork)
+	_controls.add_child(option)
+
+
+func _kit_options(index: int) -> Dictionary:
+	var parts := {}
+	for key in EQUIPMENT:
+		parts[key] = Model.DEFAULTS[index][key]
+	return parts
+
+
+func _current_kit() -> int:
+	var parts := {}
+	for key in EQUIPMENT:
+		parts[key] = profile.state.choices[key]
+		if parts[key] != 0 and not profile.state.visibility[Model.CHOICE_PARTS[key]]:
+			return -1
+	for index in range(KITS.size()):
+		if parts == _kit_options(index):
+			return index
+	return -1
+
+
+func _apply_kit(index: int) -> void:
+	profile.choose_parts(_kit_options(index))
+	_suggestion.text = "Current choice · " + KITS[index]
+	refresh_preview()
+
+
+func _kit_thumbnail(index: int) -> Image:
+	var candidate: Dictionary = profile.state.choices.duplicate()
+	candidate.merge(_kit_options(index), true)
+	return _fit_thumbnail(_assemble(candidate), 67)
 
 
 func _render_appearance() -> void:
 	_section("Change their appearance", "Pick a few features and watch them change in the large preview.", APPEARANCE)
-	_swatches("Skin color", "skin", Demo.SKIN, ["Peach", "Warm brown", "Copper brown", "Deep brown"])
+	_swatches("Skin color", "skin", Demo.SKIN, ["Warm tan", "Honey brown", "Copper brown", "Deep brown"])
 	_gallery("Hairstyle", "hairstyle", Demo.HAIRSTYLES)
-	_swatches("Hair color", "hair", Demo.HAIR, ["Dark plum", "Chestnut", "Wheat", "Silver"])
+	_swatches("Hair color", "hair", Demo.HAIR, ["Dark brown", "Chestnut", "Wheat", "Silver"])
 	_gallery("Face", "face", Demo.FACES)
 	_gallery("Build", "build", Demo.BUILDS)
 
@@ -219,6 +380,14 @@ func _render_equipment() -> void:
 
 
 func _render_review() -> void:
+	if guided and not _show_step_details:
+		_guide_question("Does the character fit the role?", "Look at the whole character. If their face, clothes, or equipment feels off, go straight back to that choice.")
+		_review_choice("Appearance", Demo.HAIRSTYLES[profile.state.choices.hairstyle], 1)
+		_review_choice("Clothing", Demo.OUTFITS[profile.state.choices.outfit], 2)
+		var kit := _current_kit()
+		_review_choice("Equipment", KITS[kit] if kit >= 0 else "Your own equipment mix", 3)
+		_show_details("Show or hide parts", "See each part and decide which ones show in the finished character.")
+		return
 	_section("Review your character", "Go back to change any choice, or hide individual parts to see the character without them.")
 	for part in Model.PARTS:
 		var visible := CheckBox.new()
@@ -231,8 +400,19 @@ func _render_review() -> void:
 	_controls.add_child(UI.button("Reset this character…", "Restore the starting look after confirming.", _confirm_reset, "ghost"))
 
 
+func _review_choice(caption: String, value: String, destination: int) -> void:
+	var row := UI.row(_controls, 5)
+	var current := UI.wrapped("%s · %s" % [caption, value], 14, UI.TEXT)
+	current.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(current)
+	row.add_child(UI.button("Change", "Go back to %s." % caption.to_lower(), show_step.bind(destination)))
+
+
 func _render_finish() -> void:
-	_section("Finish your character", "You can save your choices and also make an image to use elsewhere.")
+	if guided:
+		_guide_question("Keep your character", "Save the editable character first so you can pick up where you left off. When you want a picture to share, save a finished image too.")
+	else:
+		_section("Finish your character", "You can save your choices and also make an image to use elsewhere.")
 	_finish_action("Save editable character", "Keep your choices so you can open this character and change it later.", "save", "primary")
 	_finish_action("Save finished image", "Save a PNG picture with a transparent background.", "export")
 	_finish_action("Make a drawing copy", "Draw on a separate copy made from individual parts. Your original character stays available here.", "draw")
@@ -244,7 +424,7 @@ func _finish_action(caption: String, explanation: String, action: String, kind :
 	button.name = "CharacterAction_" + action
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_controls.add_child(button)
-	if extra_tips:
+	if extra_tips or guided:
 		_controls.add_child(UI.wrapped(explanation, 13))
 	UI.spacer(_controls, 1, 2)
 
@@ -270,7 +450,7 @@ func _gallery(caption: String, key: String, items: Array) -> void:
 		row.add_child(choice)
 
 
-func _thumbnail(key: String, index: int) -> Image:
+func _thumbnail(key: String, index: int, max_height := 42) -> Image:
 	var choices: Dictionary = Model.DEFAULTS[index] if key == "starter" else profile.state.choices.duplicate()
 	if key != "starter":
 		choices[key] = index
@@ -287,13 +467,25 @@ func _thumbnail(key: String, index: int) -> Image:
 			image = parts.Body.duplicate()
 			image.blend_rect(parts.Clothing, Rect2i(Vector2i.ZERO, Demo.FIGURE), Vector2i.ZERO)
 		else:
-			for part in Model.PARTS:
-				image.blend_rect(parts[part], Rect2i(Vector2i.ZERO, Demo.FIGURE), Vector2i.ZERO)
+			image = _assemble(choices, parts)
 		match key:
-			"hairstyle", "face": image = image.get_region(Rect2i(14, 1, 26, 27))
-			"outfit": image = parts.Clothing.get_region(Rect2i(8, 21, 34, 44))
-			"build": image = image.get_region(Rect2i(4, 24, 42, 34))
-	var scale := minf(54.0 / image.get_width(), 42.0 / image.get_height())
+			"hairstyle", "face": image = image.get_region(Demo.HEAD_PREVIEW)
+			"outfit": image = parts.Clothing.get_region(Demo.OUTFIT_PREVIEW)
+			"build": image = image.get_region(Demo.BUILD_PREVIEW)
+	return _fit_thumbnail(image, max_height)
+
+
+func _assemble(choices: Dictionary, parts := {}) -> Image:
+	var image := Artwork.blank(Demo.FIGURE)
+	if parts.is_empty():
+		parts = Demo.character(choices)
+	for part in Model.PARTS:
+		image.blend_rect(parts[part], Rect2i(Vector2i.ZERO, Demo.FIGURE), Vector2i.ZERO)
+	return image
+
+
+func _fit_thumbnail(image: Image, max_height: int) -> Image:
+	var scale := minf(58.0 / image.get_width(), float(max_height) / image.get_height())
 	image.resize(maxi(1, roundi(image.get_width() * scale)), maxi(1, roundi(image.get_height() * scale)), Image.INTERPOLATE_NEAREST)
 	return image
 
@@ -332,6 +524,9 @@ func _choose(index: int, key: String) -> void:
 		profile.starter(index)
 	else:
 		profile.choose(key, index)
+		if _suggestion:
+			var names := Demo.HAIRSTYLES if key == "hairstyle" else Demo.OUTFITS
+			_suggestion.text = "Current choice · " + names[index]
 		match key:
 			"skin", "hair": _refresh_galleries(["hairstyle", "face", "build"])
 			"cloth": _refresh_galleries(["outfit"])

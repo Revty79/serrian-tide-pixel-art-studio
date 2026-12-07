@@ -17,7 +17,8 @@ Set-Location 'D:\serrian-tide-pixel-art-studio'
 
 ## Create a character
 
-- Choose **Create a character** on Welcome. Name the character, pick a starting look, and move through Appearance, Clothing, Equipment, Review, and Finish. Use **Back** or any step tab to revisit your choices.
+- Choose **Create a character** on Welcome. Start with what you want the character to do. The guide asks one question at a time and explains what makes the suggested hair, clothing, and equipment fit that role.
+- Open a detail such as **Choose a fabric color** and select **Continue the guide** when you are ready. **Show all choices** opens every control on the current page for direct editing. Use **Back** or a step tab to revisit an earlier choice.
 - On **Finish**, choose **Save editable character** to keep your choices in a `.pixelcharacter` file. Reopen it from **Open character**, **Open saved work**, or **Recently opened**.
 - Choose **Save finished image** for a transparent PNG. Choose **Duplicate character** to make an independent variation, or **Make a drawing copy** to edit the character's individual pixels and layers. The original stays available in Character Builder.
 
@@ -43,4 +44,4 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_2.gd
 ```
 
-See the [Pass 2 completion report](docs/pass-2-completion.md), [Pass 1 report](docs/pass-1-completion.md), and desktop captures of [Welcome](docs/screenshots/pass-2/welcome.jpg), [Equipment](docs/screenshots/pass-2/equipment.jpg), [Finish](docs/screenshots/pass-2/finish.jpg), and [the drawing copy](docs/screenshots/pass-2/drawing-copy.jpg).
+See the [Pass 2 completion report](docs/pass-2-completion.md), [Pass 1 report](docs/pass-1-completion.md), and desktop captures of [Welcome](docs/screenshots/pass-2/welcome.jpg), [starting the character guide](docs/screenshots/pass-2/guide-start.jpg), [appearance guidance](docs/screenshots/pass-2/guide-appearance.jpg), and [equipment guidance](docs/screenshots/pass-2/guide-equipment.jpg).

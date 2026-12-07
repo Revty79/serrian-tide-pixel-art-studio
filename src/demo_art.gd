@@ -2,10 +2,14 @@ extends RefCounted
 
 const Artwork = preload("res://src/artwork.gd")
 const LANDSCAPE := Vector2i(96, 64)
-const FIGURE := Vector2i(52, 76)
-const SKIN := ["#e3ae88", "#b87b58", "#8e533e", "#60392f"]
-const HAIR := ["#473442", "#8a5135", "#dab47d", "#b5adc7"]
-const CLOTH := ["#507e87", "#98535d", "#68724f", "#75628c"]
+const FIGURE := Vector2i(100, 160)
+const HEAD_PREVIEW := Rect2i(36, 4, 25, 39)
+const OUTFIT_PREVIEW := Rect2i(19, 25, 59, 95)
+const BUILD_PREVIEW := Rect2i(21, 40, 55, 50)
+const SCOUT_IMAGE := "res://assets/character/trail-scout.png"
+const SKIN := ["#c88d65", "#ac7753", "#92604c", "#674433"]
+const HAIR := ["#45302b", "#8a5135", "#dab47d", "#b5adc7"]
+const CLOTH := ["#39595a", "#98535d", "#68724f", "#75628c"]
 const HAIRSTYLES := ["Cropped", "Swept", "Long braid"]
 const OUTFITS := ["Trail coat", "Travel tunic", "Long mantle"]
 const ARMORS := ["None", "Leather", "Steel"]
@@ -14,6 +18,11 @@ const SHIELDS := ["None", "Round shield", "Kite shield"]
 const ACCESSORIES := ["None", "Scarf", "Belt pouch"]
 const FACES := ["Clean-shaven", "Short beard", "Freckles"]
 const BUILDS := ["Lean arms", "Broad arms"]
+
+static var _scout: Dictionary = {}
+static var _skin_pixels: Array[Vector2i] = []
+static var _hair_pixels: Array[Vector2i] = []
+static var _cloth_pixels: Array[Vector2i] = []
 
 
 static func landscape() -> Artwork:
@@ -102,136 +111,252 @@ static func timeline_frames() -> Array[Image]:
 
 
 static func character(options: Dictionary) -> Dictionary:
-	var skin := Color(SKIN[options.skin])
-	var hair := Color(HAIR[options.hair])
-	var cloth := Color(CLOTH[options.cloth])
-	var body := Artwork.blank(FIGURE)
-	var hair_image := Artwork.blank(FIGURE)
-	var clothing := Artwork.blank(FIGURE)
+	_prepare_scout()
+	var body: Image = _scout.Body.duplicate()
+	var hair: Image = _scout.Hair.duplicate()
+	var clothing: Image = _scout.Clothing.duplicate()
 	var armor := Artwork.blank(FIGURE)
 	var weapon := Artwork.blank(FIGURE)
 	var shield := Artwork.blank(FIGURE)
 	var accessory := Artwork.blank(FIGURE)
-	var shadow := skin.darkened(0.29).to_html()
-	var light := skin.lightened(0.18).to_html()
-	var mid := skin.to_html()
-	poly(body, [22,7, 27,5, 32,7, 34,10, 34,16, 32,20, 31,24, 35,25, 36,30, 36,38, 33,45, 32,49, 32,58, 34,67, 37,69, 37,72, 29,72, 27,70, 26,62, 24,55, 23,63, 21,70, 18,72, 11,72, 11,70, 15,67, 17,58, 16,47, 15,41, 13,46, 12,52, 10,55, 7,53, 8,48, 9,40, 13,29, 19,25, 22,24, 22,20, 20,18, 20,11], "#251f2d")
-	poly(body, [22,10, 25,7, 31,8, 33,11, 33,16, 31,21, 30,25, 34,27, 34,39, 31,44, 30,50, 31,58, 33,68, 36,70, 36,71, 30,71, 28,69, 26,59, 24,53, 22,58, 21,64, 19,70, 17,71, 12,71, 16,68, 18,59, 18,47, 16,40, 13,43, 11,52, 10,54, 8,52, 10,42, 13,32, 16,28, 23,25, 24,20, 21,17], shadow)
-	poly(body, [22,10, 26,8, 31,9, 32,11, 32,16, 30,20, 26,21, 23,18, 22,16], mid)
-	bar(body, 25, 11, 4, 2, light)
-	bar(body, 27, 13, 2, 1, "#332936")
-	dot(body, 31, 13, "#332936")
-	bar(body, 29, 15, 2, 1, light)
-	bar(body, 28, 18, 2, 1, shadow)
-	poly(body, [34,28, 37,29, 39,36, 40,43, 43,47, 42,51, 39,52, 37,49, 36,44, 34,39], "#251f2d")
-	poly(body, [36,30, 37,33, 38,38, 39,44, 42,47, 41,50, 39,50, 38,47, 37,43, 35,37], mid)
-	dot(body, 40, 48, light)
-	dot(body, 9, 51, light)
-	if options.get("face", 0) == 1:
-		poly(body, [22,15, 24,16, 25,18, 28,18, 31,16, 32,17, 30,21, 26,22, 23,20], hair.darkened(0.2).to_html())
-		bar(body, 26, 18, 3, 1, hair.to_html())
-	elif options.get("face", 0) == 2:
-		for x in [24, 26, 28, 31]:
-			dot(body, x, 15 + x % 2, shadow)
+	var complexion := Color(SKIN[options.skin])
+	var hair_color := Color(HAIR[options.hair])
+	var cloth := Color(CLOTH[options.cloth])
+	if options.skin != 0:
+		_tint(body, _skin_pixels, complexion, 0.42)
+	if options.hair != 0:
+		_tint(hair, _hair_pixels, hair_color, 0.13)
+	if options.cloth != 0:
+		_tint(clothing, _cloth_pixels, cloth, 0.22)
+	_style_face(body, options.get("face", 0), complexion, hair_color)
+	_style_hair(hair, options.hairstyle, hair_color)
 	if options.get("build", 0) == 1:
-		poly(body, [10,40, 13,42, 12,50, 11,54, 8,55, 6,53, 7,47, 8,42], "#251f2d")
-		poly(body, [10,41, 12,43, 11,48, 10,53, 8,54, 7,52, 8,46], mid)
-		bar(body, 8, 46, 1, 4, light)
-		poly(body, [37,36, 40,37, 41,43, 44,47, 43,51, 40,52, 38,50, 38,44], "#251f2d")
-		poly(body, [38,38, 39,39, 40,44, 43,48, 42,50, 40,51, 39,49, 39,43], mid)
+		_widen_forearms(body)
+	clothing = _outfit(clothing, options.outfit, cloth)
+	_draw_armor(armor, options.armor)
+	_draw_weapon(weapon, options.weapon)
+	_draw_shield(shield, options.get("shield", 0))
+	_draw_accessory(accessory, options.get("accessory", 0))
+	return {"Body": body, "Clothing": clothing, "Armor": armor, "Hair": hair, "Weapon": weapon, "Shield": shield, "Accessory": accessory}
 
-	var hair_dark := hair.darkened(0.34).to_html()
-	var hair_light := hair.lightened(0.22).to_html()
-	poly(hair_image, [20,16, 19,12, 20,8, 22,6, 25,5, 30,5, 33,7, 34,10, 34,13, 32,11, 29,10, 26,11, 23,12, 22,16], hair_dark)
-	poly(hair_image, [20,11, 21,8, 24,6, 30,6, 33,9, 31,9, 28,8, 26,10, 24,9, 22,12], hair.to_html())
-	bar(hair_image, 23, 7, 5, 1, hair_light)
-	if options.hairstyle == 1:
-		poly(hair_image, [19,11, 20,7, 24,4, 29,3, 34,4, 36,8, 35,10, 31,7, 26,9, 23,12, 20,14], hair.to_html())
-		bar(hair_image, 25, 5, 7, 1, hair_light)
-	elif options.hairstyle == 2:
-		poly(hair_image, [20,8, 23,6, 23,13, 21,19, 20,25, 19,30, 17,33, 15,32, 16,29, 17,23, 18,15], hair_dark)
-		poly(hair_image, [20,9, 21,12, 19,21, 19,26, 16,31, 17,24, 18,16], hair.to_html())
-		for y in [16, 20, 24, 28]:
-			dot(hair_image, 18, y, hair_light)
-		bar(hair_image, 15, 31, 3, 1, "#dab18a")
 
-	var fabric := cloth.to_html()
-	var fold := cloth.darkened(0.29).to_html()
-	var seam := cloth.lightened(0.20).to_html()
-	poly(clothing, [17,48, 31,48, 32,54, 28,58, 25,58, 23,56, 18,56], "#2b2938")
-	poly(clothing, [18,24, 23,23, 26,26, 30,25, 31,23, 36,25, 39,31, 39,36, 36,39, 34,35, 33,39, 33,44, 34,50, 32,52, 28,52, 26,49, 22,53, 17,52, 15,48, 17,41, 16,36, 13,42, 10,41, 10,37, 13,29], "#232431")
-	poly(clothing, [19,25, 22,24, 26,27, 30,26, 32,24, 36,26, 38,31, 38,35, 36,37, 34,33, 32,39, 32,45, 33,49, 31,51, 28,50, 26,46, 22,51, 18,51, 16,48, 18,40, 16,34, 13,40, 11,40, 12,36, 15,29], fabric)
-	poly(clothing, [17,29, 20,27, 23,28, 21,31, 20,37, 20,43, 17,48, 18,41], seam)
-	poly(clothing, [27,27, 32,26, 33,31, 31,35, 30,43, 31,48, 29,49, 26,44, 26,35], fold)
-	poly(clothing, [17,51, 22,51, 23,55, 21,63, 20,68, 18,71, 12,72, 10,71, 11,69, 15,67, 16,59], "#2b2938")
-	poly(clothing, [26,50, 31,49, 32,54, 32,62, 34,68, 37,69, 38,72, 30,73, 27,70, 27,64, 25,56], "#2b2938")
-	poly(clothing, [18,52, 21,52, 21,57, 19,64, 18,67, 15,68, 17,60], "#4b465a")
-	poly(clothing, [27,52, 29,51, 31,57, 30,62, 32,69, 29,68, 28,61], "#4b465a")
-	bar(clothing, 17, 42, 16, 3, "#49323b")
-	bar(clothing, 24, 42, 4, 3, "#c39668")
-	bar(clothing, 25, 43, 2, 1, "#6e4c4b")
-	bar(clothing, 12, 69, 6, 1, "#795d5c")
-	bar(clothing, 31, 70, 4, 1, "#795d5c")
-	if options.outfit == 1:
-		poly(clothing, [17,45, 31,45, 33,48, 34,51, 28,52, 25,49, 22,52, 16,50], fold)
-		bar(clothing, 17, 48, 5, 1, seam)
-		bar(clothing, 28, 49, 5, 1, seam)
-		bar(clothing, 19, 32, 11, 1, seam)
-	elif options.outfit == 2:
-		poly(clothing, [17,26, 20,26, 18,34, 17,49, 15,56, 13,60, 11,59, 13,53, 14,39], fold)
-		poly(clothing, [32,26, 35,27, 35,37, 36,47, 38,57, 35,63, 31,62, 31,54, 30,47, 31,39], fold)
-		bar(clothing, 33, 29, 4, 2, seam)
-		bar(clothing, 33, 59, 3, 1, seam)
-	if options.armor != 0:
-		var metal := "#9ea7b9" if options.armor == 2 else "#9e6952"
-		var metal_dark := "#526078" if options.armor == 2 else "#5c393b"
-		var shine := "#dae1e7" if options.armor == 2 else "#cc9670"
-		poly(armor, [18,26, 22,25, 25,28, 29,28, 32,25, 35,25, 36,29, 33,32, 32,39, 29,42, 22,42, 18,40, 18,34, 14,33, 13,31, 15,28], "#292838")
-		poly(armor, [19,27, 22,27, 25,30, 29,30, 32,27, 34,27, 33,33, 31,38, 28,41, 22,41, 19,39, 20,34], metal)
-		poly(armor, [25,30, 29,30, 32,28, 31,37, 28,40, 24,39, 26,36], metal_dark)
-		poly(armor, [14,30, 17,28, 21,28, 21,30, 17,33, 14,32], metal)
-		bar(armor, 16, 29, 4, 1, shine)
-		bar(armor, 22, 32, 3, 1, shine)
-		bar(armor, 20, 38, 9, 1, metal_dark)
-		bar(armor, 11, 40, 3, 3, metal_dark)
-		bar(armor, 36, 39, 3, 3, metal_dark)
-		dot(armor, 12, 41, shine)
-		dot(armor, 37, 40, shine)
-	if options.weapon == 1:
-		poly(weapon, [39,45, 39,43, 40,42, 43,44, 43,47, 46,48, 46,50, 44,51, 48,61, 48,65, 45,64, 41,54, 38,52, 37,50, 38,48, 40,48], "#292838")
-		poly(weapon, [42,51, 44,51, 47,61, 47,64, 45,63, 41,53], "#c0c7d4")
-		poly(weapon, [43,52, 44,52, 47,62, 47,64, 46,62], "#6a809e")
-		bar(weapon, 39, 49, 6, 2, "#b18c66")
-		dot(weapon, 40, 44, "#d3a478")
-		bar(weapon, 40, 47, 2, 1, mid)
-	elif options.weapon == 2:
-		poly(weapon, [42,69, 40,69, 41,31, 40,22, 42,18, 46,17, 49,21, 48,25, 44,27, 43,41], "#432e3f")
-		poly(weapon, [42,67, 41,68, 42,29, 41,24, 43,20, 46,19, 48,21, 46,25, 43,26], "#9b6c59")
-		poly(weapon, [43,19, 45,15, 48,17, 48,21, 46,24, 43,23], "#678b9c")
-		bar(weapon, 45, 17, 2, 2, "#c0dfda")
-		bar(weapon, 41, 47, 2, 1, mid)
-	if options.get("shield", 0) == 1:
-		poly(shield, [5,43, 11,42, 16,45, 18,50, 16,56, 11,59, 5,58, 1,53, 2,47], "#242537")
-		poly(shield, [5,44, 11,43, 15,46, 17,51, 15,55, 11,58, 6,57, 2,53, 3,47], "#a58269")
-		poly(shield, [6,45, 11,45, 15,49, 15,53, 11,56, 6,55, 4,52, 4,48], "#576f79")
-		bar(shield, 8, 49, 3, 4, "#c7c8b2")
-		dot(shield, 9, 51, "#edf0d6")
-	elif options.get("shield", 0) == 2:
-		poly(shield, [3,43, 16,43, 17,50, 14,56, 10,62, 6,57, 2,50], "#262433")
-		poly(shield, [4,44, 15,44, 16,50, 13,55, 10,60, 7,56, 3,50], "#af8d76")
-		poly(shield, [5,46, 14,46, 14,50, 12,54, 10,58, 6,53, 5,50], "#805365")
-		bar(shield, 9, 48, 2, 6, "#ded0aa")
-		bar(shield, 7, 50, 6, 1, "#ded0aa")
-	if options.get("accessory", 0) == 1:
-		poly(accessory, [21,23, 25,23, 28,25, 31,23, 33,25, 29,28, 30,34, 27,38, 25,34, 26,28, 21,26], "#a55268")
-		bar(accessory, 24, 25, 6, 1, "#cd7887")
-		bar(accessory, 27, 31, 1, 5, "#d48993")
-	elif options.get("accessory", 0) == 2:
-		poly(accessory, [16,42, 22,42, 23,44, 23,49, 22,51, 17,51, 15,49, 15,44], "#4d3540")
-		bar(accessory, 16, 44, 6, 5, "#8f6553")
-		bar(accessory, 16, 44, 6, 2, "#ba886a")
-		bar(accessory, 18, 46, 2, 1, "#d4ad7b")
-	return {"Body": body, "Clothing": clothing, "Armor": armor, "Hair": hair_image, "Weapon": weapon, "Shield": shield, "Accessory": accessory}
+static func _prepare_scout() -> void:
+	if not _scout.is_empty():
+		return
+	_scout = {"Body": Artwork.blank(FIGURE), "Hair": Artwork.blank(FIGURE), "Clothing": Artwork.blank(FIGURE)}
+	var source := Image.new()
+	var bytes := FileAccess.get_file_as_bytes(SCOUT_IMAGE)
+	if bytes.is_empty() or source.load_png_from_buffer(bytes) != OK:
+		var imported := load(SCOUT_IMAGE) as Texture2D
+		if imported:
+			source = imported.get_image()
+	if source.get_size() != FIGURE:
+		push_error("Could not load the temporary scout artwork.")
+		return
+	# Color and silhouette masks are measured against the scout cutout.
+	var hairline := PackedVector2Array([
+		Vector2(38, 5), Vector2(58, 4), Vector2(60, 13), Vector2(57, 17),
+		Vector2(55, 12), Vector2(51, 13), Vector2(48, 15), Vector2(48, 18),
+		Vector2(45, 18), Vector2(44, 17), Vector2(43, 20), Vector2(44, 23), Vector2(39, 23),
+	])
+	var neckline := PackedVector2Array([
+		Vector2(43, 12), Vector2(57, 11), Vector2(57, 24), Vector2(53, 26),
+		Vector2(56, 36), Vector2(52, 36), Vector2(48, 29), Vector2(44, 26), Vector2(43, 22),
+	])
+	for y in range(FIGURE.y):
+		for x in range(FIGURE.x):
+			var point := Vector2i(x, y)
+			var sample := source.get_pixelv(point)
+			if sample.a < 0.55:
+				continue
+			var at := Vector2(point) + Vector2(0.5, 0.5)
+			sample.a = 1.0
+			if y <= 23 and Geometry2D.is_point_in_polygon(at, hairline):
+				_scout.Hair.set_pixelv(point, sample)
+				_hair_pixels.append(point)
+			elif _is_scout_skin(at, neckline):
+				_scout.Body.set_pixelv(point, sample)
+				if sample.r > sample.g + 0.07 and sample.g > sample.b + 0.03:
+					_skin_pixels.append(point)
+			else:
+				_scout.Clothing.set_pixelv(point, sample)
+				if y < 94 and sample.g > sample.r + 0.014 and sample.b > sample.r + 0.011:
+					_cloth_pixels.append(point)
+	# The scalp sits under the swept hair and is independently visible.
+	var underlay := Artwork.blank(FIGURE)
+	poly(underlay, [43,13, 46,10, 53,10, 56,13, 55,18, 51,21, 45,22, 42,19], "#9e6147")
+	underlay.blend_rect(_scout.Body, Rect2i(Vector2i.ZERO, FIGURE), Vector2i.ZERO)
+	for y in range(10, 23):
+		for x in range(42, 57):
+			var point := Vector2i(x, y)
+			if _scout.Body.get_pixelv(point).a == 0.0 and underlay.get_pixelv(point).a > 0.0:
+				_skin_pixels.append(point)
+	_scout.Body = underlay
+
+
+static func _is_scout_skin(at: Vector2, neckline: PackedVector2Array) -> bool:
+	if at.y < 37 and Geometry2D.is_point_in_polygon(at, neckline):
+		return true
+	if at.y >= 88:
+		return false
+	# The edges tilt with the rolled cuffs and keep fabric on its own layer.
+	if at.x <= 33.0 and at.y > 57.0 + (at.x - 24.0) * 0.36:
+		return true
+	return at.x >= 62.0 and at.y > 61.5 - (at.x - 62.0) * 0.39
+
+
+static func _tint(image: Image, points: Array[Vector2i], tint: Color, midtone: float) -> void:
+	for point in points:
+		var original := image.get_pixelv(point)
+		var fraction := original.get_luminance() / midtone
+		var color := tint.darkened(0.86).lerp(tint, clampf(fraction, 0.0, 1.0))
+		color = color.lerp(tint.lightened(0.61), clampf((fraction - 1.0) * 0.70, 0.0, 1.0))
+		image.set_pixelv(point, color)
+
+
+static func _style_face(body: Image, face: int, complexion: Color, hair_color: Color) -> void:
+	if face == 1:
+		var shade := hair_color.darkened(0.33).to_html()
+		var lit := hair_color.darkened(0.08).to_html()
+		poly(body, [45,19, 48,21, 50,22, 54,21, 55,20, 55,23, 53,25, 50,25, 46,22], shade)
+		bar(body, 49, 23, 4, 1, lit)
+		dot(body, 53, 24, lit)
+	elif face == 2:
+		for point in [Vector2i(49, 17), Vector2i(50, 18), Vector2i(51, 17), Vector2i(53, 18), Vector2i(54, 17)]:
+			dot(body, point.x, point.y, complexion.darkened(0.38).to_html())
+
+
+static func _style_hair(hair: Image, hairstyle: int, color: Color) -> void:
+	var shadow := color.darkened(0.57).to_html()
+	var mid := color.to_html()
+	var highlight := color.lightened(0.27).to_html()
+	if hairstyle == 0:
+		hair.fill(Color(0, 0, 0, 0))
+		poly(hair, [41,12, 43,9, 49,8, 54,9, 57,11, 57,15, 54,13, 49,13, 46,16, 44,20, 42,19], shadow)
+		poly(hair, [42,13, 44,10, 49,9, 54,10, 56,12, 53,12, 50,11, 46,13, 44,16], mid)
+		bar(hair, 44, 10, 4, 1, highlight)
+		bar(hair, 50, 9, 3, 1, highlight)
+	elif hairstyle == 2:
+		poly(hair, [43,17, 46,17, 45,24, 44,29, 46,35, 45,41, 41,43, 39,41, 41,35, 40,29, 41,23], shadow)
+		poly(hair, [43,19, 45,20, 44,27, 43,32, 45,37, 43,41, 41,41, 43,36, 41,30, 42,25], mid)
+		for y in [22, 26, 30, 34, 38]:
+			bar(hair, 42, y, 2, 1, highlight)
+		bar(hair, 41, 40, 4, 1, "#c49a68")
+
+
+static func _widen_forearms(body: Image) -> void:
+	var before := body.duplicate() as Image
+	for y in range(59, 78):
+		for x in range(23, 75):
+			var sample := before.get_pixel(x, y)
+			if sample.a == 0.0:
+				continue
+			var adjacent := x - 1 if x < 45 else x + 1
+			if before.get_pixel(adjacent, y).a == 0.0:
+				body.set_pixel(adjacent, y, sample.darkened(0.2))
+
+
+static func _outfit(clothing: Image, selection: int, color: Color) -> Image:
+	if selection == 1:
+		# Close the coat tails with two dark folded trouser panels.
+		poly(clothing, [32,78, 40,77, 46,78, 43,85, 35,97, 32,94], "#252127")
+		poly(clothing, [34,82, 39,80, 44,81, 40,87, 35,94, 34,88], "#383238")
+		poly(clothing, [57,77, 63,79, 65,87, 63,92, 60,89], "#252127")
+		poly(clothing, [58,80, 62,82, 63,87, 61,88, 60,85], "#3d373b")
+		poly(clothing, [31,76, 42,74, 50,71, 56,76, 64,77, 65,81, 56,80, 50,76, 44,78, 31,80], color.darkened(0.50).to_html())
+		bar(clothing, 37, 77, 5, 1, "#9b805e")
+		bar(clothing, 55, 78, 7, 1, "#9b805e")
+	elif selection == 2:
+		var mantle := Artwork.blank(FIGURE)
+		poly(mantle, [39,30, 45,27, 52,30, 63,32, 69,38, 72,69, 70,94, 74,115, 66,118, 58,111, 52,115, 40,119, 19,115, 25,95, 27,70, 28,41], "#191726")
+		poly(mantle, [39,32, 61,34, 65,43, 68,72, 65,92, 71,112, 65,115, 59,108, 51,113, 40,116, 23,113, 29,92, 29,63, 31,43], color.darkened(0.64).to_html())
+		poly(mantle, [33,42, 39,39, 35,60, 32,91, 31,107, 25,112, 29,90, 29,61], color.darkened(0.29).to_html())
+		poly(mantle, [62,41, 66,53, 66,79, 64,95, 69,111, 65,112, 60,96, 63,75], color.darkened(0.81).to_html())
+		mantle.blend_rect(clothing, Rect2i(Vector2i.ZERO, FIGURE), Vector2i.ZERO)
+		return mantle
+	return clothing
+
+
+static func _draw_armor(image: Image, selection: int) -> void:
+	if selection == 0:
+		return
+	if selection == 1:
+		poly(image, [34,32, 43,30, 48,34, 48,40, 44,44, 37,45, 31,41, 30,36], "#231b20")
+		poly(image, [34,34, 42,32, 46,35, 46,39, 43,42, 37,43, 32,40, 32,36], "#654334")
+		poly(image, [33,35, 41,32, 45,34, 41,38, 35,40, 32,38], "#a77555")
+		poly(image, [44,36, 49,39, 49,44, 53,49, 60,54, 58,58, 52,55, 48,52, 41,46, 41,41], "#261b20")
+		poly(image, [44,38, 47,41, 46,44, 50,49, 58,54, 57,56, 51,53, 46,48, 43,44], "#916446")
+		for point in [Vector2i(34, 37), Vector2i(38, 35), Vector2i(42, 34), Vector2i(45, 42), Vector2i(54, 52)]:
+			dot(image, point.x, point.y, "#d3a779")
+		return
+	poly(image, [31,34, 37,30, 43,30, 47,35, 49,38, 54,36, 58,33, 63,35, 65,40, 62,43, 62,49, 60,57, 55,61, 45,61, 39,57, 37,48, 34,46, 29,44, 29,39], "#22232d")
+	poly(image, [31,34, 37,31, 43,32, 45,36, 42,40, 35,43, 30,41, 30,38], "#8a9aab")
+	poly(image, [31,35, 37,32, 41,33, 39,35, 32,38], "#c6c9c8")
+	poly(image, [42,38, 47,38, 50,41, 58,36, 62,37, 63,40, 60,43, 60,49, 58,56, 54,59, 46,59, 40,56, 39,49, 38,44], "#536679")
+	poly(image, [42,39, 47,39, 50,42, 58,37, 60,38, 59,42, 55,47, 51,50, 47,51, 41,48, 40,43], "#8e9fac")
+	poly(image, [41,43, 43,40, 47,40, 51,43, 47,45, 42,46], "#ccd1cc")
+	poly(image, [55,45, 59,42, 58,51, 56,55, 52,57, 47,57, 46,54, 51,52], "#63798b")
+	poly(image, [40,49, 46,51, 52,50, 60,46, 59,48, 51,52, 43,53, 40,52], "#3f4f61")
+	poly(image, [42,55, 47,56, 52,55, 58,52, 57,54, 52,58, 47,59, 42,57], "#a3a9a7")
+	bar(image, 49, 43, 3, 1, "#d6ac6b")
+	dot(image, 50, 44, "#eed092")
+	for point in [Vector2i(33, 39), Vector2i(36, 37), Vector2i(43, 47), Vector2i(56, 53)]:
+		dot(image, point.x, point.y, "#d4c19a")
+
+
+static func _draw_weapon(image: Image, selection: int) -> void:
+	if selection == 1:
+		poly(image, [68,75, 71,74, 74,77, 73,80, 78,84, 77,87, 74,87, 87,116, 88,125, 82,121, 70,88, 66,85, 66,82, 69,81, 68,78], "#25232c")
+		poly(image, [73,86, 76,86, 86,116, 87,123, 83,120, 71,88], "#adbdc3")
+		poly(image, [74,87, 76,88, 86,120, 86,122, 83,118], "#ebdfcb")
+		poly(image, [73,90, 83,117, 86,122, 84,119, 73,96, 72,90], "#687d91")
+		poly(image, [67,83, 70,81, 76,83, 78,85, 76,86, 70,84, 67,85], "#a98158")
+		bar(image, 70, 76, 2, 4, "#6a493c")
+		dot(image, 70, 76, "#e8c38c")
+	elif selection == 2:
+		poly(image, [72,75, 72,58, 74,47, 73,37, 75,30, 82,26, 88,30, 91,39, 88,47, 82,49, 79,54, 78,65, 77,96, 76,118, 74,149, 71,149, 71,120, 72,95], "#281e25")
+		poly(image, [74,81, 74,58, 77,48, 76,42, 80,44, 85,43, 88,37, 88,43, 84,47, 79,50, 76,58, 76,84, 75,118, 73,148, 72,148, 73,118], "#8d6148")
+		poly(image, [76,30, 82,26, 88,30, 90,38, 86,44, 81,45, 77,41, 74,37], "#366066")
+		poly(image, [77,31, 82,28, 85,33, 84,40, 80,42, 76,37], "#79a6a1")
+		poly(image, [78,32, 81,30, 83,33, 82,38, 78,36], "#d3d9b9")
+		bar(image, 73, 75, 4, 2, "#b49068")
+		bar(image, 73, 78, 3, 1, "#d4aa79")
+
+
+static func _draw_shield(image: Image, selection: int) -> void:
+	if selection == 1:
+		poly(image, [9,72, 16,66, 27,64, 36,70, 41,80, 40,91, 34,101, 24,105, 14,103, 7,95, 5,84], "#28252f")
+		poly(image, [10,73, 17,67, 26,66, 35,71, 39,80, 38,91, 33,100, 24,103, 15,101, 8,94, 7,84], "#a08369")
+		poly(image, [12,74, 18,70, 26,68, 34,73, 37,81, 36,90, 31,98, 23,101, 15,98, 10,93, 9,85], "#4a5f61")
+		poly(image, [12,74, 18,70, 26,69, 29,71, 23,77, 18,89, 14,95, 10,91, 10,84], "#637e7c")
+		poly(image, [16,76, 17,76, 15,93, 14,94], "#445755")
+		poly(image, [27,73, 28,73, 26,98, 25,99], "#354748")
+		poly(image, [19,80, 24,78, 29,80, 31,84, 29,90, 24,93, 19,90, 17,85], "#564b43")
+		poly(image, [20,81, 24,79, 29,82, 28,88, 24,91, 20,88, 18,85], "#acac91")
+		bar(image, 21, 81, 4, 2, "#e2d9b7")
+		for point in [Vector2i(12, 74), Vector2i(23, 68), Vector2i(35, 77), Vector2i(35, 94), Vector2i(20, 101), Vector2i(9, 90)]:
+			dot(image, point.x, point.y, "#d3b98b")
+	elif selection == 2:
+		poly(image, [7,69, 21,65, 36,69, 38,81, 35,93, 30,104, 23,113, 16,106, 9,94, 5,81], "#27232f")
+		poly(image, [8,70, 21,67, 35,70, 36,81, 33,92, 29,103, 23,111, 17,105, 10,93, 7,81], "#ad8b68")
+		poly(image, [10,72, 21,69, 33,72, 34,81, 31,92, 27,102, 23,108, 19,104, 12,92, 9,81], "#74465c")
+		poly(image, [10,72, 21,69, 24,71, 21,86, 22,106, 18,102, 12,91, 9,80], "#936178")
+		poly(image, [22,73, 24,81, 30,83, 24,86, 23,95, 21,87, 15,85, 21,82], "#dfc998")
+		bar(image, 14, 72, 4, 1, "#e0b981")
+		dot(image, 32, 74, "#dec096")
+
+
+static func _draw_accessory(image: Image, selection: int) -> void:
+	if selection == 1:
+		poly(image, [44,25, 49,26, 53,26, 56,24, 58,28, 56,32, 53,33, 56,40, 53,47, 49,44, 50,37, 48,32, 44,30], "#422b40")
+		poly(image, [45,26, 51,28, 56,26, 57,29, 54,31, 51,33, 54,40, 52,45, 50,42, 51,37, 49,31, 44,29], "#a75e73")
+		bar(image, 46, 28, 6, 1, "#d28d95")
+		bar(image, 52, 38, 2, 1, "#d28d95")
+	elif selection == 2:
+		poly(image, [34,57, 43,58, 45,62, 44,69, 41,71, 34,70, 32,66, 33,60], "#30212a")
+		poly(image, [34,60, 42,60, 43,63, 42,68, 39,69, 34,68, 33,65], "#855841")
+		poly(image, [34,60, 43,60, 42,64, 35,64, 33,62], "#b18159")
+		bar(image, 38, 63, 2, 2, "#deba83")
 
 
 static func idea_preview(subject: String) -> Image:

@@ -51,9 +51,14 @@ func rename(value: String) -> void:
 
 
 func choose(key: String, index: int) -> void:
+	choose_parts({key: index})
+
+
+func choose_parts(choices: Dictionary) -> void:
 	var updated := state.duplicate(true)
-	updated.choices[key] = index
-	updated.visibility[CHOICE_PARTS[key]] = true
+	for key in choices:
+		updated.choices[key] = choices[key]
+		updated.visibility[CHOICE_PARTS[key]] = true
 	_apply(updated)
 
 
