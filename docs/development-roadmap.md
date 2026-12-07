@@ -20,6 +20,8 @@ Pass 5 adds an editable layer plan and shared placement for generated, imported,
 
 Pass 6 adds a local artwork library. Single images, layered pieces, and assemblies can be reused with optional connection points, intended size, default placement, viewing direction, and fit labels. Copies remain editable and hold their own pixels and placement. The library can preview an explicit update to a newer source revision. See the [Pass 6 completion report](pass-6-completion.md).
 
+Pass 7 adds Animation Studio for hand-drawn frames and motion built from artwork pieces. It supports custom movement and direction names, connected motion, important poses with timing and easing, per-frame edits, nearby-picture comparison, and portable projects. Sprite sheets, individual PNG files, and animated PNG exports keep the editable project available for later work. See the [Pass 7 completion report](pass-7-completion.md).
+
 ## Drawing engine delivered in Pass 3
 
 Each side can range independently from 1 through 4,096 pixels. The drawing presets include 2,048 and 4,096 pixels. The controls keep the following operations separate.
@@ -43,9 +45,10 @@ Adding a new artistic detail is an artwork operation. Setting the physical size 
 - Artwork files that embed a drawing reference use a streamed version 3 header. Earlier version 1 and 2 files still load. Editable plans, locks, and visibility strength are saved with the drawing. Reference images are retained separately from the 256 MiB painted layer allowance and are measured when an old reference enters Undo.
 - Original creations use separate raster layers for each part when they fit comfortably in memory. At larger sizes the drawing copy groups parts into lower body, upper body, and head. The saved construction keeps each shape editable at every size.
 - Version 4 artwork stores compact PNG regions with canvas offsets. Reusable pieces and assemblies use the same validated, versioned project format and also carry source identity, revision and connection notes. A placed piece can use several small editable layers on a large canvas. Painting directly into a compact layer can expand that layer to the drawing dimensions. The current painted-layer and Undo budgets still apply.
+- Editable animation packages embed compact, checksummed PNG regions and share unchanged frame captures. Playback builds bounded previews. Editing an individual frame uses the same drawing engine. A sheet over the PNG size limit can be split while keeping its pixels and frame timing.
 
 The [Pass 3 completion report](pass-3-completion.md) records measured Windows examples and screenshots. Future gains in crop size, history depth, or layer counts should be justified by actual tests before the studio offers those larger workloads. [Godot 4.5 ImageTexture documentation](https://docs.godotengine.org/en/4.5/classes/class_imagetexture.html)
 
 ## Future artwork tools
 
-Pass 7 is planned to use saved names, viewing directions, connection points, rotation points, and piece relationships for movement, frames, and sprite sheets. Semantic extraction, more advanced fitting, dedicated terrain tools, and comprehensive collection and game export management remain future work.
+Dedicated terrain tools, engine-specific export profiles, and more comprehensive artwork collections remain future work. Animation uses named connections and explicit artwork poses. The prototype keeps authored silhouettes and manual corrections editable for later passes.

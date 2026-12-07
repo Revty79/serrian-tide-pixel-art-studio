@@ -20,6 +20,8 @@
 - Develop and publish on `main`. Complete all authorized work without pausing for routine implementation decisions. Verification checkpoints require a pause only when the owner explicitly reserves approval. Stop at the end of the authorized pass or at an explicit review boundary before starting another pass.
 - Preserve original pictures, artwork layers, and editable project files throughout previews and failed operations. Ask before destructive changes, and use Undo or a separate editable copy to make experimentation safe.
 - Keep reusable artwork portable and suitable for any subject. Existing placements own their editable pixels. Reusable source updates need an explicit preview and approval before replacing a placed copy. Keep attachment, fit, and intended-size notes optional.
+- Keep animation suitable for any subject. Separate editable pictures, optional important poses, viewing directions, and playback or export settings. Preserve independent artwork and keep previews, guides, and other comparison images out of finished exports.
+- Store portable animations with the artwork they need. Keep source projects, frame edits, reusable pieces, and AI requests independent. Check large previews, sheet sizes, frame counts, and resource use before advertising them.
 
 ## Online and offline artwork assistance
 

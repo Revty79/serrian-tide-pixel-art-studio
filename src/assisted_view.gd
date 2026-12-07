@@ -9,6 +9,7 @@ signal draw_requested
 signal placement_requested(picture: Image, job: Dictionary)
 signal advanced_conversion_requested(picture: Image, title: String, path: String)
 signal reusable_requested(picture: Image, job: Dictionary)
+signal animate_requested(picture: Image, original_path: String)
 
 const Artwork = preload("res://src/artwork.gd")
 const Art = preload("res://src/assisted_art.gd")
@@ -82,6 +83,7 @@ var _accept_new: Button
 var _accept_layer: Button
 var _place_result: Button
 var _make_reusable: Button
+var _animate: Button
 var _convert_advanced: Button
 var _leave_layer: Button
 var _reject: Button
@@ -273,6 +275,11 @@ func _build_review(body: Node) -> void:
 	_make_reusable = UI.button("Edit as a reusable piece", "Open a generated or converted picture for isolation, editing, and saving in your artwork library.", _edit_reusable)
 	_make_reusable.name = "AssistReusablePiece"
 	reuse.add_child(_make_reusable)
+	_animate = UI.button("Animate this result", "Start a separate animation with these pixels.", func() -> void:
+		if prepared:
+			animate_requested.emit(prepared, result_job.get("source_path", ""))
+	)
+	reuse.add_child(_animate)
 	var next := UI.row(column, 5)
 	_place_result = UI.button("Preview placement", "Position and refine this result before adding it to your drawing.", _preview_placement, "primary")
 	_place_result.name = "AssistPlacePiece"
@@ -379,6 +386,7 @@ func _refresh_actions() -> void:
 	_accept_layer.visible = not result_job.has("layer_context")
 	_place_result.visible = result != null
 	_make_reusable.visible = result != null
+	_animate.visible = prepared != null
 	_reject.disabled = result == null
 	_variation.disabled = result == null
 	_variation.visible = result != null

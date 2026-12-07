@@ -1,0 +1,917 @@
+extends Node
+
+const Project = preload("res://src/animation_project.gd")
+const Art = preload("res://src/animation_art.gd")
+const Render = preload("res://src/animation_render.gd")
+const Files = preload("res://src/animation_files.gd")
+const Artwork = preload("res://src/artwork.gd")
+const Details = preload("res://src/component_details.gd")
+const Components = preload("res://src/component_art.gd")
+const Changes = preload("res://src/art_operations.gd")
+const PictureFiles = preload("res://src/assisted_art.gd")
+const View = preload("res://src/animation_view.gd")
+const Sheet = preload("res://src/animation_sheet_dialog.gd")
+const UI = preload("res://src/studio_style.gd")
+const FILTER := "*.pixelmotion ; Editable animation"
+
+var studio: Control
+var view: View
+var draft: Artwork
+var draft_token := {}
+var draft_kind := ""
+var _original_drawing: Artwork
+var _original_fashion := false
+var _sources: Array[String] = []
+var _worker: Thread
+var _done: Callable
+
+
+func install(parent: Node) -> void:
+	view = View.new()
+	view.name = "AnimationStudio"
+	parent.add_child(view)
+	view.requested.connect(action)
+	view.hide()
+	set_process(false)
+
+
+func frame_colors() -> Array[Color]:
+	if draft and view.project:
+		return Changes.palette_from_text(view.project.guides.palette)
+	return []
+
+
+func action(value: String) -> void:
+	var project := view.project
+	if _worker and value not in ["first", "last", "previous", "next", "guide"]:
+		view.notice("Wait for the current animation task to finish.")
+		return
+	match value:
+		"new": protect(_new)
+		"open": protect(func() -> void: studio._choose_file("Open an animation", FILTER, FileDialog.FILE_MODE_OPEN_FILE, open_file))
+		"drawing": from_drawing(studio.document)
+		"layers": _choose_layers()
+		"artwork": protect(func() -> void:
+			studio._choose_file("Choose editable artwork", studio.ART_FILTER + "\n" + studio._components.PORTABLE_FILTER + "\n" + studio.CONSTRUCTION_FILTER + "\n" + studio.CHARACTER_FILTER,
+				FileDialog.FILE_MODE_OPEN_FILE, _read_artwork)
+		)
+		"picture": protect(func() -> void: studio._choose_assisted_picture(_read_picture.bind(false)))
+		"picture_frame":
+			if project:
+				studio._choose_assisted_picture(_read_picture.bind(true))
+		"guide": _guide()
+		"sheet_import": protect(func() -> void: studio._choose_assisted_picture(_sheet_import))
+		"sheet_companion": protect(func() -> void: studio._choose_file("Open sprite sheet timing and layout", "*.json ; Sprite sheet companion", FileDialog.FILE_MODE_OPEN_FILE, _companion))
+		_:
+			if not project:
+				view.notice("Open or start an animation first.")
+				return
+			_project_action(value, project)
+
+
+func _project_action(value: String, project: Project) -> void:
+	match value:
+		"save": save()
+		"save_as": save(true)
+		"variation":
+			protect(func() -> void: _show_project(project.variation(), _sources.duplicate()))
+		"rename_project": _name_dialog()
+		"new_sequence", "rename_sequence", "duplicate_sequence", "mirror_sequence": _sequence_dialog(value)
+		"sequence_up", "sequence_down": _change(project.move_sequence(-1 if value == "sequence_up" else 1))
+		"delete_sequence": _confirm("Remove this movement?", "Remove this movement and all its pictures. Undo restores them.", func() -> void: _change(project.delete_sequence()))
+		"directions": _directions()
+		"blank", "insert": _change(project.append_blank(project.current if value == "insert" else -1), "Blank picture added.")
+		"between": _between()
+		"duplicate_frames": _change(project.insert_frames(project.copy_frames(view.selected), project.current + 1), "Independent copies added.")
+		"copy_frames":
+			view.clipboard = project.copy_frames(view.selected)
+			view.clipboard_size = project.dimensions
+			view.notice("Selected pictures copied. Paste them after the current picture.")
+		"paste_frames":
+			if view.clipboard.is_empty() or view.clipboard_size != project.dimensions:
+				view.notice("Copy pictures from this animation first.")
+			else:
+				_change(project.insert_frames(view.clipboard, project.current + 1), "Pictures pasted.")
+		"delete_frames": _confirm("Remove selected pictures?", "The selected pictures will be removed from this movement. Undo restores them.", func() -> void: _change(project.delete_frames(view.selected)))
+		"frame_left", "frame_right": _change(project.move_frame(-1 if value == "frame_left" else 1))
+		"first": view.go(0)
+		"last": view.go(project.sequence().frames.size() - 1)
+		"previous": view.go(project.current - 1)
+		"next": view.go(project.current + 1)
+		"duration":
+			view._duration.apply()
+			_change(project.set_duration(view.selected, int(view._duration.value)), "Time updated for the selected pictures.")
+		"pose":
+			_change(project.set_pose(view.picked, view.pose_values(), view.selected), "Important pose saved. Preview the movement to check how it changes.")
+		"remove_pose": _change(project.remove_pose(view.picked), "Saved pose removed from this picture.")
+		"discard_pose": view.go(project.current, false)
+		"connection":
+			var index := view._parents.selected
+			_change(project.connect_pieces(view.picked, str(view._parents.get_item_metadata(index))), "Connection updated. Move the parent to preview the result.")
+		"bake": _bake()
+		"hide_everywhere", "show_everywhere": _show_piece(value == "show_everywhere")
+		"equipment": _replace_piece_dialog()
+		"guides": _guides()
+		"edit_frame": edit_frame()
+		"ai_pose", "ai_frame", "ai_variation", "ai_selection", "ai_direction", "ai_piece": _ai(value)
+		"batch_colors", "batch_move": _batch_dialog(value)
+		"paste_pixels": _batch_start(value, {})
+		"sheet_export": _sheet_export()
+		"export_frames", "export_sequence", "export_animated": _export(value)
+		"undo": _change(project.undo())
+		"redo": _change(project.redo())
+
+
+func protect(proceed: Callable) -> void:
+	if not view.project or not view.project.dirty():
+		proceed.call()
+		return
+	studio._confirm_changes(view.project.name, save.bind(false, proceed), proceed, true)
+
+
+func _show_project(value: Project, sources: Array[String] = []) -> void:
+	if draft:
+		_problem("Finish editing the current picture", "Keep the frame edits or return to the animation before opening another project.")
+		return
+	view.install(value)
+	_sources = sources
+	studio._show_workspace("Animation Studio")
+
+
+func _new() -> void:
+	var form := _dialog("New blank animation", "Create animation", 415)
+	var name := _text(form.body, "Animation name", "Untitled animation", 100)
+	var wide := _number(form.body, "Picture width in pixels", 1, 4096, 64)
+	var tall := _number(form.body, "Picture height in pixels", 1, 4096, 64)
+	form.body.add_child(UI.wrapped("All pictures in this animation share the same canvas size. You can look closer later without changing these dimensions.", 13))
+	_finish_form(form, func() -> void:
+		var project := Project.new(Vector2i(int(wide.value), int(tall.value)))
+		var title := name.text.strip_edges()
+		project.name = title if not title.is_empty() else "Untitled animation"
+		_show_project(project)
+	)
+
+
+func _choose_layers() -> void:
+	var source: Artwork = studio.document
+	if not source:
+		view.notice("Open a drawing with layers first.")
+		return
+	var form := _dialog("Choose layers to animate", "Use these layers", 420)
+	var list := ItemList.new()
+	list.select_mode = ItemList.SELECT_MULTI
+	list.custom_minimum_size.y = 195
+	for index in source.layers.size():
+		list.add_item(source.layers[index].name)
+		if source.layers[index].visible:
+			list.select(index, false)
+	form.body.add_child(list)
+	form.body.add_child(UI.wrapped("Use Ctrl or Shift to choose several layers. The animation gets its own editable copies.", 13))
+	form.dialog.dialog_hide_on_ok = false
+	form.dialog.confirmed.connect(func() -> void:
+		var chosen: Array[int] = []
+		chosen.assign(Array(list.get_selected_items()))
+		if chosen.is_empty():
+			form.dialog.title = "Choose at least one layer"
+			return
+		form.dialog.hide()
+		form.dialog.queue_free()
+		from_drawing(source, chosen)
+	)
+	_popup(form.dialog)
+
+
+func from_drawing(source: Artwork, layers: Array[int] = []) -> void:
+	if not source:
+		studio._show_workspace("Animation Studio")
+		view.notice("Open a drawing first, or choose New blank animation.")
+		return
+	protect(_start_artwork.bind(source, layers))
+
+
+func _start_artwork(source: Artwork, layers: Array[int] = []) -> void:
+	if source == studio.document:
+		studio._editor.canvas.finish_gesture()
+	var captured := Art.capture(source, layers)
+	if captured.has("error"):
+		_problem("Could not start an animation", captured.error)
+		return
+	if captured.art.bytes > Project.MAX_MEMORY:
+		_problem("The picture is too large for an animation", "Use fewer layers or a smaller region.")
+		return
+	var project := Project.new(source.dimensions, captured.art)
+	project.name = source.title
+	var original_paths := source.protected_images.duplicate()
+	if not source.protected_path.is_empty():
+		original_paths.append(source.protected_path)
+	_show_project(project, original_paths)
+
+
+func _read_artwork(path: String) -> void:
+	var drawing: Artwork
+	if path.get_extension().to_lower() == "pixelcharacter":
+		var opened := preload("res://src/character_profile.gd").load_character(path)
+		if opened.has("character"):
+			drawing = opened.character.to_artwork()
+	else:
+		var opened := Artwork.load_project(path)
+		if opened.has("document"):
+			drawing = opened.document
+	if not drawing:
+		_problem("Could not open artwork for animation", "Choose a supported drawing, character, or reusable assembly.")
+		return
+	_start_artwork(drawing)
+
+
+func _read_picture(path: String, append: bool) -> void:
+	var loaded := PictureFiles.open_picture(path)
+	if loaded.has("error"):
+		_problem("Could not open that picture", loaded.error)
+		return
+	var photo: Image = loaded.image
+	var extent := view.project.dimensions if append else photo.get_size()
+	if append and photo.get_size() != extent:
+		_problem("The picture uses a different size", "Choose a picture of the same size, or import it into Draw Artwork, change its drawing space, and copy it into this animation.")
+		return
+	var source := Artwork.new(extent)
+	source.title = path.get_file().get_basename()
+	source.protected_path = path
+	source.layers[0] = Artwork.make_layer(source.title, photo)
+	if not append:
+		_start_artwork(source)
+		return
+	var record := Art.capture(source)
+	if record.has("error"):
+		_problem("Could not add the picture", record.error)
+		return
+	if _change(view.project.insert_frames([{"art": record.art}], view.project.current + 1), "Picture added independently."):
+		_sources.append(path)
+
+
+func open_file(path: String) -> void:
+	var result := Project.load_file(path)
+	if result.has("error"):
+		_problem("Could not open animation", result.error)
+		return
+	_show_project(result.project)
+	studio._remember(path, result.project.name, "Animation")
+
+
+func save(force_picker := false, proceed := Callable()) -> void:
+	var project := view.project
+	if not project:
+		return
+	if not force_picker and not project.path.is_empty():
+		_save_to(project.path, proceed)
+		return
+	studio._choose_file("Save editable animation", FILTER, FileDialog.FILE_MODE_SAVE_FILE, _save_to.bind(proceed), studio._file_stem(project.name) + "." + Project.EXTENSION)
+
+
+func _save_to(path: String, proceed := Callable()) -> void:
+	if path.get_extension().to_lower() != Project.EXTENSION:
+		_problem("Choose an editable animation file", "Keep the suggested file ending to open this project later.")
+		return
+	if studio._same_path(path, view.project.protected_path):
+		_problem("Choose a file name for the copy", "The original animation is already saved at that location.")
+		return
+	if view.project.save(path) != OK:
+		_problem("Could not save animation", "Choose a writable folder with enough available space.")
+		return
+	studio._remember(path, view.project.name, "Animation")
+	view._header.text = view.project.name
+	view.notice("Editable animation saved.")
+	if proceed.is_valid():
+		proceed.call()
+
+
+func _name_dialog() -> void:
+	var form := _dialog("Name your animation", "Save name")
+	var name := _text(form.body, "Project name", view.project.name, 100)
+	_finish_form(form, func() -> void: _change(view.project.rename(name.text)))
+
+
+func _sequence_dialog(action_name: String) -> void:
+	var project := view.project
+	var value := project.sequence()
+	var title: String = {
+		"new_sequence": "Add a movement", "rename_sequence": "Describe the movement",
+		"duplicate_sequence": "Duplicate this movement", "mirror_sequence": "Mirror into a different direction",
+	}[action_name]
+	var form := _dialog(title, "Apply", 445)
+	var proposed := "New movement" if action_name == "new_sequence" else str(value.name)
+	if action_name in ["duplicate_sequence", "mirror_sequence"]:
+		proposed = (proposed + " copy").left(80)
+	var name := _text(form.body, "Movement name", proposed, 80)
+	var text := TextEdit.new()
+	text.text = "" if action_name == "new_sequence" else value.description
+	text.placeholder_text = "Describe what moves, if helpful"
+	text.custom_minimum_size.y = 84
+	text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	form.body.add_child(text)
+	var direction := _pick(form.body, "Viewing direction", project.directions)
+	direction.select(project.directions.find(value.direction))
+	if action_name == "mirror_sequence":
+		form.body.add_child(UI.wrapped("A mirror may reverse lettering, lighting, and which side holds equipment. Choose a direction name and correct those details after creating the copy.", 13))
+	_finish_form(form, func() -> void:
+		var heading := project.directions[direction.selected]
+		match action_name:
+			"new_sequence": _change(project.add_sequence(name.text, heading, text.text))
+			"rename_sequence": _change(project.describe_sequence(name.text, heading, text.text))
+			"duplicate_sequence": _change(project.add_sequence(name.text, heading, text.text, true))
+			"mirror_sequence": _change(project.mirror_sequence(name.text, heading))
+	)
+
+
+func _directions() -> void:
+	var project := view.project
+	var form := _dialog("Name your viewing directions", "Use these directions", 475)
+	form.body.add_child(UI.wrapped("Choose a common set or type your own names separated by commas. Each direction can have its own drawings and movements.", 13))
+	var input := _text(form.body, "Direction names", ", ".join(project.directions), 650)
+	var sets := UI.row(form.body, 5)
+	for item in [["One direction", ["Front"]], ["Four directions", Project.STARTERS], ["Eight directions", Project.EIGHT]]:
+		sets.add_child(UI.button(item[0], "Fill in these names. Change them freely.", func() -> void: input.text = ", ".join(item[1])))
+	_finish_form(form, func() -> void:
+		var chosen: Array[String] = []
+		chosen.assign(Array(input.text.split(",", false)))
+		_change(project.set_directions(chosen))
+	)
+
+
+func _between() -> void:
+	var project := view.project
+	var room: int = Project.MAX_FRAMES - project.sequence().frames.size()
+	if room <= 0:
+		view.notice("This movement already holds 120 pictures.")
+		return
+	var form := _dialog("Make room for more poses", "Add pictures")
+	form.body.add_child(UI.wrapped("Add more copies of this editable artwork without setting a new important pose. The studio can move the pieces through these pictures.", 13))
+	var count := _number(form.body, "Pictures to add", 1, room, mini(4, room))
+	_finish_form(form, func() -> void:
+		var frames: Array[Dictionary] = []
+		for _index in int(count.value):
+			frames.append({"art": project.frame().art, "ms": project.frame().ms})
+		_change(project.insert_frames(frames, project.current + 1), "Room for more poses added after the current picture.")
+	)
+
+
+func _guides() -> void:
+	var project := view.project
+	var form := _dialog("Set alignment guides and colors", "Apply guides", 470)
+	var show := CheckButton.new()
+	show.text = "Show the ground and origin"
+	show.button_pressed = project.guides.enabled
+	form.body.add_child(show)
+	var ground := _number(form.body, "Ground line, down", 0, project.dimensions.y - 1, project.guides.ground)
+	var wide := _number(form.body, "Origin, across", 0, project.dimensions.x - 1, project.guides.origin[0])
+	var tall := _number(form.body, "Origin, down", 0, project.dimensions.y - 1, project.guides.origin[1])
+	var colors := _text(form.body, "Shared color codes (optional)", project.guides.palette, 310)
+	form.body.add_child(UI.wrapped("Use the ground line and origin to keep pictures aligned. Shared colors appear in your frame editor. Guides stay out of exported artwork.", 13))
+	_finish_form(form, func() -> void: _change(project.set_guides(show.button_pressed, int(ground.value), Vector2i(int(wide.value), int(tall.value)), colors.text)))
+
+
+func _guide() -> void:
+	var form := _dialog("How to make a movement", "Back to studio", 510)
+	for step in [
+		["Choose the artwork", "Use a drawing or assemble independent parts. For a turning wheel, put the wheel on its own layer so the cart can stay in place."],
+		["Set the first important pose", "Choose the piece in Pieces. Mark where it rotates, then save its starting position."],
+		["Add a later pose", "In Pictures, choose Make room for more poses. In the last picture, turn or move the piece and save another pose. Choose how it starts and stops."],
+		["Make related pieces follow", "Pick the equipment or moving detail. Set which piece it follows. Preview the motion before refining the drawings."],
+		["Check timing and finish", "Play the movement. Shorten a picture's time to speed it up. Use Compare to line up nearby pictures, then export a sheet or save the editable project."],
+	]:
+		form.body.add_child(UI.label(step[0], 15, UI.TEXT, "heading"))
+		form.body.add_child(UI.wrapped(step[1], 13))
+	_finish_form(form, func() -> void: pass)
+
+
+func _change(okay: bool, message := "") -> bool:
+	if okay:
+		view.changed()
+		if not message.is_empty():
+			view.notice(message)
+	elif not view.project.edit_problem.is_empty():
+		view.notice(view.project.edit_problem)
+	return okay
+
+
+func _dialog(heading: String, okay: String, width := 420) -> Dictionary:
+	var dialog := ConfirmationDialog.new()
+	dialog.title = heading
+	dialog.ok_button_text = okay
+	dialog.cancel_button_text = "Cancel"
+	dialog.max_size = Vector2i(760, 620)
+	var body := UI.column(dialog, 7)
+	body.custom_minimum_size.x = width
+	dialog.canceled.connect(dialog.queue_free)
+	studio.add_child(dialog)
+	return {"dialog": dialog, "body": body}
+
+
+func _popup(dialog: Window) -> void:
+	dialog.popup_centered()
+
+
+func _finish_form(form: Dictionary, work: Callable) -> void:
+	var dialog: ConfirmationDialog = form.dialog
+	dialog.confirmed.connect(func() -> void:
+		dialog.hide()
+		dialog.queue_free()
+		work.call()
+	)
+	_popup(dialog)
+
+
+func _text(parent: Node, caption: String, value: String, limit: int) -> LineEdit:
+	parent.add_child(UI.label(caption, 13, UI.MUTED))
+	var edit := LineEdit.new()
+	edit.max_length = limit
+	edit.text = value
+	parent.add_child(edit)
+	return edit
+
+
+func _number(parent: Node, caption: String, low: float, high: float, value: float) -> SpinBox:
+	var row := UI.row(parent, 6)
+	row.add_child(UI.label(caption, 13, UI.MUTED))
+	UI.spacer(row)
+	var field := SpinBox.new()
+	field.min_value = low
+	field.max_value = high
+	field.value = value
+	field.custom_minimum_size.x = 88
+	row.add_child(field)
+	return field
+
+
+func _pick(parent: Node, caption: String, items: Array) -> OptionButton:
+	parent.add_child(UI.label(caption, 13, UI.MUTED))
+	var field := OptionButton.new()
+	for item in items:
+		field.add_item(item)
+	parent.add_child(field)
+	return field
+
+
+func _confirm(heading: String, explanation: String, work: Callable) -> void:
+	var form := _dialog(heading, "Continue")
+	form.body.add_child(UI.wrapped(explanation, 14))
+	_finish_form(form, work)
+
+
+func _problem(heading: String, explanation: String) -> void:
+	studio._report_problem(heading, explanation)
+
+
+func edit_frame(kind := "replace") -> bool:
+	if draft or not view.project:
+		return false
+	var project := view.project
+	var picture: Art = project.frame().art
+	var drawing := picture.restore(project.dimensions)
+	if not drawing:
+		_problem("Could not open this picture", "Try closing another app or opening an earlier saved animation.")
+		return false
+	drawing.title = "%s · picture %d" % [project.sequence().name, project.current + 1]
+	draft = drawing
+	draft_kind = kind
+	draft_token = project.token()
+	_original_drawing = studio.document
+	_original_fashion = studio._fashion_custom
+	studio._install_document(drawing)
+	studio._editor.set_notice("Draw on this picture, then choose Keep frame edits. Other pictures stay independent.")
+	return true
+
+
+func visit() -> void:
+	if not draft:
+		studio._show_workspace("Animation Studio", true)
+		return
+	if not draft.is_dirty():
+		_finish_draft(false)
+		return
+	studio._confirm_changes(draft.title, keep_frame, _finish_draft.bind(false), true)
+
+
+func keep_frame() -> void:
+	if not draft:
+		return
+	studio._editor.canvas.finish_gesture()
+	var project := view.project
+	if not project or not project.matches(draft_token):
+		_problem("The target picture changed", "Keep this as a separate drawing or return to the animation and edit its current picture.")
+		return
+	if draft.dimensions != project.dimensions:
+		_problem("Use the same drawing size for each picture", "Return to the original drawing size with Undo, or save these pixels in a separate drawing.")
+		return
+	var captured := Art.capture(draft)
+	if captured.has("error"):
+		_problem("Could not save frame edits", captured.error)
+		return
+	var keep := false
+	if draft_kind.begins_with("direction/"):
+		var direction := draft_kind.trim_prefix("direction/")
+		keep = project.add_sequence("New pose", direction, "", false, captured.art)
+	elif draft_kind == "insert":
+		keep = project.insert_frames([{"art": captured.art, "ms": project.frame().ms}], project.current + 1)
+	else:
+		keep = project.update_art({project.current: captured.art})
+	if not keep:
+		_problem("Could not save frame edits", project.edit_problem)
+		return
+	_finish_draft(true)
+
+
+func _finish_draft(saved: bool) -> void:
+	draft = null
+	draft_token = {}
+	draft_kind = ""
+	studio._editor.set_animation_layout(false)
+	studio.document = _original_drawing
+	studio._fashion_custom = _original_fashion
+	_original_drawing = null
+	if studio.document:
+		studio._editor.show_document(studio.document)
+	else:
+		studio._editor.canvas.set_document(null)
+	studio._show_workspace("Animation Studio", true)
+	view.changed()
+	view.notice("Editable picture saved in the animation." if saved else "Returned to the animation.")
+
+
+func separate_draft() -> void:
+	if not draft:
+		return
+	# Leave the draft open until the separate file has been saved successfully.
+	studio._choose_file("Save a separate drawing", studio.ART_FILTER, FileDialog.FILE_MODE_SAVE_FILE, func(path: String) -> void:
+		if not draft or path.get_extension().to_lower() != "pixelstudio" or draft.save_project(path) != OK:
+			_problem("Could not save the separate drawing", "Choose a writable folder and keep the .pixelstudio extension.")
+			return
+		studio._remember(path, draft.title, "Drawing")
+		studio._editor.set_notice("Separate editable drawing saved. Keep frame edits if you also want this in the animation.")
+	, studio._file_stem(draft.title) + ".pixelstudio")
+
+
+func _ai(action_name: String) -> void:
+	if action_name == "ai_direction":
+		var form := _dialog("Create a pose for another direction", "Continue")
+		var picker := _pick(form.body, "Viewing direction for the new movement", view.project.directions)
+		form.body.add_child(UI.wrapped("The AI may change details or proportions. Compare the result and correct the pose before keeping it.", 13))
+		_finish_form(form, func() -> void:
+			if edit_frame("direction/" + view.project.directions[picker.selected]):
+				studio._layer_work.action("ai_variation")
+		)
+		return
+	var kind := "insert" if action_name in ["ai_pose", "ai_variation"] else "replace"
+	if not edit_frame(kind):
+		return
+	match action_name:
+		"ai_pose", "ai_variation": studio._layer_work.action("ai_variation")
+		"ai_frame": studio._layer_work.action("ai_layer")
+		"ai_piece": studio._layer_work.action("ai_new")
+		"ai_selection":
+			studio._editor.set_notice("Select the pixels to change, then choose AI for selected area in the frame bar.")
+
+
+func ai_for_draft_selection() -> void:
+	if draft and studio._editor.canvas.selection:
+		studio._layer_work.action("ai_selection")
+	else:
+		studio._editor.set_notice("Use a box, freehand outline, or connected color to select the area first.")
+
+
+func _bake() -> void:
+	_confirm("Make every pose an editable picture?", "The studio will keep the visible positions and layers of this movement and turn the calculated poses into editable pictures. Undo restores the saved poses.", func() -> void:
+		var project := view.project
+		var token := project.token()
+		var indices_values: Array[int] = []
+		for index in project.sequence().frames.size():
+			indices_values.append(index)
+		_work("Making editable animation pictures…", _edit_batch.bind(project.sequence().duplicate(true), project.dimensions, indices_values, "bake", {}), _accept_batch.bind(token, true))
+	)
+
+
+func _show_piece(visible: bool) -> void:
+	var project := view.project
+	if view.picked.is_empty():
+		view.notice("Choose a piece first.")
+		return
+	var before := project.snapshot()
+	var movement := project.sequence()
+	var frames: Array = movement.frames
+	var captured: Array[Dictionary] = []
+	for index in frames.size():
+		var art: Art = frames[index].art
+		if art.pieces.has(view.picked):
+			var pose := Render.pose_at(movement, index, view.picked, art.pieces[view.picked], project.dimensions)
+			pose.visible = visible
+			captured.append({"index": index, "pose": pose})
+	for item in captured:
+		frames[item.index].poses[view.picked] = item.pose
+	_change(project._apply(before), "Piece visibility updated across this movement.")
+
+
+func _replace_piece_dialog() -> void:
+	if view.picked.is_empty():
+		view.notice("Choose a piece to replace first.")
+		return
+	var library = studio._components.library
+	library.refresh()
+	if library.records.is_empty():
+		view.notice("Save an artwork piece for reuse before replacing this piece.")
+		return
+	var form := _dialog("Replace this piece throughout the movement", "Review replacement", 475)
+	var labels: Array[String] = []
+	for entry in library.records:
+		labels.append(entry.asset.name)
+	var picker := _pick(form.body, "Choose reusable artwork", labels)
+	form.body.add_child(UI.wrapped("The new art uses the current piece’s rotation point. Its artwork and proportions are kept. Check how it fits before applying it to every picture.", 13))
+	_finish_form(form, func() -> void:
+		var loaded: Dictionary = library.open(library.records[picker.selected].asset.id)
+		if loaded.has("error"):
+			_problem("Could not open the reusable piece", loaded.error)
+			return
+		_replacement_preview(loaded.document)
+	)
+
+
+func _replacement_preview(source: Artwork) -> void:
+	var project := view.project
+	var token := project.token()
+	var form := _dialog("Preview equipment or piece replacement", "Replace this piece across the movement", 540)
+	var reviews := UI.row(form.body, 6)
+	var old := Render.picture(project.sequence(), project.current, project.dimensions, 220)
+	var temp := _edit_batch(project.sequence(), project.dimensions, [project.current], "equipment", {"id": view.picked, "source": source})
+	if temp.has("error"):
+		form.dialog.queue_free()
+		_problem("Could not preview the replacement", temp.error)
+		return
+	var move := project.sequence().duplicate(true)
+	move.frames[project.current].art = temp.changed[project.current]
+	var next := Render.picture(move, project.current, project.dimensions, 220)
+	for data in [["Current", old], ["Proposed", next]]:
+		var col := UI.column(reviews, 4)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(UI.label(data[0], 14, UI.TEXT, "heading"))
+		if data[1]:
+			col.add_child(UI.art_preview(data[1], Vector2(228, 208)))
+	form.body.add_child(UI.wrapped("The replacement is positioned at the existing rotation point. Artwork extending beyond the canvas will be trimmed. Undo keeps the previous version available.", 12))
+	_finish_form(form, func() -> void:
+		if not project.matches(token):
+			view.notice("The target picture changed. Open a new replacement preview.")
+			return
+		var values: Array[int] = []
+		for index in project.sequence().frames.size():
+			values.append(index)
+		_work("Replacing the selected piece…", _edit_batch.bind(project.sequence().duplicate(true), project.dimensions, values, "equipment", {"id": view.picked, "source": source}), _accept_batch.bind(token, false))
+	)
+
+
+func _batch_dialog(kind: String) -> void:
+	var form := _dialog("Change selected pictures", "Apply to selected pictures", 420)
+	form.body.add_child(UI.wrapped("Apply the same change to %d selected picture(s). Undo restores the previous pixels." % view.selected.size(), 13))
+	if kind == "batch_move":
+		var x := _number(form.body, "Move across", -4096, 4096, 0)
+		var y := _number(form.body, "Move down", -4096, 4096, 0)
+		form.body.add_child(UI.wrapped("Any pixels moved past the edges will be trimmed.", 12))
+		_finish_form(form, func() -> void: _batch_start(kind, {"delta": Vector2i(int(x.value), int(y.value))}))
+	else:
+		var sampled := _picker_color(form.body, "Color to replace", Color("#ffffff"))
+		var replacement := _picker_color(form.body, "New color", Color("#ffb171"))
+		var tolerance := _number(form.body, "Include similar colors (%)", 0, 100, 0)
+		_finish_form(form, func() -> void:
+			_batch_start(kind, {"replace": true, "from": sampled.color, "to": replacement.color, "tolerance": tolerance.value / 100.0, "palette": "", "levels": 0, "dither": false, "hue": 0.0, "saturation": 1.0, "contrast": 1.0, "brightness": 0.0})
+		)
+
+
+func _picker_color(parent: Node, caption: String, value: Color) -> ColorPickerButton:
+	var row := UI.row(parent, 5)
+	row.add_child(UI.label(caption, 13, UI.MUTED))
+	UI.spacer(row)
+	var picker := ColorPickerButton.new()
+	picker.color = value
+	picker.custom_minimum_size = Vector2(55, 27)
+	row.add_child(picker)
+	return picker
+
+
+func _batch_start(kind: String, settings: Dictionary) -> void:
+	if kind == "paste_pixels":
+		var copied: Dictionary = studio._editor.clipboard
+		if copied.is_empty():
+			view.notice("Copy selected artwork in Draw Artwork first. Then return and select the destination pictures.")
+			return
+		settings = copied.duplicate()
+	var project := view.project
+	var chosen := view.selected.duplicate()
+	var token := project.token()
+	_work("Updating the selected pictures…", _edit_batch.bind(project.sequence().duplicate(true), project.dimensions, chosen, kind, settings), _accept_batch.bind(token, false))
+
+
+static func _edit_batch(movement: Dictionary, extent: Vector2i, selected: Array[int], kind: String, settings: Dictionary) -> Dictionary:
+	var changed := {}
+	var bytes := 0
+	var moves := {}
+	for index in selected:
+		var art: Art = movement.frames[index].art
+		var drawing := Render.editable(movement, index, extent) if kind == "bake" else art.restore(extent)
+		if not drawing:
+			return {"error": "The studio could not prepare all selected pictures. Try changing fewer pictures."}
+		match kind:
+			"batch_colors":
+				for layer in drawing.layers:
+					if layer.image and not layer.locked:
+						layer.image = Changes.colors(layer.image, settings)
+			"batch_move":
+				var delta: Vector2i = settings.delta
+				for layer in drawing.layers:
+					if not layer.image or layer.locked:
+						continue
+					var old := Artwork.layer_bounds(layer)
+					var requested := Rect2i(old.position + delta, old.size)
+					var destination := Rect2i(Vector2i.ZERO, extent).intersection(requested)
+					layer.image = layer.image.get_region(Rect2i(destination.position - requested.position, destination.size)) if destination.has_area() else null
+					layer.offset = destination.position if destination.has_area() else Vector2i.ZERO
+				for id in drawing.placements:
+					if drawing.layers.any(func(layer: Dictionary) -> bool: return layer.group == id and layer.locked):
+						continue
+					var info: Dictionary = drawing.placements[id]
+					info.pivot = Details.packed((Details.pair(info.pivot) + delta).clamp(Vector2i.ZERO, extent - Vector2i.ONE))
+					for mark in info.points:
+						mark.pixel = Details.packed(Details.pair(mark.pixel) + delta)
+					info.points = Details.clean_points(info.points, Rect2i(Vector2i.ZERO, extent))
+					if movement.frames[index].poses.has(id):
+						var pose: Dictionary = movement.frames[index].poses[id].duplicate()
+						pose.pivot = Details.packed((Details.pair(pose.pivot) + delta).clamp(Vector2i.ZERO, extent - Vector2i.ONE))
+						if not moves.has(index):
+							moves[index] = {}
+						moves[index][id] = pose
+			"paste_pixels":
+				var issue := drawing.add_piece(settings.picture, settings.position, settings.get("name", "Pasted frame pixels"), settings.get("opacity", 1.0))
+				if not issue.is_empty():
+					return {"error": issue}
+			"equipment":
+				var id: String = settings.id
+				if not drawing.placements.has(id):
+					continue
+				var source: Artwork = settings.source
+				var original: Dictionary = drawing.placements[id]
+				var position := Details.pair(original.pivot) - Details.pair(source.asset.get("pivot"), source.dimensions / 2)
+				var item := Components.transformed(source, Components.settings(source.dimensions), position, extent, 1.0)
+				if item.has("error"):
+					return item
+				item.detail.attached_to = original.get("attached_to", "")
+				item.detail.pivot = original.pivot
+				var issue := drawing.place_layers(item.layers, item.detail, id, id)
+				if not issue.is_empty():
+					return {"error": issue}
+		var captured := Art.capture(drawing)
+		if captured.has("error"):
+			return captured
+		bytes += captured.art.bytes
+		if bytes > Project.MAX_MEMORY:
+			return {"error": "The edited pictures need too much room. Change fewer pictures at a time."}
+		changed[index] = captured.art
+	return {"changed": changed, "poses": moves}
+
+
+func _accept_batch(result: Dictionary, token: Dictionary, baked: bool) -> void:
+	if result.has("error"):
+		_problem("Could not update the pictures", result.error)
+		return
+	var project := view.project
+	if not project or not project.matches(token):
+		view.notice("The target changed before the task finished. Nothing was applied.")
+		return
+	if project.update_art(result.changed, baked):
+		for index in result.poses:
+			for id in result.poses[index]:
+				project.sequence().frames[index].poses[id] = result.poses[index][id]
+		_change(true, "Editable pictures saved. Use Undo to restore the previous artwork.")
+	else:
+		_change(false)
+
+
+func _work(message: String, task: Callable, done: Callable) -> void:
+	if _worker:
+		view.notice("Wait for the current animation task to finish.")
+		return
+	view.notice(message)
+	_worker = Thread.new()
+	if _worker.start(task) != OK:
+		_worker = null
+		_problem("Could not start the animation task", "Try closing another app to free memory.")
+		return
+	_done = done
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if not _worker or _worker.is_alive():
+		return
+	var result: Variant = _worker.wait_to_finish()
+	_worker = null
+	set_process(false)
+	var callback := _done
+	_done = Callable()
+	callback.call(result)
+
+
+func _sheet_import(path: String) -> void:
+	var loaded := PictureFiles.open_picture(path)
+	if loaded.has("error"):
+		_problem("Could not open the sprite sheet", loaded.error)
+		return
+	var dialog := Sheet.new()
+	dialog.source = loaded.image
+	dialog.import_pictures = func(cells: Array[Rect2i]) -> void:
+		_work("Reading pictures from the sheet…", Files.extract.bind(loaded.image, cells), _imported.bind(path))
+	studio.add_child(dialog)
+	dialog.popup_centered_clamped(Vector2i(850, 555))
+
+
+func _companion(path: String) -> void:
+	_work("Reading sheet timing and pictures…", Files.import_companion.bind(path), _imported.bind(path))
+
+
+func _imported(result: Dictionary, path: String) -> void:
+	if result.has("error"):
+		_problem("Could not import the sprite sheet", result.error)
+		return
+	var project := Project.new(result.size)
+	project.name = path.get_file().get_basename().trim_suffix(".frames")
+	var movements: Array = result.get("movements", [{"name": "Imported pictures", "direction": "Front", "frames": result.get("frames", [])}])
+	project.sequences.clear()
+	project.directions.clear()
+	for entry in movements:
+		if entry.direction not in project.directions:
+			project.directions.append(entry.direction)
+		var movement := Project._sequence(entry.name, entry.direction, "")
+		movement.frames.clear()
+		for item in entry.frames:
+			movement.frames.append(Project._frame(item.art, item.ms))
+		project.sequences.append(movement)
+	if Details.valid_pair(result.get("origin")):
+		project.guides.origin = result.origin
+	if Details.whole(result.get("ground")):
+		project.guides.ground = int(result.ground)
+	project.guides = Project._clean_guides(project.guides, project.dimensions)
+	var sources: Array[String] = [path]
+	sources.append_array(result.get("sources", []))
+	_show_project(project, sources)
+	view.notice("Imported %d named movement(s). Each picture can be edited." % movements.size())
+
+
+func _sheet_export() -> void:
+	var dialog := Sheet.new()
+	dialog.project = view.project
+	dialog.frames_selected = view.selected.duplicate()
+	dialog.export_sheet = _choose_sheet_destination
+	studio.add_child(dialog)
+	dialog.popup_centered_clamped(Vector2i(850, 555))
+
+
+func _choose_sheet_destination(plan: Dictionary) -> void:
+	var project := view.project
+	studio._choose_file("Save sprite sheet PNG", studio.PNG_FILTER, FileDialog.FILE_MODE_SAVE_FILE, func(path: String) -> void:
+		if not _safe_export(path):
+			return
+		_work("Writing sprite sheet and timing…", Files.save_sheet.bind(path, project.dimensions, plan.batch, plan.plan, plan.opaque, project.guides.duplicate()), _exported)
+	, studio._file_stem(project.name) + "-sheet.png")
+
+
+func _export(kind: String) -> void:
+	var project := view.project
+	var one := kind == "export_frames"
+	var chosen := view.selected if one else []
+	var batch := Files.jobs(project, false, chosen, false)
+	var animated := kind == "export_animated"
+	var filter: String = "*.png ; Animated PNG" if animated else studio.PNG_FILTER
+	var heading := "Save animated PNG" if animated else "Save animation pictures as PNG"
+	studio._choose_file(heading, filter, FileDialog.FILE_MODE_SAVE_FILE, func(path: String) -> void:
+		if not _safe_export(path):
+			return
+		var job := Files.save_animated.bind(path, project.dimensions, batch, view.loop) if animated else Files.save_frames.bind(path, project.dimensions, batch)
+		_work("Writing the selected animation pictures…", job, _exported)
+	, studio._file_stem(project.name + "-" + project.sequence().name) + ".png")
+
+
+func _safe_export(path: String) -> bool:
+	if path.get_extension().to_lower() != "png":
+		_problem("Choose a PNG picture", "Use the suggested .png file ending.")
+		return false
+	for original in _sources:
+		if studio._same_path(path, original):
+			_problem("Choose a new file name", "Keep the original picture and export the animation under another name.")
+			return false
+	return true
+
+
+func _exported(problem: String) -> void:
+	if problem.is_empty():
+		view.notice("Export finished. Your editable animation stays available.")
+	else:
+		_problem("Could not finish export", problem)
+
+
+func _exit_tree() -> void:
+	if _worker:
+		_worker.wait_to_finish()

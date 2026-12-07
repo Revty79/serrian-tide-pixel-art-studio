@@ -64,6 +64,8 @@ var _lock: CheckButton
 var _opacity: SpinBox
 var clipboard: Dictionary = {}
 var _fashion_strip: HBoxContainer
+var _animation_strip: HBoxContainer
+var _animation_palette: HBoxContainer
 
 
 func _ready() -> void:
@@ -117,10 +119,44 @@ func _build_header() -> void:
 	_fashion_strip.add_child(UI.button("Make drawing copy", "Open a separate editable drawing while keeping this character.", func() -> void: perform("copy_custom_drawing")))
 	_fashion_strip.add_child(UI.button("Demo characters", "Browse the existing Fashion Studio characters.", func() -> void: perform("example_fashion"), "ghost"))
 	_fashion_strip.get_parent().hide()
+	_animation_strip = UI.row(UI.margin(self, 8, 2, 8, 1), 5)
+	_animation_strip.add_child(UI.label("Editing an animation picture", 14, UI.TEXT, "heading"))
+	UI.spacer(_animation_strip)
+	for entry in [
+		["AI for selected area", "ai_draft_selection", "Choose pixels first. Then request a change to that part of this picture."],
+		["Save drawing copy", "save_frame_drawing", "Save this picture separately from the animation."],
+		["Back to animation", "return_animation", "Return to the timeline and review any changes."],
+		["Keep frame edits", "keep_frame", "Keep these edits in just this picture and return to Animation Studio."],
+	]:
+		var action: String = entry[1]
+		var button := UI.button(entry[0], entry[2], func() -> void: file_action.emit(action), "primary" if action == "keep_frame" else "")
+		button.name = "Frame" + action.capitalize().replace(" ", "")
+		_animation_strip.add_child(button)
+	_animation_strip.get_parent().hide()
 
 
 func set_fashion_layout(enabled: bool) -> void:
 	_fashion_strip.get_parent().visible = enabled
+
+
+func set_animation_layout(enabled: bool, colors: Array[Color] = []) -> void:
+	_animation_strip.get_parent().visible = enabled
+	if not _animation_palette:
+		return
+	_animation_palette.visible = enabled and not colors.is_empty()
+	if not enabled:
+		return
+	for child in _animation_palette.get_children():
+		_animation_palette.remove_child(child)
+		child.queue_free()
+	if colors.is_empty():
+		return
+	_animation_palette.add_child(UI.label("Frame colors", 11, UI.MUTED))
+	for color in colors.slice(0, 8):
+		var button := UI.button("", "Draw with this shared animation color.", _set_color.bind(color))
+		button.custom_minimum_size = Vector2(17, 22)
+		button.add_theme_stylebox_override("normal", UI.style(color, UI.LINE, 4, 1))
+		_animation_palette.add_child(button)
 
 
 func _build_tools(parent: Node) -> void:
@@ -275,6 +311,7 @@ func _build_timeline(parent: Node) -> void:
 	heading.add_child(UI.label("Timeline", 16, UI.TEXT, "heading"))
 	heading.add_child(UI.label("Preview only", 12, UI.ACCENT))
 	heading.add_child(UI.label("Sample animation", 12, UI.MUTED))
+	heading.add_child(UI.button("Animate this drawing", "Start an animation with the editable artwork in this drawing.", func() -> void: file_action.emit("animate"), "ghost"))
 	var frames := Demo.timeline_frames()
 	var group := ButtonGroup.new()
 	for index in range(frames.size()):
@@ -325,6 +362,8 @@ func _build_properties(parent: Node) -> void:
 	_hex = UI.label("#" + canvas.color.to_html(false).to_upper(), 13, UI.TEXT, "mono")
 	caption.add_child(_hex)
 	sections.add_child(UI.label("Color choices", 12, UI.MUTED))
+	_animation_palette = UI.row(sections, 3)
+	_animation_palette.hide()
 	var swatches := GridContainer.new()
 	swatches.columns = 8
 	swatches.add_theme_constant_override("h_separation", 4)

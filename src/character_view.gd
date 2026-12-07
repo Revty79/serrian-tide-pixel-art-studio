@@ -88,6 +88,7 @@ func _build_header() -> void:
 	custom.name = "FashionOriginalBody"
 	row.add_child(custom)
 	row.add_child(UI.button("Open my assembly", "Reopen an original character made with reusable artwork.", _action.bind("open_custom"), "ghost"))
+	row.add_child(UI.button("Animate", "Start a separate animation from this character.", _action.bind("animate"), "ghost"))
 
 
 func _build_steps() -> void:

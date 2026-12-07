@@ -58,6 +58,14 @@ From the repository folder on any Windows computer, you can also launch the proj
 
 A connection point helps line up two places in a preview. Fitting details such as garment shape and viewing angle are choices you can make with the manual tools. Extracted pieces contain the pixels you selected. Use an individual AI request if you want to create a new version of artwork that a foreground object hides.
 
+## Animate your artwork
+
+1. Open **Animation Studio** from Welcome, or choose **Animate this drawing** in Draw Artwork. You can also start from Fashion Studio, Reusable artwork, a saved assembly, an image, or a blank animation. The studio keeps a separate editable copy.
+2. Name a movement and choose a viewing direction. Use **Pictures** to add, copy, and reorder pictures. Select several with Ctrl or select a range with Shift. Set a duration in **Movement**. Shorter durations play faster. Use **Play**, **Loop**, and **Speed** to review the motion.
+3. To animate a wheel, door, arm, or another artwork piece, open **Pieces**, choose where it turns, and save an important pose. Use **Make room for more poses** under Pictures. Set a later pose and choose whether the movement starts or finishes slowly. Use **Follow another piece** to connect a related part.
+4. Choose **Draw this picture** for the drawing tools, then **Keep frame edits** to apply your artwork. **Compare** shows nearby pictures and guides. **Make editable pictures** keeps the displayed poses as pixels if you want to correct one pose directly. The animation's AI menu uses the same providers, upload approvals, and placement previews as Create Artwork.
+5. **Save** keeps the layers, timing, directions, and poses in a portable `.pixelmotion` file. **Export** saves PNG pictures, sprite sheets with positions and timing, or an animated PNG. **Import a sprite sheet** can read a grid or hand-marked rectangles. **Use timing from a sprite sheet** reads the accompanying `.frames.json` file. [Pass 7 formats and verification](docs/pass-7-completion.md)
+
 ## Draw from scratch
 
 - Choose **Draw from scratch** for a transparent drawing or **Open example** to explore the five layers of *Moonrise at Alder Reach*.
@@ -70,7 +78,7 @@ A connection point helps line up two places in a preview. Fitting details such a
 - **Layer actions** duplicates, clears, joins, imports, copies, and exports individual layers. The eye toggles visibility. **Visibility** sets how much shows through and **Lock** protects pixels. **Manage drawing reference** places a separate photo or sketch beside or behind the drawing. The reference stays in the editable file and out of the finished image.
 - **Quick start** opens the optional guide. Turn off **Show extra guidance** there to hide extra drawing and Fashion Studio hints.
 
-Fashion Studio uses temporary demonstration artwork. The Draw Artwork timeline has selectable sample frames. Future specialized tools are labeled **Coming later** on Welcome.
+Fashion Studio keeps a set of temporary demonstration artwork. Open Animation Studio for an editable timeline. The sample strip in Draw Artwork shows an example and provides a shortcut into your own animation. Future specialized tools are labeled **Coming later** on Welcome.
 
 The engine supports 1 to 4,096 pixels per side. The amount of painted artwork and undo history the studio can hold depends on layer sizes and available memory. See the [development roadmap](docs/development-roadmap.md).
 
@@ -87,12 +95,15 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_4b.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_5.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_6.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_7.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_3.gd --quit-after 900 -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_4.gd --quit-after 2700 -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_5.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_5.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_6.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_6.gd -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_7.gd -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_7.gd -- --desktop
 ```
 
-See the [Pass 6 completion report and desktop captures](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).
+See the [Pass 7 completion report and desktop captures](docs/pass-7-completion.md), [Pass 6 report](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).

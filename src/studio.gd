@@ -12,6 +12,8 @@ const AssistedView = preload("res://src/assisted_view.gd")
 const LayerWorkflow = preload("res://src/layer_workflow.gd")
 const Components = preload("res://src/component_workflow.gd")
 const Library = preload("res://src/component_library.gd")
+const AnimationWorkflow = preload("res://src/animation_workflow.gd")
+const Motion = preload("res://src/animation_project.gd")
 
 const PRESETS := [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const PROJECT_EXTENSION := "pixelstudio"
@@ -19,9 +21,8 @@ const ART_FILTER := "*.pixelstudio ; Editable artwork"
 const CHARACTER_FILTER := "*.pixelcharacter ; Editable character"
 const CONSTRUCTION_FILTER := "*.pixelbuild ; Original character creation"
 const PNG_FILTER := "*.png ; PNG image"
-const IDEAS := ["Terrain and tiles", "Animation"]
+const IDEAS := ["Terrain and tiles"]
 const FUTURE := {
-	"Animation Studio": "A workspace for building motion one frame at a time. Explore the selectable sample frames in the Draw Artwork timeline.",
 	"Equipment Studio": "A workspace for drawing fantasy equipment. See how separate armor and weapon artwork fits together in the Fashion Studio demo.",
 	"Creature Studio": "A future workspace for creature concepts and modular parts. You can sketch a creature today in Draw Artwork.",
 	"Terrain and Tilesets": "A future workspace for building reusable ground, water, and scenery tiles. Try drawing individual tiles in Draw Artwork.",
@@ -43,6 +44,7 @@ var _construction: ConstructionView
 var _assisted: AssistedView
 var _layer_work: LayerWorkflow
 var _components: Components
+var _animation: AnimationWorkflow
 var _fashion_custom := false
 var _welcome: ScrollContainer
 var _placeholder: CenterContainer
@@ -119,6 +121,11 @@ func _ready() -> void:
 	add_child(_components)
 	_components.install(content, component_library_path)
 	_assisted.reusable_requested.connect(_components.from_ai)
+	_animation = AnimationWorkflow.new()
+	_animation.studio = self
+	add_child(_animation)
+	_animation.install(content)
+	_assisted.animate_requested.connect(_animate_picture)
 	_build_placeholder(content)
 	_show_workspace("Welcome")
 
@@ -163,6 +170,12 @@ func _populate_file_menu() -> void:
 			["Save character as…", "save_as"], ["Save finished image", "export"],
 			["Duplicate character", "duplicate"], ["Make a drawing copy", "draw"],
 		]
+	elif _workspace == "Animation Studio":
+		options = [
+			["New blank animation", "new"], ["Open editable animation", "open"],
+			["Save editable animation", "save"], ["Save animation as…", "save_as"],
+			["Export a sprite sheet", "sheet_export"], ["Export animated PNG", "export_animated"],
+		]
 	elif _workspace == "Original Character":
 		options = [
 			["New original character", "new"], ["Open creation", "open"], ["Save creation", "save"],
@@ -192,7 +205,7 @@ func _build_navigation(parent: Node) -> void:
 	var tabs := UI.row(UI.margin(bar, 8, 3, 8, 3), 2)
 	var group := ButtonGroup.new()
 	group.allow_unpress = true
-	var workspaces := ["Draw Artwork", "Create Artwork", "Original Character", "Fashion Studio", "Asset Library"]
+	var workspaces := ["Draw Artwork", "Create Artwork", "Original Character", "Fashion Studio", "Animation Studio", "Asset Library"]
 	workspaces.append_array(FUTURE.keys())
 	for workspace in workspaces:
 		var action := _components_browse if workspace == "Asset Library" else _show_workspace.bind(workspace)
@@ -226,11 +239,17 @@ func _build_welcome(parent: Node) -> void:
 	intro.add_child(UI.label("What would you like\nto create today?", 38, UI.TEXT, "heading"))
 	intro.add_child(UI.wrapped("Make artwork for any idea. Start with a description, work from a picture, or draw by hand.", 16))
 	UI.spacer(intro, 1, 5)
-	var actions := UI.row(intro, 8)
+	var actions := HFlowContainer.new()
+	actions.add_theme_constant_override("h_separation", 8)
+	actions.add_theme_constant_override("v_separation", 6)
+	intro.add_child(actions)
 	var assist := UI.button("Create artwork", "Start with a description, picture, or both.", _show_workspace.bind("Create Artwork"), "primary", "plus")
 	assist.name = "WelcomeAssist"
 	actions.add_child(assist)
 	actions.add_child(UI.button("Draw from scratch", "Start with a blank drawing.", _request.bind("new"), "", "pencil"))
+	var animate := UI.button("Make an animation", "Draw a sequence of pictures or move separate artwork pieces.", _show_workspace.bind("Animation Studio"), "ghost")
+	animate.name = "WelcomeAnimation"
+	actions.add_child(animate)
 	var files := UI.row(intro, 6)
 	var character_button := UI.button("Create an original character", "Start from an empty page and build an editable body shape.", _show_workspace.bind("Original Character"), "ghost")
 	character_button.name = "WelcomeOriginal"
@@ -314,7 +333,10 @@ func _build_placeholder(parent: Node) -> void:
 	controls.add_child(UI.button("Try Fashion Studio", "Open the customizable character demonstration.", _show_workspace.bind("Fashion Studio")))
 
 
-func _show_workspace(workspace: String) -> void:
+func _show_workspace(workspace: String, animation_resume := false) -> void:
+	if workspace == "Animation Studio" and _animation.draft and not animation_resume:
+		_animation.visit()
+		return
 	if _editor.canvas != null:
 		_editor.canvas.finish_gesture()
 	if _workspace == "Fashion Studio" and not _fashion_custom:
@@ -332,11 +354,15 @@ func _show_workspace(workspace: String) -> void:
 	_welcome.visible = workspace == "Welcome"
 	_editor.visible = _drawing_workspace()
 	_editor.set_fashion_layout(workspace == "Fashion Studio" and _fashion_custom)
+	_editor.set_animation_layout(_animation.draft != null and _editor.visible, _animation.frame_colors())
 	_assisted.visible = workspace == "Create Artwork"
 	_character.visible = workspace == "Fashion Studio" and not _fashion_custom
 	_construction.visible = workspace == "Original Character"
 	_placeholder.visible = FUTURE.has(workspace)
 	_components.view.visible = workspace == "Asset Library"
+	_animation.view.visible = workspace == "Animation Studio"
+	if not _animation.view.visible and _animation.view.playing:
+		_animation.view.toggle_play()
 	if _components.view.visible:
 		_components.view.fit = document.asset if document else {}
 		_components.view.refresh()
@@ -361,6 +387,9 @@ func _show_demo_fashion() -> void:
 
 
 func _install_document(value: Artwork, workspace := "Draw Artwork") -> void:
+	if _animation.draft and value != _animation.draft:
+		_report_problem("Finish editing the animation picture first", "Keep your frame edits or save the picture separately before opening another drawing.")
+		return
 	document = value
 	_fashion_custom = value.asset.get("kind") == "character" and workspace == "Fashion Studio"
 	_show_workspace(workspace)
@@ -370,6 +399,11 @@ func _install_document(value: Artwork, workspace := "Draw Artwork") -> void:
 func _request(action: String) -> void:
 	_editor.canvas.finish_gesture()
 	match action:
+		"animate": _animation.from_drawing(document)
+		"keep_frame": _animation.keep_frame()
+		"return_animation": _animation.visit()
+		"save_frame_drawing": _animation.separate_draft()
+		"ai_draft_selection": _animation.ai_for_draft_selection()
 		"assist":
 			_assisted.leave_layer_request()
 			_show_workspace("Create Artwork")
@@ -390,6 +424,14 @@ func _request(action: String) -> void:
 
 func _convert_reference(picture: Image, title: String, protected_path: String) -> void:
 	_layer_work.convert_reference(picture, title, protected_path)
+
+
+func _animate_picture(picture: Image, path: String) -> void:
+	var source := Artwork.new(picture.get_size())
+	source.title = "Created artwork"
+	source.layers[0] = Artwork.make_layer("Created picture", picture)
+	source.protected_path = path
+	_animation.from_drawing(source)
 
 
 func _show_conversion() -> void:
@@ -708,11 +750,12 @@ func _open_drawing(file_path: String) -> void:
 
 
 func _open_any_dialog() -> void:
-	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER + "\n" + Components.PORTABLE_FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
+	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER + "\n" + Components.PORTABLE_FILTER + "\n" + AnimationWorkflow.FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
 
 
 func _open_saved_path(file_path: String) -> void:
 	match file_path.get_extension().to_lower():
+		Motion.EXTENSION: _animation.protect(_animation.open_file.bind(file_path))
 		PROJECT_EXTENSION, Library.PIECE_EXT, Library.ASSEMBLY_EXT: _protect_changes(_open_drawing.bind(file_path))
 		CharacterProfile.EXTENSION: _protect_character(_open_character.bind(file_path))
 		Construction.EXTENSION: _protect_original(_open_original.bind(file_path))
@@ -744,6 +787,14 @@ func _import_dialog() -> void:
 
 
 func _save(force_picker := false, proceed := Callable()) -> void:
+	if _animation.draft:
+		if force_picker:
+			_animation.separate_draft()
+		else:
+			_animation.keep_frame()
+			if not _animation.draft and proceed.is_valid():
+				proceed.call_deferred()
+		return
 	if document == null:
 		_report_problem("No artwork to save", "Create or open artwork first.")
 		return
@@ -851,6 +902,7 @@ func _protect_original(proceed: Callable, allow_discard := true) -> void:
 func _request_original(action: String) -> void:
 	_construction.flush_name()
 	match action:
+		"animate": _animation.from_drawing(construction.to_artwork())
 		"new":
 			_protect_original(func() -> void: _install_original(Construction.new()))
 		"open":
@@ -930,6 +982,7 @@ func _constr_notice(message: String) -> void:
 func _request_character(action: String) -> void:
 	_character.flush_name()
 	match action:
+		"animate": _animation.from_drawing(character.to_artwork())
 		"custom_fashion": _components.browse("body")
 		"open_custom": _protect_changes(_open_project_dialog)
 		"new":
@@ -1021,7 +1074,7 @@ func _load_preferences() -> void:
 		for entry in recent:
 			if _recent.size() >= 5:
 				break
-			if entry is Dictionary and entry.get("path") is String and entry.get("title") is String and entry.get("kind") in ["Drawing", "Character", "Original character"]:
+			if entry is Dictionary and entry.get("path") is String and entry.get("title") is String and entry.get("kind") in ["Drawing", "Character", "Original character", "Animation"]:
 				_recent.append(entry)
 
 
@@ -1139,7 +1192,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_O: _workspace_action("open" if _workspace != "Welcome" else "open_any")
 			KEY_S: _workspace_action("save_as" if event.shift_pressed else "save")
 			KEY_Z:
-				if _drawing_workspace():
+				if _workspace == "Animation Studio":
+					_animation.action("redo" if event.shift_pressed else "undo")
+				elif _drawing_workspace():
 					if event.shift_pressed:
 						_editor.redo()
 					else:
@@ -1155,16 +1210,30 @@ func _unhandled_key_input(event: InputEvent) -> void:
 					else:
 						_construction.undo()
 			KEY_Y:
-				if _drawing_workspace():
+				if _workspace == "Animation Studio":
+					_animation.action("redo")
+				elif _drawing_workspace():
 					_editor.redo()
 				elif _workspace == "Fashion Studio":
 					_character.redo()
 				elif _workspace == "Original Character":
 					_construction.redo()
 			KEY_A, KEY_C, KEY_X, KEY_V, KEY_D:
+				if _workspace == "Animation Studio" and event.keycode in [KEY_C, KEY_V]:
+					_animation.action("copy_frames" if event.keycode == KEY_C else "paste_frames")
+					get_viewport().set_input_as_handled()
+					return
 				if not _drawing_workspace():
 					return
 				_editor.perform({KEY_A: "select_all", KEY_C: "copy", KEY_X: "cut", KEY_V: "paste", KEY_D: "select_none"}[event.keycode])
+			_: return
+		get_viewport().set_input_as_handled()
+	elif _workspace == "Animation Studio" and not event.alt_pressed:
+		match event.keycode:
+			KEY_SPACE: _animation.view.toggle_play()
+			KEY_LEFT: _animation.action("previous")
+			KEY_RIGHT: _animation.action("next")
+			KEY_DELETE: _animation.action("delete_frames")
 			_: return
 		get_viewport().set_input_as_handled()
 	elif _drawing_workspace() and not event.alt_pressed:
@@ -1176,7 +1245,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _workspace_action(action: String) -> void:
-	if _workspace == "Fashion Studio" and not _fashion_custom:
+	if _workspace == "Animation Studio":
+		_animation.action(action)
+	elif _workspace == "Fashion Studio" and not _fashion_custom:
 		_request_character(action)
 	elif _workspace == "Original Character":
 		_request_original(action)
@@ -1185,8 +1256,21 @@ func _workspace_action(action: String) -> void:
 
 
 func _close_studio() -> void:
+	if _animation.draft:
+		var finish := func() -> void:
+			_animation._finish_draft(false)
+			_close_studio()
+		if _animation.draft.is_dirty():
+			_confirm_changes(_animation.draft.title, func() -> void:
+				_animation.keep_frame()
+				if not _animation.draft:
+					_close_studio()
+			, finish, true)
+		else:
+			finish.call()
+		return
 	_protect_changes(func() -> void:
-		_protect_character(func() -> void: _protect_original(get_tree().quit))
+		_protect_character(func() -> void: _protect_original(func() -> void: _animation.protect(get_tree().quit)))
 	)
 
 

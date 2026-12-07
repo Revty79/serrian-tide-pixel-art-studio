@@ -1,0 +1,637 @@
+extends RefCounted
+
+const Art = preload("res://src/animation_art.gd")
+const Artwork = preload("res://src/artwork.gd")
+const Details = preload("res://src/component_details.gd")
+const EXTENSION := "pixelmotion"
+const SIGNATURE := "PIXMOT1\n"
+const MAX_SEQUENCES := 24
+const MAX_FRAMES := 120
+const MAX_TOTAL_FRAMES := 720
+const MAX_MEMORY := 128 * 1024 * 1024
+const MAX_UNDO := 96 * 1024 * 1024
+const MAX_HEADER := 8 * 1024 * 1024
+const MIN_MS := 20
+const MAX_MS := 10000
+const DEFAULT_MS := 120
+const STARTERS := ["Front", "Right", "Back", "Left"]
+const EIGHT := ["Front", "Front right", "Right", "Back right", "Back", "Back left", "Left", "Front left"]
+const EASING := ["Steady speed", "Start slowly", "Finish slowly", "Start and finish slowly", "Hold until the next pose"]
+
+var name := "Untitled animation"
+var dimensions: Vector2i
+var directions: Array[String] = ["Front"]
+var sequences: Array[Dictionary] = []
+var active := 0
+var current := 0
+var guides := {}
+var path := ""
+var protected_path := ""
+var edit_problem := ""
+var revision := 0
+var saved_revision := -1
+var _next_revision := 1
+var _undo: Array[Dictionary] = []
+var _redo: Array[Dictionary] = []
+
+
+func _init(size_value := Vector2i(64, 64), initial: Art = null) -> void:
+	dimensions = size_value
+	guides = {"enabled": false, "ground": size_value.y - 1, "origin": Details.packed(size_value / 2), "palette": ""}
+	var first := _sequence("First movement", directions[0], "", initial)
+	if initial:
+		for id in initial.pieces:
+			var parent: String = initial.pieces[id].get("attached_to", "")
+			if initial.pieces.has(parent) and _safe_parent(first.links, id, parent):
+				first.links[id] = parent
+	sequences.append(first)
+
+
+static func _frame(art: Art = null, duration := DEFAULT_MS) -> Dictionary:
+	return {"id": Details.new_id(), "art": art if art else Art.blank(), "ms": clampi(duration, MIN_MS, MAX_MS), "poses": {}}
+
+
+static func _sequence(title: String, direction: String, description: String, art: Art = null) -> Dictionary:
+	return {"id": Details.new_id(), "name": title, "direction": direction, "description": description, "frames": [_frame(art)], "links": {}}
+
+
+func sequence() -> Dictionary:
+	return sequences[active]
+
+
+func frame() -> Dictionary:
+	return sequence().frames[current]
+
+
+func dirty() -> bool:
+	return revision != saved_revision
+
+
+func token() -> Dictionary:
+	return {"project": get_instance_id(), "sequence": sequence().id, "frame": frame().id, "revision": revision}
+
+
+func matches(value: Dictionary) -> bool:
+	return token() == value
+
+
+func select_sequence(index: int) -> void:
+	active = clampi(index, 0, sequences.size() - 1)
+	current = 0
+
+
+func select_frame(index: int) -> void:
+	current = clampi(index, 0, sequence().frames.size() - 1)
+
+
+func rename(title: String) -> bool:
+	title = Details.label(title, 100)
+	if title.is_empty() or name == title:
+		return false
+	var before := _capture()
+	name = title
+	return _apply(before)
+
+
+func set_directions(values: Array[String]) -> bool:
+	var next: Array[String] = []
+	for item in values:
+		var caption := Details.label(item, 40)
+		if not caption.is_empty() and caption not in next:
+			next.append(caption)
+	if next.is_empty() or next.size() > 16:
+		edit_problem = "Use between one and sixteen named viewing directions."
+		return false
+	for item in sequences:
+		if item.direction not in next and next.size() < 16:
+			next.append(item.direction)
+		elif item.direction not in next:
+			edit_problem = "Keep directions that are used by a movement."
+			return false
+	if next == directions:
+		return true
+	var before := _capture()
+	directions = next
+	return _apply(before)
+
+
+func add_sequence(title: String, direction: String, description: String, copy_current := false, art: Art = null) -> bool:
+	if sequences.size() >= MAX_SEQUENCES:
+		edit_problem = "This animation has room for up to 24 movements."
+		return false
+	if direction not in directions or Details.label(title).is_empty():
+		edit_problem = "Name this movement and choose a viewing direction."
+		return false
+	var before := _capture()
+	var next := _sequence(Details.label(title), direction, Details.label(description, 500), art)
+	if copy_current:
+		next.frames = sequence().frames.duplicate(true)
+		next.links = sequence().links.duplicate(true)
+		for item in next.frames:
+			item.id = Details.new_id()
+	sequences.insert(active + 1, next)
+	active += 1
+	current = 0
+	return _apply(before)
+
+
+func describe_sequence(title: String, direction: String, description: String) -> bool:
+	if direction not in directions or Details.label(title).is_empty():
+		edit_problem = "Name this movement and choose a viewing direction."
+		return false
+	var before := _capture()
+	sequence().name = Details.label(title)
+	sequence().direction = direction
+	sequence().description = Details.label(description, 500)
+	return _apply(before)
+
+
+func move_sequence(offset: int) -> bool:
+	var next := active + offset
+	if next < 0 or next >= sequences.size():
+		return false
+	var before := _capture()
+	var item: Dictionary = sequences.pop_at(active)
+	sequences.insert(next, item)
+	active = next
+	return _apply(before)
+
+
+func delete_sequence() -> bool:
+	if sequences.size() <= 1:
+		edit_problem = "Keep at least one movement in the animation."
+		return false
+	var before := _capture()
+	sequences.remove_at(active)
+	select_sequence(active)
+	return _apply(before)
+
+
+func mirror_sequence(title: String, direction: String) -> bool:
+	if sequences.size() >= MAX_SEQUENCES or direction not in directions or Details.label(title).is_empty():
+		edit_problem = "Choose a named viewing direction and make room for a movement."
+		return false
+	var source := sequence()
+	var copies := {}
+	var result := _sequence(Details.label(title), direction, source.description)
+	result.frames.clear()
+	result.links = source.links.duplicate()
+	for item in source.frames:
+		var key: int = item.art.get_instance_id()
+		if not copies.has(key):
+			var art: Art = item.art.rotated_mirror(dimensions)
+			if not art:
+				edit_problem = "The studio could not mirror this artwork. Try a smaller movement."
+				return false
+			copies[key] = art
+		var next := _frame(copies[key], item.ms)
+		for id in item.poses:
+			var pose: Dictionary = item.poses[id].duplicate()
+			pose.x = -pose.x
+			pose.angle = -pose.angle
+			pose.pivot = [dimensions.x - int(pose.pivot[0]) - 1, int(pose.pivot[1])]
+			next.poses[id] = pose
+		result.frames.append(next)
+	var before := _capture()
+	sequences.insert(active + 1, result)
+	active += 1
+	current = 0
+	return _apply(before)
+
+
+func insert_frames(items: Array[Dictionary], at: int) -> bool:
+	if items.is_empty() or sequence().frames.size() + items.size() > MAX_FRAMES:
+		edit_problem = "A movement can hold up to 120 pictures. Try a separate movement."
+		return false
+	var before := _capture()
+	var frames: Array = sequence().frames
+	at = clampi(at, 0, frames.size())
+	for item in items:
+		var next := _frame(item.art, item.get("ms", DEFAULT_MS))
+		next.poses = item.get("poses", {}).duplicate(true)
+		frames.insert(at, next)
+		at += 1
+	current = at - 1
+	return _apply(before)
+
+
+func append_blank(at := -1) -> bool:
+	return insert_frames([_frame()], sequence().frames.size() if at < 0 else at)
+
+
+func copy_frames(indices: Array[int]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for index in indices:
+		if index >= 0 and index < sequence().frames.size():
+			result.append(sequence().frames[index].duplicate(true))
+	return result
+
+
+func delete_frames(indices: Array[int]) -> bool:
+	var frames: Array = sequence().frames
+	var ids := indices.filter(func(index: int) -> bool: return index >= 0 and index < frames.size())
+	if ids.is_empty() or frames.size() <= ids.size():
+		edit_problem = "Keep at least one picture in each movement."
+		return false
+	var before := _capture()
+	ids.sort()
+	ids.reverse()
+	for index in ids:
+		frames.remove_at(index)
+	select_frame(current)
+	return _apply(before)
+
+
+func move_frame(offset: int) -> bool:
+	var frames: Array = sequence().frames
+	var next := current + offset
+	if next < 0 or next >= frames.size():
+		return false
+	var before := _capture()
+	var item: Dictionary = frames.pop_at(current)
+	frames.insert(next, item)
+	current = next
+	return _apply(before)
+
+
+func set_duration(indices: Array[int], duration: int) -> bool:
+	var frames: Array = sequence().frames
+	var before := _capture()
+	for index in indices:
+		if index >= 0 and index < frames.size():
+			frames[index].ms = clampi(duration, MIN_MS, MAX_MS)
+	return _apply(before)
+
+
+func update_art(replacements: Dictionary, clear_poses := false) -> bool:
+	var frames: Array = sequence().frames
+	for index in replacements:
+		if not index is int or index < 0 or index >= frames.size() or not replacements[index] is Art:
+			edit_problem = "A picture changed before its edits could be saved."
+			return false
+	if replacements.is_empty():
+		return false
+	var before := _capture()
+	for index in replacements:
+		frames[index].art = replacements[index]
+		if clear_poses:
+			frames[index].poses = {}
+		else:
+			for id in frames[index].poses.keys():
+				if not replacements[index].pieces.has(id):
+					frames[index].poses.erase(id)
+	return _apply(before)
+
+
+static func default_pose(info: Dictionary, extent: Vector2i) -> Dictionary:
+	return {
+		"x": 0.0, "y": 0.0, "angle": 0.0, "width": 1.0, "height": 1.0, "opacity": 1.0,
+		"visible": true, "order": 0, "flip_x": false, "flip_y": false,
+		"pivot": Details.packed(Details.pair(info.get("pivot"), extent / 2)), "ease": 0,
+	}
+
+
+static func clean_pose(value: Dictionary, extent: Vector2i) -> Dictionary:
+	var base := default_pose(value, extent)
+	for key in ["x", "y"]:
+		base[key] = Details.number(value.get(key), 0, -4096, 4096)
+	base.angle = Details.number(value.get("angle"), 0, -720, 720)
+	for key in ["width", "height"]:
+		base[key] = Details.number(value.get(key), 1, 0.01, 8)
+	base.opacity = Details.number(value.get("opacity"), 1, 0, 1)
+	base.order = int(Details.number(value.get("order"), 0, -32, 32))
+	base.ease = int(Details.number(value.get("ease"), 0, 0, EASING.size() - 1))
+	base.visible = value.get("visible", true) == true
+	base.flip_x = value.get("flip_x") == true
+	base.flip_y = value.get("flip_y") == true
+	base.pivot = Details.packed(Details.pair(base.pivot).clamp(Vector2i.ZERO, extent - Vector2i.ONE))
+	return base
+
+
+func set_pose(id: String, pose: Dictionary, indices: Array[int] = []) -> bool:
+	if not Details.valid_id(id):
+		edit_problem = "Choose a piece to move first."
+		return false
+	var frames: Array = sequence().frames
+	var before := _capture()
+	var targets := indices if not indices.is_empty() else [current]
+	for index in targets:
+		if index >= 0 and index < frames.size() and frames[index].art.pieces.has(id):
+			frames[index].poses[id] = clean_pose(pose, dimensions)
+	return _apply(before)
+
+
+func remove_pose(id: String) -> bool:
+	if not frame().poses.has(id):
+		return false
+	var before := _capture()
+	frame().poses.erase(id)
+	return _apply(before)
+
+
+static func _safe_parent(links: Dictionary, child: String, parent: String) -> bool:
+	var visited := {}
+	var next := parent
+	while not next.is_empty():
+		if child == next or visited.has(next):
+			return false
+		visited[next] = true
+		next = links.get(next, "")
+	return true
+
+
+func connect_pieces(child: String, parent: String) -> bool:
+	var pieces: Dictionary = frame().art.pieces
+	var links: Dictionary = sequence().links
+	if not pieces.has(child) or (not parent.is_empty() and not pieces.has(parent)) or not _safe_parent(links, child, parent):
+		edit_problem = "These connections would lead back to the same piece. Choose a different piece to follow."
+		return false
+	if not parent.is_empty() and not links.has(child) and links.size() >= Artwork.MAX_LAYERS:
+		edit_problem = "This movement has reached its connection limit. Remove an unused connection first."
+		return false
+	var before := _capture()
+	if parent.is_empty():
+		links.erase(child)
+	else:
+		links[child] = parent
+	return _apply(before)
+
+
+func set_guides(visible: bool, ground: int, origin: Vector2i, palette: String) -> bool:
+	var before := _capture()
+	guides = _clean_guides({"enabled": visible, "ground": ground, "origin": Details.packed(origin), "palette": palette}, dimensions)
+	return _apply(before)
+
+
+static func _clean_guides(values: Dictionary, extent: Vector2i) -> Dictionary:
+	return {
+		"enabled": values.get("enabled") == true,
+		"ground": int(Details.number(values.get("ground"), extent.y - 1, 0, extent.y - 1)),
+		"origin": Details.packed(Details.pair(values.get("origin"), extent / 2).clamp(Vector2i.ZERO, extent - Vector2i.ONE)),
+		"palette": Details.label(values.get("palette"), 310),
+	}
+
+
+static func playback(frames: Array, index: int, elapsed: float, direction: int, loop: bool) -> Dictionary:
+	while elapsed >= float(frames[index].ms):
+		elapsed -= frames[index].ms
+		var next := index + direction
+		if next < 0 or next >= frames.size():
+			if not loop:
+				return {"index": index, "elapsed": 0.0, "playing": false}
+			next = posmod(next, frames.size())
+			var total := 0
+			for item in frames:
+				total += item.ms
+			elapsed = fmod(elapsed, total)
+		index = next
+	return {"index": index, "elapsed": elapsed, "playing": true}
+
+
+func _capture() -> Dictionary:
+	return {"name": name, "active": active, "current": current, "sequences": sequences.duplicate(true), "directions": directions.duplicate(), "guides": guides.duplicate(), "revision": revision}
+
+
+func snapshot() -> Dictionary:
+	return _capture()
+
+
+func _restore(state: Dictionary) -> void:
+	name = state.name
+	active = state.active
+	current = state.current
+	sequences = state.sequences
+	directions = state.directions
+	guides = state.guides
+	revision = state.revision
+
+
+static func _entries(movements: Array) -> Dictionary:
+	var data := {}
+	for movement in movements:
+		for item in movement.frames:
+			data[item.art.get_instance_id()] = item.art.bytes
+	return data
+
+
+func resident_bytes() -> int:
+	var bytes := 0
+	for value in _entries(sequences).values():
+		bytes += value
+	return bytes
+
+
+func _history_bytes() -> int:
+	var seen := _entries(sequences)
+	var bytes := 0
+	for stack in [_undo, _redo]:
+		for state in stack:
+			var entries := _entries(state.sequences)
+			for id in entries:
+				if not seen.has(id):
+					seen[id] = entries[id]
+					bytes += entries[id]
+	return bytes
+
+
+func _trim() -> void:
+	while _undo.size() + _redo.size() > 30 or _history_bytes() > MAX_UNDO:
+		if not _undo.is_empty():
+			_undo.pop_front()
+		else:
+			_redo.pop_front()
+
+
+func _apply(before: Dictionary) -> bool:
+	edit_problem = ""
+	var number := 0
+	for item in sequences:
+		number += item.frames.size()
+	if number > MAX_TOTAL_FRAMES or resident_bytes() > MAX_MEMORY:
+		_restore(before)
+		edit_problem = "This animation has reached its picture or memory limit. Split it into two projects or use smaller artwork."
+		return false
+	_undo.append(before)
+	_redo.clear()
+	revision = _next_revision
+	_next_revision += 1
+	_trim()
+	return true
+
+
+func can_undo() -> bool:
+	return not _undo.is_empty()
+
+
+func can_redo() -> bool:
+	return not _redo.is_empty()
+
+
+func undo() -> bool:
+	if not can_undo():
+		return false
+	_redo.append(_capture())
+	_restore(_undo.pop_back())
+	_trim()
+	return true
+
+
+func redo() -> bool:
+	if not can_redo():
+		return false
+	_undo.append(_capture())
+	_restore(_redo.pop_back())
+	_trim()
+	return true
+
+
+func variation():
+	var other = new(dimensions)
+	other._restore(_capture())
+	other.name = (name + " copy").left(100)
+	other.protected_path = path if not path.is_empty() else protected_path
+	other._next_revision = revision + 1
+	return other
+
+
+func save(file_path: String) -> Error:
+	var blobs: Array[PackedByteArray] = []
+	var drawings: Array[Dictionary] = []
+	var seen := {}
+	var entries: Array[Dictionary] = []
+	for movement in sequences:
+		var packed := movement.duplicate()
+		var frames: Array[Dictionary] = []
+		for item in movement.frames:
+			var id: int = item.art.get_instance_id()
+			if not seen.has(id):
+				seen[id] = drawings.size()
+				drawings.append(item.art.pack(blobs))
+			var next: Dictionary = item.duplicate()
+			next.art = seen[id]
+			frames.append(next)
+		packed.frames = frames
+		entries.append(packed)
+	var checksums: Array[String] = []
+	for image in blobs:
+		checksums.append(_checksum(image))
+	var metadata := {"version": 1, "name": name, "size": Details.packed(dimensions), "directions": directions, "sequences": entries, "art": drawings, "guides": guides, "active": active, "current": current, "blobs": blobs.size(), "checksums": checksums}
+	var header := JSON.stringify(metadata, "", true, true).to_utf8_buffer()
+	if header.size() > MAX_HEADER:
+		return ERR_INVALID_DATA
+	var error := Artwork.write_atomic(file_path, func(file: FileAccess) -> Error:
+		file.store_buffer(SIGNATURE.to_ascii_buffer())
+		file.store_32(header.size())
+		file.store_buffer(header)
+		for png in blobs:
+			file.store_32(png.size())
+			file.store_buffer(png)
+			if file.get_error() != OK:
+				return file.get_error()
+		return file.get_error()
+	)
+	if error == OK:
+		path = file_path
+		saved_revision = revision
+	return error
+
+
+static func load_file(file_path: String) -> Dictionary:
+	var file := FileAccess.open(file_path, FileAccess.READ)
+	var problem := {"error": "This animation file is incomplete, too large, or uses a format this studio cannot open."}
+	if not file or file.get_length() > MAX_MEMORY + MAX_HEADER + 131072 or file.get_buffer(SIGNATURE.length()).get_string_from_ascii() != SIGNATURE:
+		return problem
+	var count := file.get_32()
+	if count < 2 or count > MAX_HEADER or file.get_position() + count > file.get_length():
+		return problem
+	var data: Variant = JSON.parse_string(file.get_buffer(count).get_string_from_utf8())
+	if not data is Dictionary or data.get("version") != 1 or not Details.valid_pair(data.get("size")):
+		return problem
+	var extent := Details.pair(data.size)
+	if not Artwork.valid_size(extent) or not data.get("art") is Array or data.art.size() > MAX_TOTAL_FRAMES or not data.get("sequences") is Array or data.sequences.is_empty() or data.sequences.size() > MAX_SEQUENCES:
+		return problem
+	if not Details.whole(data.get("blobs")) or data.blobs < 0 or data.blobs > MAX_TOTAL_FRAMES * (Artwork.MAX_LAYERS + 1) or not data.get("checksums") is Array or data.checksums.size() != int(data.blobs):
+		return problem
+	var blobs: Array[PackedByteArray] = []
+	var total := 0
+	for index in int(data.blobs):
+		if file.get_position() + 4 > file.get_length():
+			return problem
+		var length := file.get_32()
+		total += length
+		if length <= 0 or length > Art.MAX_BLOB or total > MAX_MEMORY or file.get_position() + length > file.get_length() or not Artwork.memory_available(length * 2):
+			return problem
+		var png := file.get_buffer(length)
+		if _checksum(png) != data.checksums[index]:
+			return problem
+		blobs.append(png)
+	if file.get_position() != file.get_length():
+		return problem
+	var drawings: Array[Art] = []
+	for encoded in data.art:
+		var art: Art = Art.unpack(encoded, blobs, extent)
+		if not art:
+			return problem
+		drawings.append(art)
+	var project = new(extent)
+	project.name = Details.label(data.get("name"), 100)
+	project.directions = _read_directions(data.get("directions"))
+	project.guides = _clean_guides(data.guides if data.get("guides") is Dictionary else {}, extent)
+	if project.name.is_empty() or project.directions.is_empty():
+		return problem
+	project.sequences.clear()
+	var ids := {}
+	var total_frames := 0
+	for item in data.sequences:
+		if not item is Dictionary or not Details.valid_id(item.get("id")) or ids.has(item.id) or Details.label(item.get("name")).is_empty() or item.get("direction") not in project.directions:
+			return problem
+		if not item.get("frames") is Array or item.frames.is_empty() or item.frames.size() > MAX_FRAMES or not item.get("links") is Dictionary:
+			return problem
+		ids[item.id] = true
+		total_frames += item.frames.size()
+		if total_frames > MAX_TOTAL_FRAMES or item.links.size() > Artwork.MAX_LAYERS:
+			return problem
+		var next := {"id": item.id, "name": Details.label(item.name), "direction": item.direction, "description": Details.label(item.get("description"), 500), "links": {}, "frames": []}
+		for child in item.links:
+			var parent: Variant = item.links[child]
+			if not Details.valid_id(child) or not Details.valid_id(parent) or not _safe_parent(next.links, child, parent):
+				return problem
+			next.links[child] = parent
+		for record in item.frames:
+			if not record is Dictionary or not Details.valid_id(record.get("id")) or ids.has(record.id) or not Details.whole(record.get("art")) or not Details.whole(record.get("ms")):
+				return problem
+			var index := int(record.art)
+			if index < 0 or index >= drawings.size() or not record.get("poses") is Dictionary or record.poses.size() > Artwork.MAX_LAYERS:
+				return problem
+			ids[record.id] = true
+			var frame_value := {"id": record.id, "art": drawings[index], "ms": clampi(int(record.ms), MIN_MS, MAX_MS), "poses": {}}
+			for id in record.poses:
+				if not Details.valid_id(id) or not drawings[index].pieces.has(id) or not record.poses[id] is Dictionary:
+					return problem
+				frame_value.poses[id] = clean_pose(record.poses[id], extent)
+			next.frames.append(frame_value)
+		project.sequences.append(next)
+	if project.resident_bytes() > MAX_MEMORY:
+		return problem
+	project.select_sequence(int(Details.number(data.get("active"), 0, 0, project.sequences.size() - 1)))
+	project.select_frame(int(Details.number(data.get("current"), 0, 0, project.sequence().frames.size() - 1)))
+	project.saved_revision = 0
+	project.path = file_path
+	return {"project": project}
+
+
+static func _read_directions(value: Variant) -> Array[String]:
+	var result: Array[String] = []
+	if value is Array and value.size() <= 16:
+		for entry in value:
+			var name_value := Details.label(entry, 40)
+			if not name_value.is_empty() and name_value not in result:
+				result.append(name_value)
+	return result
+
+
+static func _checksum(value: PackedByteArray) -> String:
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(value)
+	return hash.finish().hex_encode()

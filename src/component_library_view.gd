@@ -90,6 +90,7 @@ func _ready() -> void:
 	for item in [
 		["Add to my drawing", "place", "Preview position, size and connections before placing a copy."],
 		["Use as a character body", "body", "Dress this body with original artwork in Fashion Studio."],
+		["Animate this artwork", "animate", "Use the saved layers and connection points to start an independent animation."],
 		["Open for editing", "open", "Open all layers and make changes."],
 		["Make a separate version", "variation", "Start an independent copy in the editor."],
 		["Add to favorites", "favorite", "Keep this piece easy to find."],

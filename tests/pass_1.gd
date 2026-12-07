@@ -224,7 +224,7 @@ func _test_scene() -> void:
 		studio._show_workspace(workspace)
 		check(studio._workspace == workspace and studio.document == kept, "%s navigation preserves the drawing" % workspace)
 	studio._show_workspace("Animation Studio")
-	check(studio._placeholder.visible and studio._placeholder_title.text == "Animation Studio", "future workspace is clearly labeled as a preview")
+	check(studio._animation.view.visible and not studio._placeholder.visible, "Animation Studio opens its working workspace")
 	studio._show_workspace("Fashion Studio")
 	var character = studio._character
 	var character_before: PackedByteArray = character.preview_image().get_data()

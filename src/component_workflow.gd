@@ -88,6 +88,12 @@ func _library_action(name: String, id: String) -> void:
 			studio._protect_changes(_open_saved.bind(id, name == "variation"))
 		"body":
 			studio._protect_changes(_start_character.bind(id))
+		"animate":
+			var opened := library.open(id)
+			if opened.has("error"):
+				_report("Could not open artwork", opened.error)
+			else:
+				studio._animation.from_drawing(opened.document)
 		"place": _choose_place(id)
 
 
