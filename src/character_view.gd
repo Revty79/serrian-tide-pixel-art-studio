@@ -84,6 +84,10 @@ func _build_header() -> void:
 	row.add_child(UI.button("New character", "Start a separate character.", _action.bind("new"), "", "plus"))
 	row.add_child(UI.button("Open character", "Continue working on a saved character.", _action.bind("open"), "", "folder"))
 	row.add_child(UI.button("Save character", "Keep your choices so you can change them later.", _action.bind("save"), "primary"))
+	var custom := UI.button("Dress my own character", "Pick a body from your own artwork and assemble clothing or equipment.", _action.bind("custom_fashion"))
+	custom.name = "FashionOriginalBody"
+	row.add_child(custom)
+	row.add_child(UI.button("Open my assembly", "Reopen an original character made with reusable artwork.", _action.bind("open_custom"), "ghost"))
 
 
 func _build_steps() -> void:

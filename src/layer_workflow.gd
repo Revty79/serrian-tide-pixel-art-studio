@@ -41,7 +41,7 @@ func _sample(artwork: Artwork, cleared: Selection = null, skip := -1, first := 0
 				var layer := artwork.layers[index]
 				if not layer.visible or not layer.image or layer.opacity <= 0 or (index == skip and (not cleared or cleared.includes(at))):
 					continue
-				var sample: Color = layer.image.get_pixelv(at)
+				var sample := Artwork.layer_sample(layer, at)
 				sample.a *= layer.opacity
 				color = color.blend(sample)
 			image.set_pixel(x, y, color)
@@ -181,11 +181,11 @@ func _selection_piece(value: String) -> void:
 func _export_layer() -> void:
 	var artwork: Artwork = studio.document
 	var layer := artwork.layers[artwork.selected]
-	var pixels: Image = layer.image
 	var dimensions := artwork.dimensions
-	if pixels and not Artwork.memory_available(Artwork.pixel_bytes(dimensions) * 3):
+	if not Artwork.memory_available(Artwork.pixel_bytes(dimensions) * 3):
 		studio._editor.set_notice("There is not enough room to prepare this layer for export. Try closing another app.")
 		return
+	var pixels := artwork.layer_full_image(artwork.selected)
 	var opacity: float = layer.opacity
 	var protected_path: String = artwork.protected_path
 	studio._write_finished_image("Save this layer as a PNG", layer.name, protected_path, func() -> Image:
@@ -266,14 +266,15 @@ func _begin_ai(token: Dictionary, details: Dictionary, image: Image = null, labe
 	match details.reference:
 		1:
 			var layer := artwork.layers[artwork.selected]
-			image = layer.image.duplicate() if layer.image else null
+			var source := artwork.layer_full_image(artwork.selected)
+			image = source.duplicate() if source else null
 			label = layer.name
 		2:
 			image = artwork.composite()
 			label = "Visible drawing layers"
 		3:
-			var selected_pixels: Image = artwork.layers[artwork.selected].image
-			image = selection.extract(selected_pixels) if selection else null
+			var chosen := artwork.layer_piece(selection) if selection else {}
+			image = chosen.get("picture")
 			label = "Selected layer pixels"
 		4:
 			image = artwork.reference.image

@@ -63,6 +63,7 @@ var _selected_info: Label
 var _lock: CheckButton
 var _opacity: SpinBox
 var clipboard: Dictionary = {}
+var _fashion_strip: HBoxContainer
 
 
 func _ready() -> void:
@@ -109,6 +110,17 @@ func _build_header() -> void:
 	for item in [["New", "new", "Start a new drawing (Ctrl+N).", "plus"], ["Open", "open", "Open a saved drawing (Ctrl+O).", "folder"], ["Import Picture", "import", "Open a PNG picture as a drawing and keep the original.", "import"], ["Save", "save", "Save the drawing with all the layers you can edit (Ctrl+S).", ""], ["Save Finished Image", "export", "Save a separate PNG picture with transparent areas.", ""]]:
 		var action: String = item[1]
 		row.add_child(UI.button(item[0], item[2], func() -> void: file_action.emit(action), "primary" if action == "export" else "", item[3]))
+	_fashion_strip = UI.row(UI.margin(self, 8, 2, 8, 1), 6)
+	_fashion_strip.add_child(UI.label("Fashion Studio · My artwork", 15, UI.TEXT, "heading"))
+	UI.spacer(_fashion_strip)
+	_fashion_strip.add_child(UI.button("Add clothing or gear", "Choose original artwork from your own library.", func() -> void: perform("pieces"), "primary"))
+	_fashion_strip.add_child(UI.button("Make drawing copy", "Open a separate editable drawing while keeping this character.", func() -> void: perform("copy_custom_drawing")))
+	_fashion_strip.add_child(UI.button("Demo characters", "Browse the existing Fashion Studio characters.", func() -> void: perform("example_fashion"), "ghost"))
+	_fashion_strip.get_parent().hide()
+
+
+func set_fashion_layout(enabled: bool) -> void:
+	_fashion_strip.get_parent().visible = enabled
 
 
 func _build_tools(parent: Node) -> void:
@@ -157,6 +169,7 @@ func _build_canvas(parent: Node) -> void:
 	_make_menu(goals, "Build in layers", [["Plan my picture", "layer_plan"], ["Create something on a new layer", "ai_new"], ["Change this layer", "ai_layer"], ["Improve this selected part", "ai_selection"], ["Make another version", "ai_variation"], ["Use a picture as my drawing reference", "reference"]])
 	_make_menu(goals, "Selection", [["Select all", "select_all"], ["Clear selection", "select_none"], ["Reverse selection", "select_reverse"], ["Copy pixels (Ctrl+C)", "copy"], ["Cut pixels (Ctrl+X)", "cut"], ["Paste pixels (Ctrl+V)", "paste"], ["Delete selected pixels", "delete"], ["Move or reshape", "transform"], ["Duplicate selected pixels", "duplicate_piece"], ["Copy to a new layer", "copy_layer"], ["Open as a separate drawing", "copy_drawing"]])
 	_make_menu(goals, "Adjust artwork", [["Move or reshape", "transform"], ["Change colors", "colors"], ["Add light and shadows", "light"], ["Remove the background", "isolate"], ["Turn into pixel art", "convert_piece"]])
+	_make_menu(goals, "Reusable pieces", [["Add artwork I saved", "pieces"], ["Save for reuse", "save_piece"], ["Save current layer for reuse", "save_layer_piece"], ["Save selected pixels for reuse", "save_area_piece"], ["Choose layers to save for reuse", "save_layers_piece"], ["Save as a reusable assembly", "save_assembly"], ["Name, size and connection points", "edit_piece_details"]])
 	var toolbar := UI.row(UI.margin(column, 9, 5, 9, 5), 5)
 	_undo = UI.button("Undo", "Reverse the last artwork change (Ctrl+Z).", undo, "", "undo")
 	_redo = UI.button("Redo", "Restore the last reversed change (Ctrl+Shift+Z).", redo, "", "redo")
@@ -381,6 +394,7 @@ func _build_properties(parent: Node) -> void:
 	for button in [_add, _up, _down, _rename, _remove]:
 		actions.add_child(button)
 	_make_menu(sections, "Layer actions", [["Duplicate this layer", "duplicate_layer"], ["Clear this layer", "clear_layer"], ["Join with layer underneath", "merge_layer"], ["Import picture as layer", "import_layer"], ["Export this layer", "export_layer"], ["Copy layer between drawings", "copy_whole_layer"], ["Paste copied layer", "paste_layer"], ["Manage drawing reference", "reference"]])
+	_make_menu(sections, "Placed piece actions", [["Fit or move this copy", "fit_piece"], ["Recolor this copy", "recolor_placed"], ["Duplicate this piece", "copy_placed"], ["Move piece up", "raise_piece"], ["Move piece down", "lower_piece"], ["Show or hide this piece", "hide_piece"], ["Update from the library", "update_placed"], ["Remove this placed copy", "remove_placed"]])
 	var properties := UI.row(sections, 6)
 	_lock = CheckButton.new()
 	_lock.text = "Lock"
@@ -594,7 +608,11 @@ func _refresh_layers(refresh_canvas := true) -> void:
 		thumbnail.mouse_filter = MOUSE_FILTER_IGNORE
 		row.add_child(thumbnail)
 		_display_thumbnail(index, thumbnail)
-		var button := UI.button(layer.name + ("  · locked" if layer.locked else ""), "Select “%s”." % layer.name, _select_layer.bind(index), "ghost")
+		var name_value: String = layer.name
+		var placed: Dictionary = document.placements.get(layer.group, {})
+		if not placed.is_empty():
+			name_value = placed.name if document.group_layers(layer.group).size() == 1 else "%s · %s" % [placed.name, layer.name]
+		var button := UI.button(name_value + ("  · locked" if layer.locked else ""), "Select “%s”." % name_value, _select_layer.bind(index), "ghost")
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -626,7 +644,7 @@ func _display_thumbnail(index: int, display: TextureRect) -> void:
 		for y in 21:
 			for x in 21:
 				var at := Vector2i((Vector2(x + 0.5, y + 0.5) * Vector2(document.dimensions) / 21.0).floor())
-				sample.set_pixel(x, y, sample.get_pixel(x, y).blend(image.get_pixelv(at)))
+				sample.set_pixel(x, y, sample.get_pixel(x, y).blend(Artwork.layer_sample(document.layers[index], at)))
 	display.texture = ImageTexture.create_from_image(sample)
 
 

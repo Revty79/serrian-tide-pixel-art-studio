@@ -1,10 +1,12 @@
 ﻿# Development roadmap
 
+V1 is the standalone working prototype. The ten passes build the core creative workflows before the owner's extended usability testing and production refinement.
+
 ## Original creation and Fashion Studio
 
 The studio's primary purpose is to help people create original editable artwork, including people who have never drawn. Original Character starts with an empty page. Its guides help the user build new shapes, fill separate parts, and try simple local lighting before refining the result in Draw Artwork.
 
-Fashion Studio customizes an assembled character using the available artwork. Existing character files, guided choices, duplication, drawing copies, and exports stay available here. Reusable body parts and clothing that fits arbitrary new shapes are future work. The current demonstration establishes no permanent proportions or equipment standards.
+Fashion Studio keeps existing demonstration characters, saved choices, drawing copies, and exports. Pass 6 adds original bodies and reusable artwork for dressing and equipping a custom character. Connections, previews, and manual adjustments help users fit their own pieces. The studio keeps proportions and equipment rules up to the artist.
 
 ## General-purpose creation
 
@@ -15,6 +17,8 @@ Pass 4 delivers local PNG and JPEG pixel conversion and optional online OpenAI i
 Pass 4B adds stable-diffusion.cpp on Windows x64. Start with Stable Diffusion 1.5 for lower working-memory needs and processor-only generation. Stable Diffusion XL is the optional higher-resolution package. **Offline AI** checks the hardware on each computer, lists package sizes, verifies downloads and transferred files, and lets users select, test, and remove models. Offline generation runs on the machine even when a paid provider is configured. See the [Pass 4B report and runtime measurements](pass-4b-completion.md).
 
 Pass 5 adds an editable layer plan and shared placement for generated, imported, or copied artwork. Selection tools preserve the exact pixels picked across brush work and compatible AI edits. Local tools reshape pieces and preview color changes, simple lighting, background isolation, and pixel conversion. Drawing references remain separate from painted layers. Optional palettes and geometric drawing tools support arbitrary subjects. See the [Pass 5 completion report](pass-5-completion.md).
+
+Pass 6 adds a local artwork library. Single images, layered pieces, and assemblies can be reused with optional connection points, intended size, default placement, viewing direction, and fit labels. Copies remain editable and hold their own pixels and placement. The library can preview an explicit update to a newer source revision. See the [Pass 6 completion report](pass-6-completion.md).
 
 ## Drawing engine delivered in Pass 3
 
@@ -38,9 +42,10 @@ Adding a new artistic detail is an artwork operation. Setting the physical size 
 - Rectangular selections store four bounds. Irregular selections store a bit per pixel inside their bounds. Copies and transforms work with the affected image region. Large selection calculations and artwork adjustment previews can run while the interface redraws.
 - Artwork files that embed a drawing reference use a streamed version 3 header. Earlier version 1 and 2 files still load. Editable plans, locks, and visibility strength are saved with the drawing. Reference images are retained separately from the 256 MiB painted layer allowance and are measured when an old reference enters Undo.
 - Original creations use separate raster layers for each part when they fit comfortably in memory. At larger sizes the drawing copy groups parts into lower body, upper body, and head. The saved construction keeps each shape editable at every size.
+- Version 4 artwork stores compact PNG regions with canvas offsets. Reusable pieces and assemblies use the same validated, versioned project format and also carry source identity, revision and connection notes. A placed piece can use several small editable layers on a large canvas. Painting directly into a compact layer can expand that layer to the drawing dimensions. The current painted-layer and Undo budgets still apply.
 
 The [Pass 3 completion report](pass-3-completion.md) records measured Windows examples and screenshots. Future gains in crop size, history depth, or layer counts should be justified by actual tests before the studio offers those larger workloads. [Godot 4.5 ImageTexture documentation](https://docs.godotengine.org/en/4.5/classes/class_imagetexture.html)
 
 ## Future artwork tools
 
-Animation, automatic separation into reusable parts, custom garment fitting, and dedicated terrain tools remain future work. The general-purpose workspace can already accept descriptions of creatures, scenery, garments, and props. Future work can connect original bodies and custom components to Fashion Studio after placement and compatibility have been defined and verified.
+Pass 7 is planned to use saved names, viewing directions, connection points, rotation points, and piece relationships for movement, frames, and sprite sheets. Semantic extraction, more advanced fitting, dedicated terrain tools, and comprehensive collection and game export management remain future work.

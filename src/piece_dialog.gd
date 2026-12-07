@@ -15,6 +15,10 @@ var kind := "place"
 var suggested_name := "Artwork piece"
 var choices: Array[String] = []
 var accept_piece: Callable
+var extra_controls: Callable
+var placement_changed: Callable
+var initial_transform := {}
+var snap_step := 1
 var picture: Image
 var offset := Vector2i.ZERO
 var inputs := {}
@@ -42,7 +46,7 @@ var _layer_opacity := 1.0
 
 
 func _ready() -> void:
-	title = {"place": "Place artwork", "transform": "Move or reshape artwork", "colors": "Change colors", "light": "Add light and shadows", "isolate": "Remove the background", "convert": "Turn a picture into pixel art"}.get(kind, "Preview artwork")
+	title = {"place": "Place artwork", "component": "Place reusable artwork", "transform": "Move or reshape artwork", "colors": "Change colors", "light": "Add light and shadows", "isolate": "Remove the background", "convert": "Turn a picture into pixel art"}.get(kind, "Preview artwork")
 	max_size = Vector2i(890, 600)
 	ok_button_text = "Apply"
 	cancel_button_text = "Cancel"
@@ -66,7 +70,10 @@ func _ready() -> void:
 		_background = _texture(overview)
 		_result_preview.original = _background
 	_result_preview.moved.connect(func(delta: Vector2i) -> void: _set_position(_position() + delta))
-	_result_preview.show_handle = kind in ["place", "transform", "convert"]
+	_result_preview.show_handle = not _separate_only() and kind in ["place", "transform", "convert", "component"]
+	if _separate_only():
+		_result_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_result_preview.tool = -1
 	_result_preview.resized_by.connect(_resize_with_handle)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.x = 292
@@ -76,7 +83,9 @@ func _ready() -> void:
 	var margin := UI.margin(scroll, 4, 4, 10, 4)
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var controls := UI.column(margin, 6)
-	if kind in ["place", "transform", "convert"]:
+	if extra_controls.is_valid():
+		extra_controls.call(self, controls)
+	if kind in ["place", "transform", "convert", "component"]:
 		_build_transform(controls)
 	if kind in ["place", "isolate"]:
 		_build_isolation(controls)
@@ -111,6 +120,7 @@ func _ready() -> void:
 	_message = UI.wrapped("", 13, UI.ACCENT)
 	body.add_child(_message)
 	_set_position(origin)
+	_load_transform()
 	set_process(true)
 	_schedule()
 
@@ -189,9 +199,12 @@ func _color(parent: Node, key: String, caption: String, default: Color) -> Color
 
 
 func _build_transform(parent: Node) -> void:
-	parent.add_child(UI.wrapped("Drag to place the proposal. Drag its corner to resize it, or type exact values below.", 12))
-	_number(parent, "x", "Across", -4096, 4096, origin.x)
-	_number(parent, "y", "Down", -4096, 4096, origin.y)
+	if _separate_only():
+		parent.add_child(UI.wrapped("Choose the size and shape of the piece before opening it for editing.", 12))
+	else:
+		parent.add_child(UI.wrapped("Drag to place the proposal. Drag its corner to resize it, or type exact values below.", 12))
+		_number(parent, "x", "Across", -4096, 4096, origin.x)
+		_number(parent, "y", "Down", -4096, 4096, origin.y)
 	_last_size = source.get_size()
 	var wide := _number(parent, "width", "Width in pixels", 1, 4096, source.get_width())
 	var tall := _number(parent, "height", "Height in pixels", 1, 4096, source.get_height())
@@ -213,6 +226,28 @@ func _build_transform(parent: Node) -> void:
 		_number(section, "trim_" + edge, "Trim " + edge, 0, 4095, 0)
 	section.hide()
 	crop.item_selected.connect(func(index: int) -> void: section.visible = index == 1)
+
+
+func _load_transform() -> void:
+	if initial_transform.is_empty() or not inputs.has("width"):
+		return
+	var size_value: Vector2i = initial_transform.size
+	_last_size = size_value
+	inputs.width.set_value_no_signal(size_value.x)
+	inputs.height.set_value_no_signal(size_value.y)
+	inputs.angle.set_value_no_signal(initial_transform.angle)
+	inputs.shear.set_value_no_signal(initial_transform.shear)
+	inputs.flip_x.set_pressed_no_signal(initial_transform.flip_x)
+	inputs.flip_y.set_pressed_no_signal(initial_transform.flip_y)
+	inputs.opacity.set_value_no_signal(float(initial_transform.get("opacity", 1.0)) * 100.0)
+	var crop: Rect2i = initial_transform.crop
+	if crop != Rect2i(Vector2i.ZERO, source.get_size()):
+		inputs.crop.select(1)
+		inputs.crop.item_selected.emit(1)
+		inputs.trim_left.set_value_no_signal(crop.position.x)
+		inputs.trim_top.set_value_no_signal(crop.position.y)
+		inputs.trim_right.set_value_no_signal(source.get_width() - crop.end.x)
+		inputs.trim_bottom.set_value_no_signal(source.get_height() - crop.end.y)
 
 
 func _proportions(value: float, width: bool) -> void:
@@ -372,7 +407,13 @@ func _position() -> Vector2i:
 	return Vector2i(int(_number_value("x", origin.x)), int(_number_value("y", origin.y)))
 
 
-func _set_position(point: Vector2i) -> void:
+func _separate_only() -> bool:
+	return not overview and choices.size() == 1 and choices[0] == "Open as a separate drawing"
+
+
+func _set_position(point: Vector2i, snap := true) -> void:
+	if snap and snap_step > 1:
+		point = Vector2i((Vector2(point) / snap_step).round()) * snap_step
 	if inputs.has("x"):
 		inputs.x.set_value_no_signal(point.x)
 		inputs.y.set_value_no_signal(point.y)
@@ -391,6 +432,9 @@ func set_drawing_layers(back: Image, front: Image, selection: Selection, layer_o
 
 func _placement_changed() -> void:
 	_result_preview.position_in_drawing = _position() + offset
+	if picture and _separate_only():
+		_result_preview.extent = picture.get_size()
+		_result_preview.position_in_drawing = Vector2i.ZERO
 	_result_preview.opacity = _number_value("opacity", 100) / 100.0 * _layer_opacity
 	if picture and _preview_limit:
 		var dimensions := picture.get_size()
@@ -406,6 +450,8 @@ func _placement_changed() -> void:
 		_result_preview.picture = ImageTexture.create_from_image(masked)
 	elif picture:
 		_result_preview.picture = _texture(picture)
+	if placement_changed.is_valid():
+		placement_changed.call(self)
 	_result_preview.queue_redraw()
 
 
@@ -494,12 +540,15 @@ func _review_apply() -> void:
 		_message.text = "Move at least part of the proposal into the drawing first."
 		return
 	var clipped := action != "Open as a separate drawing" and not destination.encloses(proposed)
-	if not clipped and not action.begins_with("Replace"):
+	if not clipped and not action.begins_with("Replace") and not action.begins_with("Update"):
 		_apply(action)
 		return
 	_confirm = ConfirmationDialog.new()
 	_confirm.title = "Apply this change?"
-	_confirm.dialog_text = ("Pixels outside the drawing will be trimmed. " if clipped else "") + ("This replaces pixels on the selected layer. You can undo the change." if action.begins_with("Replace") else "Move the piece inward to keep all of it.")
+	var change := "This replaces pixels on the selected layer. You can undo the change." if action.begins_with("Replace") else "Move the piece inward to keep all of it."
+	if action.begins_with("Update"):
+		change = "This replaces the artwork in this placed copy with the current library version. You can undo the change."
+	_confirm.dialog_text = ("Pixels outside the drawing will be trimmed. " if clipped else "") + change
 	_confirm.ok_button_text = "Apply change"
 	_confirm.confirmed.connect(func() -> void: _confirm.queue_free(); _apply(action))
 	_confirm.canceled.connect(_confirm.queue_free)

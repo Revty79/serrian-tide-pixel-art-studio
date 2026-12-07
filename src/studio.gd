@@ -10,6 +10,8 @@ const Construction = preload("res://src/character_construction.gd")
 const ConstructionView = preload("res://src/construction_view.gd")
 const AssistedView = preload("res://src/assisted_view.gd")
 const LayerWorkflow = preload("res://src/layer_workflow.gd")
+const Components = preload("res://src/component_workflow.gd")
+const Library = preload("res://src/component_library.gd")
 
 const PRESETS := [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const PROJECT_EXTENSION := "pixelstudio"
@@ -17,7 +19,7 @@ const ART_FILTER := "*.pixelstudio ; Editable artwork"
 const CHARACTER_FILTER := "*.pixelcharacter ; Editable character"
 const CONSTRUCTION_FILTER := "*.pixelbuild ; Original character creation"
 const PNG_FILTER := "*.png ; PNG image"
-const IDEAS := ["Create clothing and equipment", "Terrain and tiles", "Animation", "Reusable parts"]
+const IDEAS := ["Terrain and tiles", "Animation"]
 const FUTURE := {
 	"Animation Studio": "A workspace for building motion one frame at a time. Explore the selectable sample frames in the Draw Artwork timeline.",
 	"Equipment Studio": "A workspace for drawing fantasy equipment. See how separate armor and weapon artwork fits together in the Fashion Studio demo.",
@@ -26,7 +28,6 @@ const FUTURE := {
 	"Object Studio": "A future workspace for props, decorations, and other objects. Draw Artwork supports layered object sketches today.",
 	"Effects Studio": "A future workspace for effects such as fire, light, and weather. See sample fire frames in the Draw Artwork timeline.",
 	"Icon Studio": "A future workspace for icon sets. Draw Artwork can create individual icons at a size you choose.",
-	"Asset Library": "A future place to browse reusable artwork. Your editable projects and exported images are files you save on this computer.",
 }
 
 var document: Artwork
@@ -35,11 +36,14 @@ var construction: Construction
 var preferences_path := "user://workspace.cfg"
 var creation_history_path := "user://creation-history"
 var offline_ai_path := "user://offline-ai"
+var component_library_path := "user://reusable-artwork"
 var _editor: Editor
 var _character: Character
 var _construction: ConstructionView
 var _assisted: AssistedView
 var _layer_work: LayerWorkflow
+var _components: Components
+var _fashion_custom := false
 var _welcome: ScrollContainer
 var _placeholder: CenterContainer
 var _placeholder_title: Label
@@ -110,6 +114,11 @@ func _ready() -> void:
 	_assisted.placement_requested.connect(_layer_work.place_result)
 	_assisted.advanced_conversion_requested.connect(_convert_reference)
 	_assisted.draw_requested.connect(func() -> void: _show_workspace("Draw Artwork"))
+	_components = Components.new()
+	_components.studio = self
+	add_child(_components)
+	_components.install(content, component_library_path)
+	_assisted.reusable_requested.connect(_components.from_ai)
 	_build_placeholder(content)
 	_show_workspace("Welcome")
 
@@ -148,7 +157,7 @@ func _populate_file_menu() -> void:
 		["Make the drawing larger or smaller", "scale"], ["Change the amount of drawing space", "space"],
 		["Choose the size of the finished picture", "export_size"],
 	]
-	if _workspace == "Fashion Studio":
+	if _workspace == "Fashion Studio" and not _fashion_custom:
 		options = [
 			["New character", "new"], ["Open character", "open"], ["Save editable character", "save"],
 			["Save character as…", "save_as"], ["Save finished image", "export"],
@@ -183,10 +192,11 @@ func _build_navigation(parent: Node) -> void:
 	var tabs := UI.row(UI.margin(bar, 8, 3, 8, 3), 2)
 	var group := ButtonGroup.new()
 	group.allow_unpress = true
-	var workspaces := ["Draw Artwork", "Create Artwork", "Original Character", "Fashion Studio"]
+	var workspaces := ["Draw Artwork", "Create Artwork", "Original Character", "Fashion Studio", "Asset Library"]
 	workspaces.append_array(FUTURE.keys())
 	for workspace in workspaces:
-		var button := UI.button(workspace, "Open %s." % workspace, _show_workspace.bind(workspace), "ghost")
+		var action := _components_browse if workspace == "Asset Library" else _show_workspace.bind(workspace)
+		var button := UI.button("Reusable artwork" if workspace == "Asset Library" else workspace, "Open %s." % workspace, action, "ghost")
 		button.name = workspace.replace(" ", "") + "Tab"
 		button.add_theme_font_size_override("font_size", 13)
 		button.custom_minimum_size.y = 33
@@ -231,6 +241,7 @@ func _build_welcome(parent: Node) -> void:
 	files.add_child(UI.button("Open saved work", "Open a saved drawing or character.", _request.bind("open_any"), "ghost", "folder"))
 	var picture_actions := UI.row(intro, 6)
 	picture_actions.add_child(UI.button("Turn a picture into pixel art", "Open the converter. Choose local tools or an AI request.", _show_conversion, "ghost", "import"))
+	picture_actions.add_child(UI.button("Browse reusable artwork", "Use artwork you saved earlier.", _components_browse, "ghost"))
 	UI.spacer(intro, 1, 9)
 	var preview := UI.panel(UI.INSET, 9, UI.LINE)
 	preview.custom_minimum_size.x = 420
@@ -255,7 +266,7 @@ func _build_welcome(parent: Node) -> void:
 	_welcome_card(cards, "Learn the basics", "Learn what the drawing tools do and how to save your work.", "Read the quick-start guide", _quick_start)
 	welcome.add_child(UI.label("Coming later", 18, UI.TEXT, "heading"))
 	var ideas := GridContainer.new()
-	ideas.columns = 4
+	ideas.columns = IDEAS.size()
 	ideas.add_theme_constant_override("h_separation", 8)
 	ideas.add_theme_constant_override("v_separation", 8)
 	welcome.add_child(ideas)
@@ -306,7 +317,7 @@ func _build_placeholder(parent: Node) -> void:
 func _show_workspace(workspace: String) -> void:
 	if _editor.canvas != null:
 		_editor.canvas.finish_gesture()
-	if _workspace == "Fashion Studio":
+	if _workspace == "Fashion Studio" and not _fashion_custom:
 		_character.flush_name()
 	elif _workspace == "Original Character":
 		_construction.flush_name()
@@ -314,16 +325,21 @@ func _show_workspace(workspace: String) -> void:
 	if workspace == "Draw Artwork" and document == null:
 		_install_document(Demo.landscape())
 		return
-	if workspace == "Fashion Studio" and character == null:
+	if workspace == "Fashion Studio" and character == null and not _fashion_custom:
 		_install_character(CharacterProfile.new())
 	if workspace == "Original Character" and construction == null:
 		_install_original(Construction.new())
 	_welcome.visible = workspace == "Welcome"
-	_editor.visible = workspace == "Draw Artwork"
+	_editor.visible = _drawing_workspace()
+	_editor.set_fashion_layout(workspace == "Fashion Studio" and _fashion_custom)
 	_assisted.visible = workspace == "Create Artwork"
-	_character.visible = workspace == "Fashion Studio"
+	_character.visible = workspace == "Fashion Studio" and not _fashion_custom
 	_construction.visible = workspace == "Original Character"
 	_placeholder.visible = FUTURE.has(workspace)
+	_components.view.visible = workspace == "Asset Library"
+	if _components.view.visible:
+		_components.view.fit = document.asset if document else {}
+		_components.view.refresh()
 	if _placeholder.visible:
 		_placeholder_title.text = workspace
 		_placeholder_summary.text = FUTURE[workspace]
@@ -331,9 +347,23 @@ func _show_workspace(workspace: String) -> void:
 		_workspace_buttons[item].set_pressed_no_signal(item == workspace)
 
 
-func _install_document(value: Artwork) -> void:
+func _drawing_workspace() -> bool:
+	return _workspace == "Draw Artwork" or (_workspace == "Fashion Studio" and _fashion_custom)
+
+
+func _components_browse() -> void:
+	_components.browse()
+
+
+func _show_demo_fashion() -> void:
+	_fashion_custom = false
+	_show_workspace("Fashion Studio")
+
+
+func _install_document(value: Artwork, workspace := "Draw Artwork") -> void:
 	document = value
-	_show_workspace("Draw Artwork")
+	_fashion_custom = value.asset.get("kind") == "character" and workspace == "Fashion Studio"
+	_show_workspace(workspace)
 	_editor.show_document(document)
 
 
@@ -353,6 +383,8 @@ func _request(action: String) -> void:
 		"export": _export_dialog()
 		"duplicate": _duplicate_drawing()
 		"scale", "space", "export_size": _size_dialog(action)
+		"pieces", "save_piece", "save_layer_piece", "save_area_piece", "save_layers_piece", "save_assembly", "edit_piece_details", "fit_piece", "copy_placed", "update_placed", "remove_placed", "recolor_placed", "raise_piece", "lower_piece", "hide_piece", "custom_fashion", "example_fashion", "copy_custom_drawing":
+			_components.action(action)
 		_: _layer_work.action(action)
 
 
@@ -658,7 +690,7 @@ func _choose_file(heading: String, filter: String, mode: FileDialog.FileMode, ha
 
 
 func _open_project_dialog() -> void:
-	_choose_file("Open an editable project", ART_FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_drawing)
+	_choose_file("Open an editable project", ART_FILTER + "\n" + Components.PORTABLE_FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_drawing)
 
 
 func _open_drawing(file_path: String) -> void:
@@ -666,18 +698,22 @@ func _open_drawing(file_path: String) -> void:
 	if result.has("error"):
 		_report_problem("Could not open artwork", "The drawing could not be read. Choose a drawing saved by Pixel Art Studio or try an earlier copy.", result.error)
 		return
-	_install_document(result.document)
+	var opened: Artwork = result.document
+	_install_document(opened, "Fashion Studio" if opened.asset.get("kind") == "character" else "Draw Artwork")
+	if not document.asset.is_empty():
+		document.title = document.asset.name
+		_editor._refresh_layers(false)
 	_remember(file_path, document.title, "Drawing")
 	_editor.set_notice("Opened the editable drawing with all its layers.")
 
 
 func _open_any_dialog() -> void:
-	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
+	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER + "\n" + Components.PORTABLE_FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
 
 
 func _open_saved_path(file_path: String) -> void:
 	match file_path.get_extension().to_lower():
-		PROJECT_EXTENSION: _protect_changes(_open_drawing.bind(file_path))
+		PROJECT_EXTENSION, Library.PIECE_EXT, Library.ASSEMBLY_EXT: _protect_changes(_open_drawing.bind(file_path))
 		CharacterProfile.EXTENSION: _protect_character(_open_character.bind(file_path))
 		Construction.EXTENSION: _protect_original(_open_original.bind(file_path))
 		_: _report_problem("Could not open this file", "Choose saved work from Draw Artwork, Original Character, or Fashion Studio. To open a PNG, use Import a picture.")
@@ -711,15 +747,22 @@ func _save(force_picker := false, proceed := Callable()) -> void:
 	if document == null:
 		_report_problem("No artwork to save", "Create or open artwork first.")
 		return
+	if not force_picker and _components.editing_library(document):
+		_components.edit_details(proceed)
+		return
 	if not force_picker and not document.path.is_empty():
 		_save_to(document.path, proceed)
 		return
-	_choose_file("Save editable artwork", ART_FILTER, FileDialog.FILE_MODE_SAVE_FILE,
-		_save_to.bind(proceed), _file_stem(document.title) + "." + PROJECT_EXTENSION)
+	var extension := PROJECT_EXTENSION
+	if not document.asset.is_empty():
+		extension = Library.PIECE_EXT if document.asset.kind == "piece" else Library.ASSEMBLY_EXT
+	_choose_file("Save editable artwork", ART_FILTER + "\n" + Components.PORTABLE_FILTER, FileDialog.FILE_MODE_SAVE_FILE,
+		_save_to.bind(proceed), _file_stem(document.title) + "." + extension)
 
 
 func _save_to(file_path: String, proceed: Callable) -> void:
-	if file_path.get_extension().to_lower() != PROJECT_EXTENSION:
+	var extension := file_path.get_extension().to_lower()
+	if extension not in [PROJECT_EXTENSION, Library.PIECE_EXT, Library.ASSEMBLY_EXT] or (extension != PROJECT_EXTENSION and document.asset.is_empty()):
 		_report_problem("Choose an editable drawing file", "Keep the suggested file ending so you can open and edit this drawing later.")
 		return
 	if _same_path(file_path, document.protected_path):
@@ -730,6 +773,8 @@ func _save_to(file_path: String, proceed: Callable) -> void:
 		_report_problem("Could not save artwork", "There is not enough memory to prepare this drawing. Close another app and try again." if error == ERR_OUT_OF_MEMORY else "Check that the folder has space and that the file is not open in another app. You can also choose another folder.", error_string(error))
 		return
 	document.mark_saved(file_path)
+	if not document.asset.is_empty():
+		document.title = document.asset.name
 	_remember(file_path, document.title, "Drawing")
 	_editor.show_saved_status()
 	if proceed.is_valid():
@@ -761,8 +806,8 @@ func _file_stem(title: String) -> String:
 func _same_path(left: String, right: String) -> bool:
 	if right.is_empty():
 		return false
-	left = left.replace("\\", "/").simplify_path()
-	right = right.replace("\\", "/").simplify_path()
+	left = ProjectSettings.globalize_path(left).replace("\\", "/").simplify_path()
+	right = ProjectSettings.globalize_path(right).replace("\\", "/").simplify_path()
 	return left.nocasecmp_to(right) == 0 if OS.get_name() == "Windows" else left == right
 
 
@@ -775,12 +820,13 @@ func _duplicate_drawing() -> void:
 		if copy == null:
 			_report_problem("Could not duplicate drawing", "There is not enough memory for a second drawing at this size. Close another app and try again.")
 			return
-		_install_document(copy)
+		_install_document(copy, "Fashion Studio" if copy.asset.get("kind") == "character" and _workspace == "Fashion Studio" else "Draw Artwork")
 		_editor.set_notice("This copy can be saved under a new name.")
 	, false)
 
 
 func _install_character(profile: CharacterProfile, first_step := 0) -> void:
+	_fashion_custom = false
 	character = profile
 	_character.set_profile(profile, first_step)
 	if _workspace != "Fashion Studio":
@@ -884,6 +930,8 @@ func _constr_notice(message: String) -> void:
 func _request_character(action: String) -> void:
 	_character.flush_name()
 	match action:
+		"custom_fashion": _components.browse("body")
+		"open_custom": _protect_changes(_open_project_dialog)
 		"new":
 			_protect_character(func() -> void: _install_character(CharacterProfile.new()))
 		"open":
@@ -1056,6 +1104,7 @@ func _quick_start() -> void:
 		["Build a picture in layers", "Imagine the sky, a building, and its lights on separate clear sheets. Plan your own sheets with Build in layers, or add a sheet and begin. Use the eye to show it, and Lock to protect it."],
 		["Change just one part", "Trace around the part with Freehand Selection. Draw inside it, or choose Adjust artwork to move the part, change colors, or add lighting. Clear the selection to draw anywhere again."],
 		["Place an imported or generated piece", "Use Preview placement to move, resize, or remove the background. Add as a new layer keeps the other layers intact. For online AI, review what will be sent and the estimated cost."],
+		["Save a piece for another picture", "Save for reuse keeps selected pixels or whole layers. In Reusable artwork, choose Add to my drawing. Mark a connection such as a door threshold or a hand grip to line two pieces up in the preview."],
 		["Move around your drawing", "Scroll to look closer. Hold Space and drag to move around.\nFit view centers the drawing. Grid shows the small squares."],
 		["Save your work", "Save keeps the parts you can change. Saving a finished image\nmakes a separate picture you can share."],
 	]:
@@ -1090,7 +1139,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_O: _workspace_action("open" if _workspace != "Welcome" else "open_any")
 			KEY_S: _workspace_action("save_as" if event.shift_pressed else "save")
 			KEY_Z:
-				if _workspace == "Draw Artwork":
+				if _drawing_workspace():
 					if event.shift_pressed:
 						_editor.redo()
 					else:
@@ -1106,19 +1155,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 					else:
 						_construction.undo()
 			KEY_Y:
-				if _workspace == "Draw Artwork":
+				if _drawing_workspace():
 					_editor.redo()
 				elif _workspace == "Fashion Studio":
 					_character.redo()
 				elif _workspace == "Original Character":
 					_construction.redo()
 			KEY_A, KEY_C, KEY_X, KEY_V, KEY_D:
-				if _workspace != "Draw Artwork":
+				if not _drawing_workspace():
 					return
 				_editor.perform({KEY_A: "select_all", KEY_C: "copy", KEY_X: "cut", KEY_V: "paste", KEY_D: "select_none"}[event.keycode])
 			_: return
 		get_viewport().set_input_as_handled()
-	elif _workspace == "Draw Artwork" and not event.alt_pressed:
+	elif _drawing_workspace() and not event.alt_pressed:
 		if event.keycode == KEY_DELETE:
 			_editor.perform("delete")
 			get_viewport().set_input_as_handled()
@@ -1127,7 +1176,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _workspace_action(action: String) -> void:
-	if _workspace == "Fashion Studio":
+	if _workspace == "Fashion Studio" and not _fashion_custom:
 		_request_character(action)
 	elif _workspace == "Original Character":
 		_request_original(action)

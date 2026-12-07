@@ -8,6 +8,7 @@ signal plan_requested
 signal draw_requested
 signal placement_requested(picture: Image, job: Dictionary)
 signal advanced_conversion_requested(picture: Image, title: String, path: String)
+signal reusable_requested(picture: Image, job: Dictionary)
 
 const Artwork = preload("res://src/artwork.gd")
 const Art = preload("res://src/assisted_art.gd")
@@ -80,6 +81,7 @@ var _pixelate_result: Button
 var _accept_new: Button
 var _accept_layer: Button
 var _place_result: Button
+var _make_reusable: Button
 var _convert_advanced: Button
 var _leave_layer: Button
 var _reject: Button
@@ -267,10 +269,14 @@ func _build_review(body: Node) -> void:
 	actions.add_child(_accept_layer)
 	_reject = UI.button("Reject", "Dismiss this preview and keep your drawing. History keeps the result until you delete it there.", _reject_result, "ghost")
 	actions.add_child(_reject)
+	var reuse := UI.row(column, 5)
+	_make_reusable = UI.button("Edit as a reusable piece", "Open a generated or converted picture for isolation, editing, and saving in your artwork library.", _edit_reusable)
+	_make_reusable.name = "AssistReusablePiece"
+	reuse.add_child(_make_reusable)
 	var next := UI.row(column, 5)
 	_place_result = UI.button("Preview placement", "Position and refine this result before adding it to your drawing.", _preview_placement, "primary")
 	_place_result.name = "AssistPlacePiece"
-	next.add_child(_place_result)
+	reuse.add_child(_place_result)
 	_variation = UI.button("Use result for a variation", "Use this image and description as the next starting point.", _variation_from_result, "ghost")
 	next.add_child(_variation)
 	_pixelate_result = UI.button("Convert result to pixel art", "Use this picture in the local converter and preview simpler colors and pixel detail.", _convert_result, "ghost")
@@ -372,6 +378,7 @@ func _refresh_actions() -> void:
 	_accept_layer.disabled = prepared == null or (_protected_result() and int(result_job.get("source_id", 0)) == 0)
 	_accept_layer.visible = not result_job.has("layer_context")
 	_place_result.visible = result != null
+	_make_reusable.visible = result != null
 	_reject.disabled = result == null
 	_variation.disabled = result == null
 	_variation.visible = result != null
@@ -745,6 +752,11 @@ func _add_layer() -> void:
 func _preview_placement() -> void:
 	if result:
 		placement_requested.emit(result, result_job)
+
+
+func _edit_reusable() -> void:
+	if result:
+		reusable_requested.emit(result, result_job)
 
 
 func _reject_result() -> void:

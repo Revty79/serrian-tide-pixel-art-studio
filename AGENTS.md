@@ -13,11 +13,13 @@
 
 ## Project boundaries
 
+- Pixel Art Studio V1 is the working standalone prototype. Complete the ten authorized development passes in order before the owner's extensive usability testing and production refinement. Each pass still ends at its own authorization boundary.
 - Keep Pixel Art Studio a standalone Godot 4 and GDScript desktop application with the Compatibility renderer. Preserve local operation and independence from the Serrian Tide website, Atlas, and RPG Creator.
 - Preserve editable artwork separately from exported images. Protect imported originals, warn before discarding unsaved work, and ask before destructive actions.
 - Treat demonstration artwork as temporary. Permanent character proportions, artwork standards, animation specifications, and equipment rules require owner approval.
 - Develop and publish on `main`. Complete all authorized work without pausing for routine implementation decisions. Verification checkpoints require a pause only when the owner explicitly reserves approval. Stop at the end of the authorized pass or at an explicit review boundary before starting another pass.
 - Preserve original pictures, artwork layers, and editable project files throughout previews and failed operations. Ask before destructive changes, and use Undo or a separate editable copy to make experimentation safe.
+- Keep reusable artwork portable and suitable for any subject. Existing placements own their editable pixels. Reusable source updates need an explicit preview and approval before replacing a placed copy. Keep attachment, fit, and intended-size notes optional.
 
 ## Online and offline artwork assistance
 

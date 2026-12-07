@@ -16,6 +16,8 @@ var backdrop := 0
 var tool := 0
 var show_handle := false
 var marks: Array[Dictionary] = []
+var points: Array[Dictionary] = []
+var grid_step := 0
 var _drag := false
 var _start := Vector2i.ZERO
 var _delta := Vector2i.ZERO
@@ -49,6 +51,16 @@ func _draw() -> void:
 					draw_rect(Rect2(frame.position + Vector2(x, y) * 12, Vector2(12, 12)).intersection(frame), Color("#474d5e"))
 	if original:
 		draw_texture_rect(original, frame, false)
+	if grid_step > 0:
+		var gap := _scale() * grid_step
+		if gap >= 4.0:
+			var grid_color := Color(0.57, 0.78, 0.81, 0.25)
+			for x in range(1, ceili(frame.size.x / gap)):
+				var x_pos := frame.position.x + x * gap
+				draw_line(Vector2(x_pos, frame.position.y), Vector2(x_pos, frame.end.y), grid_color)
+			for y in range(1, ceili(frame.size.y / gap)):
+				var y_pos := frame.position.y + y * gap
+				draw_line(Vector2(frame.position.x, y_pos), Vector2(frame.end.x, y_pos), grid_color)
 	if picture:
 		var offset := _delta if _drag and tool == 0 and not _resize else Vector2i.ZERO
 		var growth := _delta if _drag and _resize else Vector2i.ZERO
@@ -66,6 +78,13 @@ func _draw() -> void:
 	for mark in marks:
 		var area: Rect2i = mark.area
 		draw_rect(Rect2(frame.position + Vector2(area.position) * _scale(), Vector2(area.size) * _scale()), mark.ink, false, 1.5)
+	for mark in points:
+		var at := frame.position + (Vector2(mark.pixel) + Vector2(0.5, 0.5)) * _scale()
+		var ink: Color = mark.get("ink", Color("#86e5e1"))
+		draw_circle(at, 5, Color("#1b2837"))
+		draw_arc(at, 4.0, 0, TAU, 12, ink, 2.0, true)
+		draw_line(at, at + Vector2.from_angle(deg_to_rad(float(mark.get("direction", 0)))) * 13.0, ink, 2.0)
+		draw_string(ThemeDB.fallback_font, at + Vector2(7, -5), mark.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
 	if _drag and tool >= 2:
 		var region := Rect2(Vector2(_start.min(_start + _delta)), Vector2(_delta.abs() + Vector2i.ONE))
 		draw_rect(Rect2(frame.position + region.position * _scale(), region.size * _scale()), Color("#7be4e9") if tool == 2 else Color("#ea9e99"), false, 2.0)

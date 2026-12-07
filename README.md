@@ -1,6 +1,6 @@
 # Pixel Art Studio
 
-A standalone desktop studio for drawing pixel art and building original characters from editable shapes. It runs locally in Godot 4 with the Compatibility renderer.
+A standalone desktop studio for drawing pixel art, creating original characters, and building pictures with reusable artwork. The V1 prototype runs locally in Godot 4 with the Compatibility renderer.
 
 ## Launch on Windows
 
@@ -46,6 +46,17 @@ From the repository folder on any Windows computer, you can also launch the proj
 
 - Open **Fashion Studio** to customize a character with the available hair, outfits, and equipment. The guided suggestions and individual choices are both available.
 - Existing `.pixelcharacter` files open in Fashion Studio. Save your selections, make a separate variation or drawing copy, or export a transparent picture.
+- **Dress my own character** starts with a body from your reusable artwork. Add your own hair, clothes, and equipment with **Add clothing or gear**. If you marked connection points on both pieces, you can line them up in the placement preview and fine-tune the result. Save your character as editable assembled artwork or keep it in the library.
+
+## Create and reuse your own artwork
+
+1. Draw or import artwork. In **Draw Artwork → Reusable pieces**, choose **Save for reuse**, **Save current layer for reuse**, **Save selected pixels for reuse**, or **Choose layers to save for reuse**. Use Freehand Selection for an irregular shape. If a background is in the way, remove it and clean the edges before saving. For a generated picture, choose **Edit as a reusable piece** in Create Artwork.
+2. Give your piece a name. You can organize it with your own categories, collections, and tags. Use **Connections** to click and name places where pieces meet. **Size and fit** keeps optional physical dimensions, viewing direction, and your own fit notes. The preview grid shows pixel size.
+3. Open **Reusable artwork** to browse your pieces, search names and tags, or filter by category, collection, favorites, and recent use. Choose **Add to my drawing**, then move or resize the preview and accept it. If both pieces have connection points, choose the two points and press **Connect these points**.
+4. Select a layer belonging to a placed piece and use **Placed piece actions** to move, recolor, duplicate, hide, reorder, or remove that copy. Individual layers also work with the usual drawing tools. **Update from the library** previews a newer source revision and asks before replacing the copy.
+5. Use **Save as a reusable assembly** to keep the whole arrangement together. **Save portable copy** exports an editable `.pixelpiece` or `.pixelassembly` file. It contains the artwork and its settings, including the placed layers needed to reopen it on another computer.
+
+A connection point helps line up two places in a preview. Fitting details such as garment shape and viewing angle are choices you can make with the manual tools. Extracted pieces contain the pixels you selected. Use an individual AI request if you want to create a new version of artwork that a foreground object hides.
 
 ## Draw from scratch
 
@@ -75,10 +86,13 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_4.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_4b.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_5.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_6.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_3.gd --quit-after 900 -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_4.gd --quit-after 2700 -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_5.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_5.gd -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_6.gd -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_6.gd -- --desktop
 ```
 
-See the [Pass 5 completion report and desktop captures](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).
+See the [Pass 6 completion report and desktop captures](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).

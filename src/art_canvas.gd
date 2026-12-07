@@ -100,7 +100,7 @@ func _update_drawing_texture() -> void:
 				_tiles.erase(point)
 	else:
 		var image: Image = document.layers[document.selected].image
-		if _textures[document.selected] == null:
+		if _textures[document.selected] == null or Vector2i(_textures[document.selected].get_size()) != image.get_size():
 			_textures[document.selected] = ImageTexture.create_from_image(image)
 		else:
 			_textures[document.selected].update(image)
@@ -316,7 +316,9 @@ func _draw() -> void:
 	else:
 		for index in range(_textures.size()):
 			if _textures[index] and document.layers[index].visible:
-				draw_texture_rect(_textures[index], area, false, Color(1, 1, 1, document.layers[index].opacity))
+				var layer := document.layers[index]
+				var region := Rect2(origin + Vector2(layer.offset) * zoom, _textures[index].get_size() * zoom)
+				draw_texture_rect(_textures[index], region, false, Color(1, 1, 1, layer.opacity))
 	if grid and zoom >= 4.0:
 		_draw_grid(area)
 	if _gesture == "Rectangle" or _gesture == "Straight Line":
@@ -430,11 +432,11 @@ func _handle_button(event: InputEventMouseButton) -> void:
 		_pick_color(point)
 		return
 	if tool == "Color Selection":
-		var image: Image = document.layers[document.selected].image
+		if document.large() and not Artwork.memory_available(Artwork.pixel_bytes(document.dimensions) * 2):
+			notice.emit("There is not enough room to pick connected colors on this layer. Try a box or freehand selection.")
+			return
+		var image := document.layer_full_image(document.selected)
 		if image and document.large():
-			if not Artwork.memory_available(Artwork.pixel_bytes(document.dimensions) * 2):
-				notice.emit("There is not enough room to pick connected colors on this layer. Try a box or freehand selection.")
-				return
 			_start_selection_work(Selection.connected.bind(image.duplicate(), point, selection_tolerance), true)
 			return
 		var next: Selection = Selection.connected(image, point, selection_tolerance) if image else Selection.rectangle(Rect2i(Vector2i.ZERO, document.dimensions))
