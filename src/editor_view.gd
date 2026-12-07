@@ -5,6 +5,7 @@ const Canvas = preload("res://src/art_canvas.gd")
 const Demo = preload("res://src/demo_art.gd")
 const UI = preload("res://src/studio_style.gd")
 const PixelPreview = preload("res://src/pixel_preview.gd")
+const Selection = preload("res://src/art_selection.gd")
 
 const TOOLS := [
 	["Pencil", "pencil", "B", "Paint on the selected layer. Drag to draw a stroke.", KEY_B],
@@ -14,6 +15,13 @@ const TOOLS := [
 	["Straight Line", "line", "L", "Drag between two points to draw a straight line.", KEY_L],
 	["Rectangle", "rectangle", "R", "Drag between opposite corners to draw a rectangle.", KEY_R],
 	["Pan Canvas", "pan", "H", "Drag to move your view around the canvas.", KEY_H],
+	["Box Selection", "rectangle", "M", "Drag a box around the pixels you want to edit.", KEY_M],
+	["Freehand Selection", "pencil", "Q", "Trace around an area and release to select the inside.", KEY_Q],
+	["Color Selection", "picker", "W", "Click a color to select the area of matching pixels connected to it.", KEY_W],
+	["Ellipse", "rectangle", "O", "Drag to make a circle or oval. Adjust its corners, then apply the shape.", KEY_O],
+	["Polygon", "line", "G", "Click to place corners. Drag a corner to adjust it, then apply the shape.", KEY_G],
+	["Freeform Shape", "pencil", "K", "Trace your own shape, release, then apply it once the preview looks right.", KEY_K],
+	["Curve", "line", "U", "Click to add points to a smooth line. Drag points to refine the curve.", KEY_U],
 ]
 const PALETTE := [
 	"#191d2a", "#34394e", "#555c78", "#7b849e", "#afb9cc", "#e8e8ee", "#f6e1cb", "#fff6e7",
@@ -49,6 +57,12 @@ var _rename: Button
 var _remove: Button
 var _timeline_preview: PixelPreview
 var _timeline_caption: Label
+var _shape_actions: HBoxContainer
+var _selection_options: VBoxContainer
+var _selected_info: Label
+var _lock: CheckButton
+var _opacity: SpinBox
+var clipboard: Dictionary = {}
 
 
 func _ready() -> void:
@@ -101,15 +115,23 @@ func _build_tools(parent: Node) -> void:
 	var panel := UI.panel()
 	panel.custom_minimum_size.x = 157
 	parent.add_child(panel)
-	var options := UI.column(UI.margin(panel, 10, 12, 10, 12), 6)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	panel.add_child(scroll)
+	var options := UI.column(UI.margin(scroll, 7, 9, 7, 9), 4)
+	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	options.add_child(UI.label("Drawing tools", 15, UI.TEXT, "heading"))
 	UI.spacer(options, 1, 3)
 	var group := ButtonGroup.new()
 	for tool in TOOLS:
 		var name_value: String = tool[0]
+		if name_value in ["Box Selection", "Ellipse"]:
+			options.add_child(HSeparator.new())
+			options.add_child(UI.label("Select pixels" if name_value == "Box Selection" else "Draw shapes", 13, UI.MUTED, "heading"))
 		var button := UI.button(TOOL_LABELS.get(name_value, name_value), "%s (%s)" % [tool[3], tool[2]], _choose_tool.bind(name_value), "ghost", tool[1])
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size.y = 37
+		button.custom_minimum_size.y = 30
 		button.toggle_mode = true
 		button.button_group = group
 		button.shortcut_in_tooltip = false
@@ -128,9 +150,13 @@ func _build_tools(parent: Node) -> void:
 func _build_canvas(parent: Node) -> void:
 	var panel := UI.panel(UI.HEADER)
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.custom_minimum_size = Vector2(370, 265)
+	panel.custom_minimum_size = Vector2(345, 265)
 	parent.add_child(panel)
 	var column := UI.column(UI.margin(panel, 1, 1, 1, 1), 0)
+	var goals := UI.row(UI.margin(column, 8, 6, 8, 0), 5)
+	_make_menu(goals, "Build in layers", [["Plan my picture", "layer_plan"], ["Create something on a new layer", "ai_new"], ["Change this layer", "ai_layer"], ["Improve this selected part", "ai_selection"], ["Make another version", "ai_variation"], ["Use a picture as my drawing reference", "reference"]])
+	_make_menu(goals, "Selection", [["Select all", "select_all"], ["Clear selection", "select_none"], ["Reverse selection", "select_reverse"], ["Copy pixels (Ctrl+C)", "copy"], ["Cut pixels (Ctrl+X)", "cut"], ["Paste pixels (Ctrl+V)", "paste"], ["Delete selected pixels", "delete"], ["Move or reshape", "transform"], ["Duplicate selected pixels", "duplicate_piece"], ["Copy to a new layer", "copy_layer"], ["Open as a separate drawing", "copy_drawing"]])
+	_make_menu(goals, "Adjust artwork", [["Move or reshape", "transform"], ["Change colors", "colors"], ["Add light and shadows", "light"], ["Remove the background", "isolate"], ["Turn into pixel art", "convert_piece"]])
 	var toolbar := UI.row(UI.margin(column, 9, 5, 9, 5), 5)
 	_undo = UI.button("Undo", "Reverse the last artwork change (Ctrl+Z).", undo, "", "undo")
 	_redo = UI.button("Redo", "Restore the last reversed change (Ctrl+Shift+Z).", redo, "", "redo")
@@ -159,7 +185,8 @@ func _build_canvas(parent: Node) -> void:
 		var percent := value * 100.0
 		_zoom.text = ("%d%%" % int(percent)) if is_equal_approx(percent, roundf(percent)) else ("%0.1f%%" % percent)
 	)
-	canvas.pixels_committed.connect(_update_document_status)
+	canvas.pixels_committed.connect(_pixels_committed)
+	canvas.selection_changed.connect(_update_selection)
 	canvas.color_sampled.connect(_set_color)
 	canvas.notice.connect(set_notice)
 
@@ -168,6 +195,62 @@ func _toggle_grid() -> void:
 	canvas.grid = not canvas.grid
 	canvas.queue_redraw()
 	set_notice("Grid on. Pixel outlines appear when zoomed in." if canvas.grid else "Grid off.")
+
+
+func _make_menu(parent: Node, caption: String, items: Array) -> void:
+	var menu := MenuButton.new()
+	menu.text = caption
+	var popup := menu.get_popup()
+	for item in items:
+		popup.add_item(item[0])
+	popup.id_pressed.connect(func(index: int) -> void: perform(items[index][1]))
+	parent.add_child(menu)
+
+
+func perform(action: String) -> void:
+	if not document:
+		return
+	canvas.finish_gesture()
+	match action:
+		"select_all": canvas.set_selection(Selection.rectangle(Rect2i(Vector2i.ZERO, document.dimensions)))
+		"select_none": canvas.set_selection(null)
+		"select_reverse": canvas.reverse_selection()
+		"copy", "cut", "delete":
+			if not canvas.selection:
+				set_notice("Select the pixels you want first.")
+				return
+			if action == "copy" or action == "cut":
+				clipboard = document.layer_piece(canvas.selection)
+			var issue := "" if action == "copy" else document.clear_piece(canvas.selection)
+			_layer_change(issue, "Selected pixels copied." if action == "copy" else "Selected pixels removed. Choose Undo to restore them.")
+		"duplicate_layer": _layer_change(document.duplicate_layer(), "Layer duplicated. Its pixels can be edited separately.")
+		"clear_layer": _confirm_action("Clear this layer?", "Clear all pixels on the selected layer. You can undo this change.", func() -> void: _layer_change(document.clear_piece(), "Layer cleared."))
+		"merge_layer": _confirm_action("Join these layers?", "Join the selected layer with the one below. They will become one editable layer. You can undo this change.", func() -> void: _layer_change(document.merge_down(), "Layers joined."))
+		_: file_action.emit(action)
+
+
+func _confirm_action(heading: String, description: String, work: Callable) -> void:
+	var confirmation := ConfirmationDialog.new()
+	confirmation.title = heading
+	confirmation.dialog_text = description
+	confirmation.confirmed.connect(func() -> void:
+		work.call()
+		confirmation.queue_free()
+	)
+	confirmation.canceled.connect(confirmation.queue_free)
+	add_child(confirmation)
+	confirmation.popup_centered()
+
+
+func _layer_change(problem: String, success: String) -> void:
+	if problem.is_empty():
+		_refresh_layers()
+	set_notice(success if problem.is_empty() else problem)
+
+
+func _update_selection() -> void:
+	if _selected_info:
+		_selected_info.text = "Selected area · %d × %d px" % [canvas.selection.bounds.size.x, canvas.selection.bounds.size.y] if canvas.selection else "No pixels selected"
 
 
 func _build_timeline(parent: Node) -> void:
@@ -262,6 +345,27 @@ func _build_properties(parent: Node) -> void:
 	_rectangle_controls.toggled.connect(func(value: bool) -> void: canvas.filled_rectangle = value)
 	_rectangle_controls.hide()
 	sections.add_child(_rectangle_controls)
+	_shape_actions = UI.row(sections, 5)
+	_shape_actions.add_child(UI.button("Apply shape", "Turn this shape into editable pixels.", canvas.apply_shape, "primary"))
+	_shape_actions.add_child(UI.button("Cancel", "Dismiss the shape preview.", canvas.cancel_shape))
+	_shape_actions.hide()
+	var assistance := UI.row(sections, 5)
+	for axis in ["Across", "Down", "Snap"]:
+		var toggle := UI.button(axis, "Mirror the drawing stroke %s the center." % axis.to_lower() if axis != "Snap" else "Place points at four-pixel grid intervals.", func() -> void: pass, "ghost")
+		toggle.toggle_mode = true
+		toggle.toggled.connect(func(value: bool) -> void:
+			match axis:
+				"Across": canvas.mirror_x = value
+				"Down": canvas.mirror_y = value
+				"Snap": canvas.grid_snap = 4 if value else 1
+			canvas.queue_redraw()
+		)
+		assistance.add_child(toggle)
+	_selected_info = UI.label("No pixels selected", 12, UI.MUTED)
+	sections.add_child(_selected_info)
+	_selection_options = UI.column(sections, 5)
+	_make_selection_options(_selection_options)
+	_selection_options.hide()
 	sections.add_child(HSeparator.new())
 	row = UI.row(sections)
 	row.add_child(UI.label("Layers", 16, UI.TEXT, "heading"))
@@ -276,8 +380,46 @@ func _build_properties(parent: Node) -> void:
 	_remove = UI.button("", "Remove the selected layer after confirming.", _remove_layer, "", "trash")
 	for button in [_add, _up, _down, _rename, _remove]:
 		actions.add_child(button)
+	_make_menu(sections, "Layer actions", [["Duplicate this layer", "duplicate_layer"], ["Clear this layer", "clear_layer"], ["Join with layer underneath", "merge_layer"], ["Import picture as layer", "import_layer"], ["Export this layer", "export_layer"], ["Copy layer between drawings", "copy_whole_layer"], ["Paste copied layer", "paste_layer"], ["Manage drawing reference", "reference"]])
+	var properties := UI.row(sections, 6)
+	_lock = CheckButton.new()
+	_lock.text = "Lock"
+	_lock.tooltip_text = "Protect this layer from accidental pixel changes."
+	_lock.toggled.connect(func(value: bool) -> void:
+		document.set_layer_properties(float(document.layers[document.selected].opacity), value)
+		_refresh_layers(false)
+	)
+	properties.add_child(_lock)
+	properties.add_child(UI.label("Visibility", 12, UI.MUTED))
+	_opacity = SpinBox.new()
+	_opacity.min_value = 0
+	_opacity.max_value = 100
+	_opacity.value = 100
+	_opacity.suffix = "%"
+	_opacity.tooltip_text = "Change how strongly this layer shows through."
+	_opacity.value_changed.connect(func(value: float) -> void:
+		document.set_layer_properties(value / 100.0, document.layers[document.selected].locked)
+		canvas.refresh_layers()
+		_update_document_status()
+	)
+	properties.add_child(_opacity)
 	_layer_rows = UI.column(sections, 4)
 	sections.add_child(UI.wrapped("Higher layers appear over lower layers.", 12))
+
+
+func _make_selection_options(parent: Node) -> void:
+	var mode := OptionButton.new()
+	for value in ["Start a new selection", "Add to the selection", "Remove from the selection"]:
+		mode.add_item(value)
+	mode.item_selected.connect(func(value: int) -> void: canvas.selection_mode = value)
+	parent.add_child(mode)
+	var row := UI.row(parent, 5)
+	row.add_child(UI.label("Similar colors", 12, UI.MUTED))
+	var tolerance := SpinBox.new()
+	tolerance.max_value = 100
+	tolerance.suffix = "%"
+	tolerance.value_changed.connect(func(value: float) -> void: canvas.selection_tolerance = value / 100.0)
+	row.add_child(tolerance)
 
 
 func _build_status() -> void:
@@ -336,14 +478,20 @@ func select_tool_shortcut(key: Key) -> bool:
 
 func _choose_tool(value: String) -> void:
 	canvas.set_tool(value)
-	var button := find_child(value.replace(" ", "") + "Tool", true, false) as Button
-	button.set_pressed_no_signal(true)
+	if value == "Freeform Shape":
+		_rectangle_controls.set_pressed_no_signal(true)
+		canvas.filled_rectangle = true
+	for entry in TOOLS:
+		var other := find_child(str(entry[0]).replace(" ", "") + "Tool", true, false) as Button
+		other.set_pressed_no_signal(entry[0] == value)
 	for entry in TOOLS:
 		if entry[0] == value:
 			_tool_hint.text = entry[3]
 			break
-	_brush_controls.visible = value == "Pencil" or value == "Eraser"
-	_rectangle_controls.visible = value == "Rectangle"
+	_brush_controls.visible = value in ["Pencil", "Eraser", "Straight Line", "Rectangle"] or value in Canvas.SHAPES
+	_rectangle_controls.visible = value == "Rectangle" or (value in Canvas.SHAPES and value != "Curve")
+	_shape_actions.visible = value in Canvas.SHAPES
+	_selection_options.visible = value in Canvas.SELECTION_TOOLS
 
 
 func undo() -> void:
@@ -372,6 +520,8 @@ func _move_layer(offset: int) -> void:
 
 func _select_layer(index: int) -> void:
 	canvas.finish_gesture()
+	if document.selected != index:
+		canvas.cancel_shape()
 	document.selected = index
 	_refresh_layer_actions()
 
@@ -423,7 +573,7 @@ func _refresh_layers(refresh_canvas := true) -> void:
 	if _display_size != document.dimensions:
 		_display_size = document.dimensions
 		_size.text = "%d × %d px" % [_display_size.x, _display_size.y]
-		canvas.fit()
+		canvas.set_document(document)
 	if refresh_canvas:
 		canvas.refresh_layers()
 	for child in _layer_rows.get_children():
@@ -435,7 +585,16 @@ func _refresh_layers(refresh_canvas := true) -> void:
 		var row := UI.row(_layer_rows, 4)
 		var hint := "Hide" if layer.visible else "Show"
 		row.add_child(UI.button("", "%s layer “%s”." % [hint, layer.name], _toggle_layer.bind(index), "", "eye" if layer.visible else "eye_off"))
-		var button := UI.button(layer.name, "Select “%s” to draw on it." % layer.name, _select_layer.bind(index), "ghost")
+		var thumbnail := TextureRect.new()
+		thumbnail.name = "LayerThumbnail%d" % index
+		thumbnail.custom_minimum_size = Vector2(21, 21)
+		thumbnail.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		thumbnail.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		thumbnail.texture_filter = TEXTURE_FILTER_NEAREST
+		thumbnail.mouse_filter = MOUSE_FILTER_IGNORE
+		row.add_child(thumbnail)
+		_display_thumbnail(index, thumbnail)
+		var button := UI.button(layer.name + ("  · locked" if layer.locked else ""), "Select “%s”." % layer.name, _select_layer.bind(index), "ghost")
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -453,7 +612,29 @@ func _refresh_layer_actions() -> void:
 	_add.disabled = count >= Artwork.MAX_LAYERS
 	_up.disabled = document.selected >= count - 1
 	_down.disabled = document.selected <= 0
-	_remove.disabled = count <= 1
+	var layer := document.layers[document.selected]
+	_remove.disabled = count <= 1 or layer.locked
+	_lock.set_pressed_no_signal(layer.locked)
+	_opacity.set_value_no_signal(roundf(float(layer.opacity) * 100))
+
+
+func _display_thumbnail(index: int, display: TextureRect) -> void:
+	var image: Image = document.layers[index].image
+	var sample := Artwork.blank(Vector2i(21, 21))
+	sample.fill(Color("#414653"))
+	if image:
+		for y in 21:
+			for x in 21:
+				var at := Vector2i((Vector2(x + 0.5, y + 0.5) * Vector2(document.dimensions) / 21.0).floor())
+				sample.set_pixel(x, y, sample.get_pixel(x, y).blend(image.get_pixelv(at)))
+	display.texture = ImageTexture.create_from_image(sample)
+
+
+func _pixels_committed() -> void:
+	_update_document_status()
+	var thumbnail := _layer_rows.find_child("LayerThumbnail%d" % document.selected, true, false) as TextureRect
+	if thumbnail:
+		_display_thumbnail(document.selected, thumbnail)
 
 
 func _update_document_status() -> void:

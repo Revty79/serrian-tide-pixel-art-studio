@@ -193,6 +193,11 @@ static func _make_request(job: Dictionary) -> Dictionary:
 				var first := Vector2i((Vector2(region.position) * ratio).floor())
 				var last := Vector2i((Vector2(region.end) * ratio).ceil())
 				var mask := Art.mask_for(scaled.get_size(), Rect2i(first, last - first))
+				if job.has("mask") and job.mask and job.mask.bits:
+					var exact: Image = job.mask.alpha_mask(true)
+					exact.resize(maxi(1, last.x - first.x), maxi(1, last.y - first.y), Image.INTERPOLATE_NEAREST)
+					exact.convert(Image.FORMAT_RGBA8)
+					mask.blit_rect(exact, Rect2i(Vector2i.ZERO, exact.get_size()), first)
 				var mask_url := _png_url(mask)
 				if mask_url.is_empty():
 					return {"error": "The selected area could not be prepared for OpenAI.", "unsent": true}

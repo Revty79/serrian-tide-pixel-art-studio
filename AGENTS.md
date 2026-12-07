@@ -8,6 +8,7 @@
 - Support guided creation, assisted creation, and precise manual editing. Give experienced artists direct access to manual controls. Use visual choices and live previews where they help, and keep assistance optional.
 - Advertise features as available only after implementation and verification. Clearly identify demonstrations and future functionality.
 - Pixel Art Studio is a general-purpose artwork application specializing in pixel art. Support any subject, purpose, proportion, or style the user can describe. Presets, existing artwork, and guided questions are optional starting points. Make sophisticated work easier to create and keep precise manual editing available.
+- Help users accomplish creative tasks with editable plans, practical questions, and previews. Let them bypass guidance and keep advanced controls within reach. Every supported creation method must lead to editable artwork.
 - Original Character starts with an empty drawing and gives users control of the shapes and pixels they make. Fashion Studio dresses and equips characters using available artwork. Create Artwork supports general-purpose description, reference, and picture workflows.
 
 ## Project boundaries
@@ -15,7 +16,8 @@
 - Keep Pixel Art Studio a standalone Godot 4 and GDScript desktop application with the Compatibility renderer. Preserve local operation and independence from the Serrian Tide website, Atlas, and RPG Creator.
 - Preserve editable artwork separately from exported images. Protect imported originals, warn before discarding unsaved work, and ask before destructive actions.
 - Treat demonstration artwork as temporary. Permanent character proportions, artwork standards, animation specifications, and equipment rules require owner approval.
-- Work on `main`. Complete the authorized pass and stop at its review boundary before starting another pass.
+- Develop and publish on `main`. Complete all authorized work without pausing for routine implementation decisions. Verification checkpoints require a pause only when the owner explicitly reserves approval. Stop at the end of the authorized pass or at an explicit review boundary before starting another pass.
+- Preserve original pictures, artwork layers, and editable project files throughout previews and failed operations. Ask before destructive changes, and use Undo or a separate editable copy to make experimentation safe.
 
 ## Online and offline artwork assistance
 

@@ -4,9 +4,14 @@ signal choose_picture(callback: Callable)
 signal use_drawing_requested
 signal open_drawing_requested(picture: Image, protected_path: String)
 signal add_layer_requested(picture: Image, selection: Rect2i, source_id: int, source_revision: int)
+signal plan_requested
+signal draw_requested
+signal placement_requested(picture: Image, job: Dictionary)
+signal advanced_conversion_requested(picture: Image, title: String, path: String)
 
 const Artwork = preload("res://src/artwork.gd")
 const Art = preload("res://src/assisted_art.gd")
+const Selection = preload("res://src/art_selection.gd")
 const UI = preload("res://src/studio_style.gd")
 const Preview = preload("res://src/assisted_preview.gd")
 const Guide = preload("res://src/assisted_guide.gd")
@@ -45,6 +50,9 @@ var result: Image
 var prepared: Image
 var active: Dictionary = {}
 var result_job: Dictionary = {}
+var layer_context: Dictionary = {}
+var drawing_target: Dictionary = {}
+var current_drawing_target: Callable
 var options: Dictionary = {}
 var _providers: Array[Provider] = []
 var _work: Thread
@@ -71,6 +79,9 @@ var _variation: Button
 var _pixelate_result: Button
 var _accept_new: Button
 var _accept_layer: Button
+var _place_result: Button
+var _convert_advanced: Button
+var _leave_layer: Button
 var _reject: Button
 var _protect: CheckButton
 var _format: HBoxContainer
@@ -132,6 +143,7 @@ func _build_header() -> void:
 	_status = UI.wrapped("Use a description, an existing picture, or both.", 13)
 	_status.name = "AssistStatus"
 	title.add_child(_status)
+	row.add_child(UI.button("Draw Artwork", "Return to the existing drawing.", func() -> void: draw_requested.emit()))
 	_history_button = UI.button("History", "Open previous results or view estimated online spending.", _open_history, "", "folder")
 	_history_button.name = "AssistHistory"
 	row.add_child(_history_button)
@@ -156,6 +168,12 @@ func _build_settings(body: Node) -> void:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(card)
 	var column := UI.column(UI.margin(card, 12, 11, 12, 12), 9)
+	var plan := UI.button("Build my picture in layers", "Plan separate artwork pieces and choose what to create next.", func() -> void: plan_requested.emit())
+	plan.name = "AssistLayerPlan"
+	column.add_child(plan)
+	_leave_layer = UI.button("Leave layer request", "Return to creating a picture without a drawing target.", leave_layer_request)
+	_leave_layer.hide()
+	column.add_child(_leave_layer)
 	column.add_child(UI.label("What do you want to do?", 17, UI.TEXT, "heading"))
 	_method = _choice(column, Art.MODES, "AssistMethod", _set_mode)
 	_mode_help = UI.wrapped("")
@@ -195,6 +213,11 @@ func _build_settings(body: Node) -> void:
 	_local = UI.button("Preview local pixel conversion", "Reduce pixel detail and optionally simplify colors on this computer.", _convert, "primary")
 	_local.name = "AssistConvert"
 	column.add_child(_local)
+	_convert_advanced = UI.button("More conversion controls", "Preview contrast, custom palettes, cleanup, an outline, or alternating pixels without uploading a picture.", func() -> void:
+		if not pictures.is_empty():
+			advanced_conversion_requested.emit(pictures[0], names[0], source_path)
+	)
+	column.add_child(_convert_advanced)
 	column.add_child(HSeparator.new())
 	column.add_child(UI.label("Create with AI", 16, UI.TEXT, "heading"))
 	_provider_menu = _choice(column, [], "AssistProvider", _pick_provider)
@@ -245,6 +268,9 @@ func _build_review(body: Node) -> void:
 	_reject = UI.button("Reject", "Dismiss this preview and keep your drawing. History keeps the result until you delete it there.", _reject_result, "ghost")
 	actions.add_child(_reject)
 	var next := UI.row(column, 5)
+	_place_result = UI.button("Preview placement", "Position and refine this result before adding it to your drawing.", _preview_placement, "primary")
+	_place_result.name = "AssistPlacePiece"
+	next.add_child(_place_result)
 	_variation = UI.button("Use result for a variation", "Use this image and description as the next starting point.", _variation_from_result, "ghost")
 	next.add_child(_variation)
 	_pixelate_result = UI.button("Convert result to pixel art", "Use this picture in the local converter and preview simpler colors and pixel detail.", _convert_result, "ghost")
@@ -305,6 +331,7 @@ func _set_mode(index: int) -> void:
 		_before.clear_selection()
 	_details.visible = mode == 1
 	_local.visible = mode == 1
+	_convert_advanced.visible = mode == 1
 	_refresh_actions()
 	_update_price()
 
@@ -338,10 +365,13 @@ func _refresh_actions() -> void:
 	_stop.visible = not active.is_empty() and not active.get("local", false)
 	_ask.disabled = busy or provider == null or _size.item_count == 0 or _quality.item_count == 0
 	_local.disabled = busy or pictures.is_empty()
+	_convert_advanced.disabled = busy or pictures.is_empty()
 	_choose_more.disabled = pictures.size() >= 3 or mode in [1, 3]
 	_history_button.disabled = _work != null
 	_accept_new.disabled = prepared == null
 	_accept_layer.disabled = prepared == null or (_protected_result() and int(result_job.get("source_id", 0)) == 0)
+	_accept_layer.visible = not result_job.has("layer_context")
+	_place_result.visible = result != null
 	_reject.disabled = result == null
 	_variation.disabled = result == null
 	_variation.visible = result != null
@@ -355,6 +385,7 @@ func _clear_pictures() -> void:
 	source_path = ""
 	source_id = 0
 	source_revision = 0
+	drawing_target = {}
 	show_sources()
 
 
@@ -381,6 +412,7 @@ func set_source(image: Image, title: String, protected_path := "", drawing_id :=
 	source_path = protected_path
 	source_id = drawing_id
 	source_revision = revision
+	drawing_target = {}
 	_width.value = image.get_width()
 	_height.value = image.get_height()
 	if provider and not provider.sizes.is_empty():
@@ -395,6 +427,31 @@ func set_source(image: Image, title: String, protected_path := "", drawing_id :=
 				closest = index
 		_size.select(closest)
 	show_sources()
+
+
+func begin_layer_request(context: Dictionary, description: String, image: Image, label: String, protected_path: String, drawing_size: Vector2i) -> void:
+	if not active.is_empty():
+		_set_status("A picture is already in progress. Wait for it to finish before starting another layer.")
+		return
+	layer_context = context
+	layer_context.reference_id = image.get_instance_id() if image else 0
+	_leave_layer.show()
+	_reject_result()
+	if image:
+		set_source(image, label, protected_path)
+	else:
+		_clear_pictures()
+	var action: String = context.action
+	_set_mode(0 if not image else (4 if action == "ai_variation" else 2))
+	_prompt.text = description
+	_width.value = drawing_size.x
+	_height.value = drawing_size.y
+	_set_status("Creating “%s”. Only pictures listed under Pictures to work from can guide this request." % context.name)
+
+
+func leave_layer_request() -> void:
+	layer_context = {}
+	_leave_layer.hide()
 
 
 func show_sources(clear_area := true) -> void:
@@ -440,10 +497,29 @@ func _job() -> Dictionary:
 	if mode == 3 and area.has_area() and not prompt.is_empty():
 		prompt += "\nChange the marked rectangle only. Preserve the original framing and alignment."
 	var target: Vector2i = provider.sizes[_size.selected] if provider != null and _size.selected >= 0 else Vector2i.ZERO
-	return {"prompt": prompt, "draft": draft, "images": pictures.duplicate(), "names": names.duplicate(), "size": target, "drawing_size": _drawing_size(),
+	var job := {"prompt": prompt, "draft": draft, "images": pictures.duplicate(), "names": names.duplicate(), "size": target, "drawing_size": _drawing_size(),
 		"quality": _quality.selected, "mode": mode, "background": options.get("background", "auto"), "area": area if mode == 3 else Rect2i(),
 		"source_path": source_path, "source_id": source_id, "source_revision": source_revision, "fit": _fit.selected, "options": options.duplicate(),
 		"protect": _protect.button_pressed, "provider": provider.provider_id if provider else "", "provider_label": provider.provider_title if provider else "", "model": provider.model_title if provider else ""}
+	if not drawing_target.is_empty():
+		job.drawing_target = drawing_target
+	elif current_drawing_target.is_valid():
+		var current: Dictionary = current_drawing_target.call()
+		if not current.is_empty():
+			job.drawing_target = current
+	if not layer_context.is_empty():
+		job.layer_context = layer_context
+		var marked: Selection = layer_context.target.selection
+		if layer_context.action == "ai_selection" and provider and provider.supports_selection and marked and not pictures.is_empty() and pictures[0].get_instance_id() == layer_context.reference_id:
+			if layer_context.reference == 3 and pictures[0].get_size() == marked.bounds.size:
+				job.area = Rect2i(Vector2i.ZERO, marked.bounds.size)
+				job.mask = marked.shifted(-marked.bounds.position, job.area)
+			elif layer_context.reference in [1, 2]:
+				job.area = marked.bounds
+				job.mask = marked
+		if not job.prompt.is_empty() and layer_context.action == "ai_new":
+			job.prompt += "\nCreate the requested subject as an individual artwork piece."
+	return job
 
 
 func _update_price_for_choice(_index: int) -> void:
@@ -629,7 +705,7 @@ func _show_result(picture: Image, job: Dictionary) -> void:
 
 
 func _protected_result() -> bool:
-	return not result_job.is_empty() and result_job.get("mode") == 3 and not result_job.images.is_empty() and _protect.button_pressed
+	return not result_job.is_empty() and not result_job.has("layer_context") and result_job.get("mode") == 3 and not result_job.images.is_empty() and _protect.button_pressed
 
 
 func _refresh_result() -> void:
@@ -663,7 +739,12 @@ func _add_layer() -> void:
 		var region: Rect2i = result_job.area
 		add_layer_requested.emit(prepared.get_region(region), region, result_job.source_id, result_job.source_revision)
 	else:
-		add_layer_requested.emit(prepared, Rect2i(), 0, 0)
+		add_layer_requested.emit(prepared, Rect2i(), result_job.get("source_id", 0), result_job.get("source_revision", 0))
+
+
+func _preview_placement() -> void:
+	if result:
+		placement_requested.emit(result, result_job)
 
 
 func _reject_result() -> void:

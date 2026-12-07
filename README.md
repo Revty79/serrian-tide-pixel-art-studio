@@ -23,9 +23,17 @@ From the repository folder on any Windows computer, you can also launch the proj
 ## Create artwork from an idea or picture
 
 - Open **Create Artwork** from Welcome or the drawing editor. Describe any subject, or choose **Help me describe it** for a short, optional guide. **More choices** adds a style, viewpoint, lighting, colors, a background, or how you plan to use the picture.
-- For a local conversion, choose **Turn a picture into pixel art** and open a PNG or JPEG. Adjust **Pixel detail**, the number of colors, and the drawing size, then preview the result. Your original file stays separate.
+- For a local conversion, choose **Turn a picture into pixel art** and open a PNG or JPEG. Adjust **Pixel detail**, the number of colors, and the drawing size. **More conversion controls** adds optional contrast, custom colors, cleanup, and outlines. Your original file stays separate.
 - To use the optional online service, open **OpenAI setup**. Create an API key in your developer account, connect it for the session, and set a local monthly allowance. The studio keeps the key in memory for the session. It shows what will be sent and asks before charging can occur. API billing and any available credits are managed in the OpenAI developer account.
 - To edit part of a picture, select **Change part of a picture** and drag a rectangle over the original preview. **Protect outside selection** preserves surrounding pixels when you accept the result. Compare the pictures, then choose **Open as new drawing** or **Add as layer**. **History** opens stored results without another request. [OpenAI API keys](https://platform.openai.com/api-keys)
+
+## Build a picture in layers
+
+1. In **Create Artwork**, choose **Build my picture in layers**. Use the current picture or choose **Plan a blank drawing**. Ask yourself what goes behind everything, what should stand out, and what you may want to adjust separately. Write your own steps or edit the optional starting suggestions.
+2. From **Build in layers** in **Draw Artwork**, choose **Create something on a new layer**. Name it and describe the piece. You can work from a description alone or choose which artwork the provider may use. **Change this layer** and **Improve this selected part** start with the piece you choose.
+3. Pick the provider in **Create Artwork**. Offline AI accepts one starting picture for a whole-picture change. The studio can still crop and place its result within an exact selection locally. Online requests show their uploads and cost before sending.
+4. Choose **Preview placement** when the result is ready. Drag to move the piece and drag its corner or enter dimensions to resize it. Use **Remove background** and click the background color on the original. **Only connected pixels** protects matching colors enclosed inside the subject. Move, crop, or refine the piece before applying it.
+5. **Add as a new layer** leaves the previous layers intact. You can instead replace the current layer or its selected pixels with confirmation, or open the result as a separate drawing. If the drawing, layer, or selection changed while a request was running, open the result separately.
 
 ## Use AI offline on Windows
 
@@ -46,6 +54,9 @@ From the repository folder on any Windows computer, you can also launch the proj
 - Scroll to look closer, hold **Space** and drag to move around, and use **Fit View** to see the entire drawing. **Grid** shows pixel edges when you look closely.
 - **Save** writes an editable `.pixelstudio` file. **Save Finished Image** writes a separate picture of the visible layers and keeps transparent areas. The file chooser initially opens in the studio's local **Artwork** folder.
 - **Size & space** previews changes to the drawn pixels, space around them, or a separate finished picture. Scroll to look closer without affecting the drawing.
+- **Box Selection** draws a rectangle. **Freehand Selection** traces an outline. **Color Selection** picks a group of touching pixels with the same or similar color. Leave the selection in place to restrict painting or use **Selection** to copy, cut, paste, or move pixels. Clear it when you want to draw anywhere again.
+- **Ellipse**, **Polygon**, **Freeform Shape**, and **Curve** create a preview you can turn into pixels with **Apply shape**. Turn on one or both mirror buttons for balanced shapes. Use **Adjust artwork** to reshape a piece, change colors or palettes, add edge lighting and shadows, isolate a subject, or convert selected pixels to pixel art.
+- **Layer actions** duplicates, clears, joins, imports, copies, and exports individual layers. The eye toggles visibility. **Visibility** sets how much shows through and **Lock** protects pixels. **Manage drawing reference** places a separate photo or sketch beside or behind the drawing. The reference stays in the editable file and out of the finished image.
 - **Quick start** opens the optional guide. Turn off **Show extra guidance** there to hide extra drawing and Fashion Studio hints.
 
 Fashion Studio uses temporary demonstration artwork. The Draw Artwork timeline has selectable sample frames. Future specialized tools are labeled **Coming later** on Welcome.
@@ -63,8 +74,11 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_3.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_4.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_4b.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_5.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_3.gd --quit-after 900 -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_4.gd --quit-after 2700 -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_5.gd -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_5.gd -- --desktop
 ```
 
-See the [Pass 4 completion report and desktop captures](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).
+See the [Pass 5 completion report and desktop captures](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).

@@ -14,6 +14,8 @@ Pass 4 delivers local PNG and JPEG pixel conversion and optional online OpenAI i
 
 Pass 4B adds stable-diffusion.cpp on Windows x64. Start with Stable Diffusion 1.5 for lower working-memory needs and processor-only generation. Stable Diffusion XL is the optional higher-resolution package. **Offline AI** checks the hardware on each computer, lists package sizes, verifies downloads and transferred files, and lets users select, test, and remove models. Offline generation runs on the machine even when a paid provider is configured. See the [Pass 4B report and runtime measurements](pass-4b-completion.md).
 
+Pass 5 adds an editable layer plan and shared placement for generated, imported, or copied artwork. Selection tools preserve the exact pixels picked across brush work and compatible AI edits. Local tools reshape pieces and preview color changes, simple lighting, background isolation, and pixel conversion. Drawing references remain separate from painted layers. Optional palettes and geometric drawing tools support arbitrary subjects. See the [Pass 5 completion report](pass-5-completion.md).
+
 ## Drawing engine delivered in Pass 3
 
 Each side can range independently from 1 through 4,096 pixels. The drawing presets include 2,048 and 4,096 pixels. The controls keep the following operations separate.
@@ -33,6 +35,8 @@ Adding a new artistic detail is an artwork operation. Setting the physical size 
 - Painted layer storage is limited to 256 MiB per drawing. A full 4,096 × 4,096 RGBA layer uses 64 MiB. This permits four painted layers at maximum size, with up to 32 layer entries including clear layers. Physical memory available on the device can lower that limit.
 - Drawing history stores affected 64-pixel blocks and charges memory by the actual retained images. History is capped at 96 MiB and 48 actions. A change of drawing dimensions can be declined when the previous layers cannot fit safely in Undo.
 - Old drawing files remain readable. Large drawings and saved original characters write one layer PNG at a time with a compact header. An original character file includes the editable shapes and pixel artwork together. The studio replaces an existing file only after the new file has been written.
+- Rectangular selections store four bounds. Irregular selections store a bit per pixel inside their bounds. Copies and transforms work with the affected image region. Large selection calculations and artwork adjustment previews can run while the interface redraws.
+- Artwork files that embed a drawing reference use a streamed version 3 header. Earlier version 1 and 2 files still load. Editable plans, locks, and visibility strength are saved with the drawing. Reference images are retained separately from the 256 MiB painted layer allowance and are measured when an old reference enters Undo.
 - Original creations use separate raster layers for each part when they fit comfortably in memory. At larger sizes the drawing copy groups parts into lower body, upper body, and head. The saved construction keeps each shape editable at every size.
 
 The [Pass 3 completion report](pass-3-completion.md) records measured Windows examples and screenshots. Future gains in crop size, history depth, or layer counts should be justified by actual tests before the studio offers those larger workloads. [Godot 4.5 ImageTexture documentation](https://docs.godotengine.org/en/4.5/classes/class_imagetexture.html)

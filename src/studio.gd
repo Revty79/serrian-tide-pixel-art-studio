@@ -9,6 +9,7 @@ const CharacterProfile = preload("res://src/character_profile.gd")
 const Construction = preload("res://src/character_construction.gd")
 const ConstructionView = preload("res://src/construction_view.gd")
 const AssistedView = preload("res://src/assisted_view.gd")
+const LayerWorkflow = preload("res://src/layer_workflow.gd")
 
 const PRESETS := [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const PROJECT_EXTENSION := "pixelstudio"
@@ -38,6 +39,7 @@ var _editor: Editor
 var _character: Character
 var _construction: ConstructionView
 var _assisted: AssistedView
+var _layer_work: LayerWorkflow
 var _welcome: ScrollContainer
 var _placeholder: CenterContainer
 var _placeholder_title: Label
@@ -97,6 +99,17 @@ func _ready() -> void:
 	_assisted.use_drawing_requested.connect(_share_current_drawing)
 	_assisted.open_drawing_requested.connect(_open_assisted_drawing)
 	_assisted.add_layer_requested.connect(_add_assisted_layer)
+	_layer_work = LayerWorkflow.new()
+	_layer_work.studio = self
+	add_child(_layer_work)
+	_assisted.current_drawing_target = func() -> Dictionary: return _layer_work.target() if document else {}
+	_assisted.plan_requested.connect(func() -> void:
+		_show_workspace("Draw Artwork")
+		_layer_work.action("layer_plan")
+	)
+	_assisted.placement_requested.connect(_layer_work.place_result)
+	_assisted.advanced_conversion_requested.connect(_convert_reference)
+	_assisted.draw_requested.connect(func() -> void: _show_workspace("Draw Artwork"))
 	_build_placeholder(content)
 	_show_workspace("Welcome")
 
@@ -327,7 +340,9 @@ func _install_document(value: Artwork) -> void:
 func _request(action: String) -> void:
 	_editor.canvas.finish_gesture()
 	match action:
-		"assist": _show_workspace("Create Artwork")
+		"assist":
+			_assisted.leave_layer_request()
+			_show_workspace("Create Artwork")
 		"new": _protect_changes(_new_artwork)
 		"open": _protect_changes(_open_project_dialog)
 		"open_any": _open_any_dialog()
@@ -338,9 +353,15 @@ func _request(action: String) -> void:
 		"export": _export_dialog()
 		"duplicate": _duplicate_drawing()
 		"scale", "space", "export_size": _size_dialog(action)
+		_: _layer_work.action(action)
+
+
+func _convert_reference(picture: Image, title: String, protected_path: String) -> void:
+	_layer_work.convert_reference(picture, title, protected_path)
 
 
 func _show_conversion() -> void:
+	_assisted.leave_layer_request()
 	_show_workspace("Create Artwork")
 	_assisted._set_mode(1)
 
@@ -358,6 +379,7 @@ func _share_current_drawing() -> void:
 		return
 	_editor.canvas.finish_gesture()
 	_assisted.set_source(document.composite(), document.title, document.protected_path, document.get_instance_id(), document.revision_number())
+	_assisted.drawing_target = _layer_work.target()
 
 
 func _open_assisted_drawing(picture: Image, original_path: String) -> void:
@@ -379,7 +401,8 @@ func _add_assisted_layer(picture: Image, selection: Rect2i, drawing_id: int, rev
 		_assisted._set_status("There is no drawing to add this picture to. Use Open as new drawing.")
 		return
 	_editor.canvas.finish_gesture()
-	if selection.has_area() and (drawing_id != document.get_instance_id() or revision != document.revision_number()):
+	var target: Dictionary = _assisted.result_job.get("drawing_target", {})
+	if (not target.is_empty() and not _layer_work.current(target)) or (drawing_id != 0 and (drawing_id != document.get_instance_id() or revision != document.revision_number())):
 		_assisted._set_status("The drawing has changed since you selected the area. Open this result as a new drawing or start a new selection.")
 		return
 	var layer := picture
@@ -436,7 +459,7 @@ func _confirm_changes(title: String, save_action: Callable, proceed: Callable, a
 	dialog.popup_centered()
 
 
-func _new_artwork() -> void:
+func _new_artwork(after := Callable()) -> void:
 	var dialog := AcceptDialog.new()
 	dialog.title = "Create artwork"
 	dialog.dialog_hide_on_ok = false
@@ -487,6 +510,8 @@ func _new_artwork() -> void:
 		dialog.hide()
 		dialog.queue_free()
 		_install_document(Artwork.new(size_value))
+		if after.is_valid():
+			after.call()
 	)
 	dialog.canceled.connect(dialog.queue_free)
 	add_child(dialog)
@@ -725,7 +750,7 @@ func _export_dialog(output_size := Vector2i.ZERO) -> void:
 			picture.resize(size_to_save.x, size_to_save.y, Image.INTERPOLATE_NEAREST)
 		return picture
 	,
-		func() -> void: _editor.set_notice("Finished image saved with transparent areas preserved."))
+		func() -> void: _editor.set_notice("Finished image saved with transparent areas preserved."), document.protected_images)
 
 
 func _file_stem(title: String) -> String:
@@ -917,13 +942,13 @@ func _save_character_to(file_path: String, proceed: Callable) -> void:
 		proceed.call()
 
 
-func _write_finished_image(heading: String, title: String, protected_path: String, render: Callable, done: Callable) -> void:
+func _write_finished_image(heading: String, title: String, protected_path: String, render: Callable, done: Callable, protected_images: Array[String] = []) -> void:
 	_choose_file(heading, PNG_FILTER, FileDialog.FILE_MODE_SAVE_FILE,
 		func(file_path: String) -> void:
 			if file_path.get_extension().to_lower() != "png":
 				_report_problem("Choose a PNG picture", "Keep the suggested PNG file ending for the finished picture.")
 				return
-			if _same_path(file_path, protected_path):
+			if _same_path(file_path, protected_path) or protected_images.any(func(path: String) -> bool: return _same_path(file_path, path)):
 				_report_problem("Choose a different file name", "That is the original picture. Save the finished picture under a new name.")
 				return
 			var picture: Image = render.call()
@@ -1018,19 +1043,24 @@ func _quick_start() -> void:
 	var dialog := AcceptDialog.new()
 	dialog.title = "Quick start"
 	dialog.ok_button_text = "Done"
-	var sections := VBoxContainer.new()
-	sections.custom_minimum_size.x = 450
-	sections.add_theme_constant_override("separation", 6)
-	dialog.add_child(sections)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(470, 410)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	dialog.add_child(scroll)
+	var sections := UI.column(scroll, 6)
+	sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for item in [
 		["Create an original character", "Start with a blank drawing. Add body shapes, move them, then add colors and light.\nUse Fashion Studio to dress a character with available artwork."],
 		["Draw and choose colors", "Paint with Pencil. Use Eraser to clear. Fill colors a joined area.\nChoose from the color squares or pick a color from your drawing."],
-		["Work in layers", "Layers are like clear sheets. Choose which sheet to draw on.\nUse the eye to show or hide any sheet."],
+		["Build a picture in layers", "Imagine the sky, a building, and its lights on separate clear sheets. Plan your own sheets with Build in layers, or add a sheet and begin. Use the eye to show it, and Lock to protect it."],
+		["Change just one part", "Trace around the part with Freehand Selection. Draw inside it, or choose Adjust artwork to move the part, change colors, or add lighting. Clear the selection to draw anywhere again."],
+		["Place an imported or generated piece", "Use Preview placement to move, resize, or remove the background. Add as a new layer keeps the other layers intact. For online AI, review what will be sent and the estimated cost."],
 		["Move around your drawing", "Scroll to look closer. Hold Space and drag to move around.\nFit view centers the drawing. Grid shows the small squares."],
 		["Save your work", "Save keeps the parts you can change. Saving a finished image\nmakes a separate picture you can share."],
 	]:
 		sections.add_child(UI.label(item[0], 16, UI.TEXT, "heading"))
-		sections.add_child(UI.label(item[1], 14, UI.MUTED))
+		sections.add_child(UI.wrapped(item[1], 14, UI.MUTED))
 		UI.spacer(sections, 1, 2)
 	var tips := CheckBox.new()
 	tips.text = "Show extra guidance"
@@ -1082,10 +1112,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 					_character.redo()
 				elif _workspace == "Original Character":
 					_construction.redo()
+			KEY_A, KEY_C, KEY_X, KEY_V, KEY_D:
+				if _workspace != "Draw Artwork":
+					return
+				_editor.perform({KEY_A: "select_all", KEY_C: "copy", KEY_X: "cut", KEY_V: "paste", KEY_D: "select_none"}[event.keycode])
 			_: return
 		get_viewport().set_input_as_handled()
 	elif _workspace == "Draw Artwork" and not event.alt_pressed:
-		if _editor.select_tool_shortcut(event.keycode):
+		if event.keycode == KEY_DELETE:
+			_editor.perform("delete")
+			get_viewport().set_input_as_handled()
+		elif _editor.select_tool_shortcut(event.keycode):
 			get_viewport().set_input_as_handled()
 
 
