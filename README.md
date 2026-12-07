@@ -1,6 +1,6 @@
 # Pixel Art Studio
 
-A standalone, local desktop prototype for drawing pixel art and trying modular character customization. It runs in Godot 4 with the Compatibility renderer.
+A standalone desktop studio for drawing pixel art and building characters from pictured choices. It runs locally in Godot 4 with the Compatibility renderer.
 
 ## Launch on Windows
 
@@ -15,23 +15,32 @@ Set-Location 'D:\serrian-tide-pixel-art-studio'
 & '.\.tools\Godot_v4.5.2-stable_win64.exe' --path .
 ```
 
-## Start drawing
+## Create a character
 
-- Choose **Create new artwork** for a transparent canvas or **Open example** to explore the five layers of *Moonrise at Alder Reach*.
+- Choose **Create a character** on Welcome. Name the character, pick a starting look, and move through Appearance, Clothing, Equipment, Review, and Finish. Use **Back** or any step tab to revisit your choices.
+- On **Finish**, choose **Save editable character** to keep your choices in a `.pixelcharacter` file. Reopen it from **Open character**, **Open saved work**, or **Recently opened**.
+- Choose **Save finished image** for a transparent PNG. Choose **Duplicate character** to make an independent variation, or **Make a drawing copy** to edit the character's individual pixels and layers. The original stays available in Character Builder.
+
+## Draw from scratch
+
+- Choose **Draw from scratch** for a transparent drawing or **Open example** to explore the five layers of *Moonrise at Alder Reach*.
 - Choose a drawing tool on the left and a color and layer on the right. Drag the panel dividers to adjust the workspace.
-- Scroll to zoom, hold **Space** and drag to pan, and use **Fit** to center the canvas. **Grid** shows pixel edges at drawing magnifications.
-- **Save** writes an editable `.pixelstudio` file. **Export PNG** writes a separate image of the visible layers and keeps transparent areas. On a fresh launch, the file chooser opens in the studio's local **Artwork** folder.
-- **Quick start** opens the optional guide from any workspace.
+- Scroll to look closer, hold **Space** and drag to move around, and use **Fit View** to see the entire drawing. **Grid** shows pixel edges when you look closely.
+- **Save** writes an editable `.pixelstudio` file. **Save Finished Image** writes a separate picture of the visible layers and keeps transparent areas. The file chooser initially opens in the studio's local **Artwork** folder.
+- **Quick start** opens the optional guide. Turn off **Show extra guidance** there to hide the extra explanations in both working spaces.
 
-The Character Builder is a session-only demonstration with temporary parts. Its preview changes as you choose colors, hairstyles, clothing, armor, and weapons. The Draw Artwork timeline presents selectable sample frames. The other eight workspaces explain their future roles.
+Character Builder uses temporary artwork. The Draw Artwork timeline has selectable sample frames, and the other eight workspaces explain their future roles. The **Create with AI** welcome entry is labeled as a future feature.
 
-## Verify Pass 1
+The current engine accepts each canvas side from 1 to 1,024 pixels. The 4,096 × 4,096 target and the separate drawing, workspace, and finished-image size controls are covered in the [development roadmap](docs/development-roadmap.md).
+
+## Verify the studio
 
 Run these commands from the repository root with the console executable from the same Godot archive.
 
 ```powershell
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --quit-after 3
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_1.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_2.gd
 ```
 
-See the [completion report](docs/pass-1-completion.md) and desktop captures of [Welcome](docs/screenshots/welcome.jpg), [Draw Artwork](docs/screenshots/draw-artwork.jpg), and [Character Builder](docs/screenshots/character-builder.jpg).
+See the [Pass 2 completion report](docs/pass-2-completion.md), [Pass 1 report](docs/pass-1-completion.md), and desktop captures of [Welcome](docs/screenshots/pass-2/welcome.jpg), [Equipment](docs/screenshots/pass-2/equipment.jpg), [Finish](docs/screenshots/pass-2/finish.jpg), and [the drawing copy](docs/screenshots/pass-2/drawing-copy.jpg).

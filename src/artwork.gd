@@ -11,6 +11,7 @@ var dimensions: Vector2i
 var layers: Array[Dictionary] = []
 var selected := 0
 var path := ""
+var protected_path := ""
 var title := "Untitled"
 var _undo: Array[Dictionary] = []
 var _redo: Array[Dictionary] = []
@@ -54,6 +55,17 @@ func mark_saved(saved_path: String) -> void:
 
 func mark_clean() -> void:
 	_saved_revision = _revision
+
+
+func copy_for_variation():
+	var copy = new(dimensions)
+	copy.layers.clear()
+	for layer in layers:
+		copy.layers.append(make_layer(layer.name, layer.image.duplicate(), layer.visible))
+	copy.selected = selected
+	copy.title = title + " copy"
+	copy.protected_path = path if not path.is_empty() else protected_path
+	return copy
 
 
 func can_undo() -> bool:

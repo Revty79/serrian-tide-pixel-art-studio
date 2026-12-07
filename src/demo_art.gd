@@ -10,6 +10,10 @@ const HAIRSTYLES := ["Cropped", "Swept", "Long braid"]
 const OUTFITS := ["Trail coat", "Travel tunic", "Long mantle"]
 const ARMORS := ["None", "Leather", "Steel"]
 const WEAPONS := ["None", "Longsword", "Staff"]
+const SHIELDS := ["None", "Round shield", "Kite shield"]
+const ACCESSORIES := ["None", "Scarf", "Belt pouch"]
+const FACES := ["Clean-shaven", "Short beard", "Freckles"]
+const BUILDS := ["Lean arms", "Broad arms"]
 
 
 static func landscape() -> Artwork:
@@ -106,6 +110,8 @@ static func character(options: Dictionary) -> Dictionary:
 	var clothing := Artwork.blank(FIGURE)
 	var armor := Artwork.blank(FIGURE)
 	var weapon := Artwork.blank(FIGURE)
+	var shield := Artwork.blank(FIGURE)
+	var accessory := Artwork.blank(FIGURE)
 	var shadow := skin.darkened(0.29).to_html()
 	var light := skin.lightened(0.18).to_html()
 	var mid := skin.to_html()
@@ -121,6 +127,18 @@ static func character(options: Dictionary) -> Dictionary:
 	poly(body, [36,30, 37,33, 38,38, 39,44, 42,47, 41,50, 39,50, 38,47, 37,43, 35,37], mid)
 	dot(body, 40, 48, light)
 	dot(body, 9, 51, light)
+	if options.get("face", 0) == 1:
+		poly(body, [22,15, 24,16, 25,18, 28,18, 31,16, 32,17, 30,21, 26,22, 23,20], hair.darkened(0.2).to_html())
+		bar(body, 26, 18, 3, 1, hair.to_html())
+	elif options.get("face", 0) == 2:
+		for x in [24, 26, 28, 31]:
+			dot(body, x, 15 + x % 2, shadow)
+	if options.get("build", 0) == 1:
+		poly(body, [10,40, 13,42, 12,50, 11,54, 8,55, 6,53, 7,47, 8,42], "#251f2d")
+		poly(body, [10,41, 12,43, 11,48, 10,53, 8,54, 7,52, 8,46], mid)
+		bar(body, 8, 46, 1, 4, light)
+		poly(body, [37,36, 40,37, 41,43, 44,47, 43,51, 40,52, 38,50, 38,44], "#251f2d")
+		poly(body, [38,38, 39,39, 40,44, 43,48, 42,50, 40,51, 39,49, 39,43], mid)
 
 	var hair_dark := hair.darkened(0.34).to_html()
 	var hair_light := hair.lightened(0.22).to_html()
@@ -192,7 +210,64 @@ static func character(options: Dictionary) -> Dictionary:
 		poly(weapon, [43,19, 45,15, 48,17, 48,21, 46,24, 43,23], "#678b9c")
 		bar(weapon, 45, 17, 2, 2, "#c0dfda")
 		bar(weapon, 41, 47, 2, 1, mid)
-	return {"Body": body, "Clothing": clothing, "Armor": armor, "Hair": hair_image, "Weapon": weapon}
+	if options.get("shield", 0) == 1:
+		poly(shield, [5,43, 11,42, 16,45, 18,50, 16,56, 11,59, 5,58, 1,53, 2,47], "#242537")
+		poly(shield, [5,44, 11,43, 15,46, 17,51, 15,55, 11,58, 6,57, 2,53, 3,47], "#a58269")
+		poly(shield, [6,45, 11,45, 15,49, 15,53, 11,56, 6,55, 4,52, 4,48], "#576f79")
+		bar(shield, 8, 49, 3, 4, "#c7c8b2")
+		dot(shield, 9, 51, "#edf0d6")
+	elif options.get("shield", 0) == 2:
+		poly(shield, [3,43, 16,43, 17,50, 14,56, 10,62, 6,57, 2,50], "#262433")
+		poly(shield, [4,44, 15,44, 16,50, 13,55, 10,60, 7,56, 3,50], "#af8d76")
+		poly(shield, [5,46, 14,46, 14,50, 12,54, 10,58, 6,53, 5,50], "#805365")
+		bar(shield, 9, 48, 2, 6, "#ded0aa")
+		bar(shield, 7, 50, 6, 1, "#ded0aa")
+	if options.get("accessory", 0) == 1:
+		poly(accessory, [21,23, 25,23, 28,25, 31,23, 33,25, 29,28, 30,34, 27,38, 25,34, 26,28, 21,26], "#a55268")
+		bar(accessory, 24, 25, 6, 1, "#cd7887")
+		bar(accessory, 27, 31, 1, 5, "#d48993")
+	elif options.get("accessory", 0) == 2:
+		poly(accessory, [16,42, 22,42, 23,44, 23,49, 22,51, 17,51, 15,49, 15,44], "#4d3540")
+		bar(accessory, 16, 44, 6, 5, "#8f6553")
+		bar(accessory, 16, 44, 6, 2, "#ba886a")
+		bar(accessory, 18, 46, 2, 1, "#d4ad7b")
+	return {"Body": body, "Clothing": clothing, "Armor": armor, "Hair": hair_image, "Weapon": weapon, "Shield": shield, "Accessory": accessory}
+
+
+static func idea_preview(subject: String) -> Image:
+	var tile := Artwork.blank(Vector2i(30, 24))
+	match subject:
+		"Creatures":
+			poly(tile, [2,16, 4,11, 9,10, 11,4, 14,8, 18,8, 21,5, 23,11, 29,14, 27,18, 22,18, 19,22, 8,22, 6,18], "#807397")
+			poly(tile, [5,14, 12,10, 20,11, 25,14, 21,17, 14,14, 8,18], "#a895b8")
+			bar(tile, 20, 12, 2, 1, "#f8c998")
+		"Clothing and equipment":
+			poly(tile, [8,4, 13,3, 15,6, 17,6, 19,3, 24,5, 26,10, 22,13, 21,20, 10,20, 9,12, 5,10], "#70959a")
+			poly(tile, [10,8, 14,8, 16,11, 22,7, 21,15, 18,19, 12,18], "#456976")
+			bar(tile, 11, 15, 9, 2, "#d4aa81")
+		"Buildings and scenery":
+			poly(tile, [3,11, 15,3, 27,11, 24,12, 23,21, 7,21, 6,12], "#9c715e")
+			poly(tile, [2,12, 15,3, 27,11, 25,13, 15,7, 4,14], "#b8879c")
+			bar(tile, 13, 13, 5, 8, "#423a55")
+			bar(tile, 20, 13, 2, 4, "#e8b885")
+		"Terrain and tiles":
+			poly(tile, [2,9, 15,3, 28,9, 28,15, 15,21, 2,15], "#594a60")
+			poly(tile, [2,9, 15,3, 28,9, 15,15], "#80a58c")
+			poly(tile, [15,15, 28,9, 28,15, 15,21], "#64698a")
+			bar(tile, 14, 7, 4, 1, "#b7bd90")
+		"Objects and decorations":
+			poly(tile, [10,4, 20,4, 22,9, 25,13, 23,20, 19,22, 11,22, 7,19, 6,13, 8,9], "#9b5d72")
+			bar(tile, 9, 4, 12, 3, "#ddb38c")
+			bar(tile, 9, 14, 13, 2, "#d29385")
+		"Visual effects":
+			return timeline_frames()[1]
+		"Icons":
+			poly(tile, [15,2, 18,8, 26,10, 20,14, 21,21, 15,18, 9,21, 10,14, 4,10, 12,8], "#daa477")
+			poly(tile, [15,5, 17,10, 22,11, 15,13, 10,17, 12,12, 8,11, 13,10], "#f5ce98")
+		"Create with AI":
+			poly(tile, [14,2, 17,9, 24,12, 17,15, 14,22, 11,15, 4,12, 11,9], "#ad91b6")
+			poly(tile, [24,2, 25,5, 28,6, 25,7, 24,10, 23,7, 20,6, 23,5], "#d9abaf")
+	return tile
 
 
 static func tree(image: Image, x: int, y: int, height: int, dark: String, lit: String) -> void:

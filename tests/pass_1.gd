@@ -164,6 +164,7 @@ func _test_files() -> void:
 
 func _test_scene() -> void:
 	var studio = Scene.instantiate()
+	studio.preferences_path = ""
 	root.add_child(studio)
 	await process_frame
 	check(studio._welcome.visible and studio.document == null, "initial welcome opens without a document")

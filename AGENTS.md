@@ -2,10 +2,11 @@
 
 ## Who the studio is for
 
-- Design for people with no drawing experience, programming experience, or familiarity with graphics editors. Preserve direct access and precise controls for experienced pixel artists.
+- Design for people who have never drawn, programmed, or used a graphics editor. The studio must work for people who consider themselves to have no artistic talent.
 - Use everyday language in navigation, controls, tooltips, dialogs, errors, and help. Explain specialist terms when they help the user. Keep internal identifiers and technical diagnostics out of everyday workflows.
 - When an operation fails, explain what happened, why it happened when known, and what the user can do next.
-- Use visual choices and live previews where they make creation easier to understand. Keep help optional. Clearly identify demonstration and future functionality.
+- Support guided creation, assisted creation, and precise manual editing. Give experienced artists direct access to manual controls. Use visual choices and live previews where they help, and keep assistance optional.
+- Advertise features as available only after implementation and verification. Clearly identify demonstrations and future functionality.
 
 ## Project boundaries
 
@@ -13,6 +14,13 @@
 - Preserve editable artwork separately from exported images. Protect imported originals, warn before discarding unsaved work, and ask before destructive actions.
 - Treat demonstration artwork as temporary. Permanent character proportions, artwork standards, animation specifications, and equipment rules require owner approval.
 - Work on `main`. Complete the authorized pass and stop at its review boundary before starting another pass.
+
+## Artwork dimensions
+
+- Preserve artwork quality beyond low-resolution retro graphics. Let users choose widths and heights independently of the kind of artwork they are making.
+- The planned maximum is 4,096 × 4,096 pixels, with independent sides from 1 through 4,096 and 2,048 and 4,096 square presets alongside the existing choices. Show only dimensions the current engine supports and has verified.
+- Preserve clear pixel edges, transparency, and editable layers. Manage memory for layered artwork and undo history while keeping ordinary projects responsive.
+- Keep changing the view, scaling drawn pixels, changing the space around artwork, and choosing the size of an exported copy distinct. Keep both actual artistic detail and intended size inside a game independent of those settings. See the [development roadmap](docs/development-roadmap.md).
 
 ## Verification and publication
 

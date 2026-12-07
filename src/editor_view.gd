@@ -4,12 +4,13 @@ const Artwork = preload("res://src/artwork.gd")
 const Canvas = preload("res://src/art_canvas.gd")
 const Demo = preload("res://src/demo_art.gd")
 const UI = preload("res://src/studio_style.gd")
+const PixelPreview = preload("res://src/pixel_preview.gd")
 
 const TOOLS := [
 	["Pencil", "pencil", "B", "Paint on the selected layer. Drag to draw a stroke.", KEY_B],
 	["Eraser", "eraser", "E", "Remove pixels from the selected layer to reveal what is underneath.", KEY_E],
-	["Bucket Fill", "fill", "F", "Replace a connected area of matching pixels with the active color.", KEY_F],
-	["Color Picker", "picker", "I", "Click a painted pixel to use the color you see there.", KEY_I],
+	["Bucket Fill", "fill", "F", "Fill an area with the current color. It stops at a different color.", KEY_F],
+	["Color Picker", "picker", "I", "Pick a color from the drawing to use it next.", KEY_I],
 	["Straight Line", "line", "L", "Drag between two points to draw a straight line.", KEY_L],
 	["Rectangle", "rectangle", "R", "Drag between opposite corners to draw a rectangle.", KEY_R],
 	["Pan Canvas", "pan", "H", "Drag to move your view around the canvas.", KEY_H],
@@ -19,6 +20,7 @@ const PALETTE := [
 	"#573b4c", "#81506b", "#a66d84", "#ce8c91", "#efad96", "#f2b981", "#df9a60", "#b16d50",
 	"#333d60", "#49658d", "#6389a3", "#8eb7c7", "#3f6265", "#61847a", "#88a383", "#c1c489",
 ]
+const TOOL_LABELS := {"Bucket Fill": "Fill Area", "Color Picker": "Pick a Color", "Pan Canvas": "Move View"}
 
 signal file_action(action: String)
 var document: Artwork
@@ -34,6 +36,7 @@ var _size: Label
 var _colors: ColorPickerButton
 var _hex: Label
 var _tool_hint: Label
+var _move_hint: PanelContainer
 var _brush_controls: HBoxContainer
 var _rectangle_controls: CheckButton
 var _layer_rows: VBoxContainer
@@ -43,7 +46,7 @@ var _up: Button
 var _down: Button
 var _rename: Button
 var _remove: Button
-var _timeline_preview: TextureRect
+var _timeline_preview: PixelPreview
 var _timeline_caption: Label
 
 
@@ -77,7 +80,7 @@ func _build_header() -> void:
 	document_name.add_child(_title)
 	_unsaved = UI.label("", 12, UI.MUTED)
 	document_name.add_child(_unsaved)
-	for item in [["New", "new", "Create a blank canvas (Ctrl+N).", "plus"], ["Open", "open", "Open an editable project (Ctrl+O).", "folder"], ["Import PNG", "import", "Open a PNG as a new, editable artwork.", "import"], ["Save", "save", "Save the editable project with all layers (Ctrl+S).", ""], ["Export PNG", "export", "Save the visible artwork as a transparent PNG.", ""]]:
+	for item in [["New", "new", "Start a new drawing (Ctrl+N).", "plus"], ["Open", "open", "Open a saved drawing (Ctrl+O).", "folder"], ["Import Picture", "import", "Open a PNG picture as a drawing and keep the original.", "import"], ["Save", "save", "Save the drawing with all the layers you can edit (Ctrl+S).", ""], ["Save Finished Image", "export", "Save a separate PNG picture with transparent areas.", ""]]:
 		var action: String = item[1]
 		row.add_child(UI.button(item[0], item[2], func() -> void: file_action.emit(action), "primary" if action == "export" else "", item[3]))
 
@@ -92,7 +95,7 @@ func _build_tools(parent: Node) -> void:
 	var group := ButtonGroup.new()
 	for tool in TOOLS:
 		var name_value: String = tool[0]
-		var button := UI.button(name_value, "%s (%s)" % [tool[3], tool[2]], _choose_tool.bind(name_value), "ghost", tool[1])
+		var button := UI.button(TOOL_LABELS.get(name_value, name_value), "%s (%s)" % [tool[3], tool[2]], _choose_tool.bind(name_value), "ghost", tool[1])
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size.y = 37
 		button.toggle_mode = true
@@ -105,9 +108,9 @@ func _build_tools(parent: Node) -> void:
 			button.name = name_value.replace(" ", "") + "Tool"
 		options.add_child(button)
 	UI.spacer(options)
-	var hint_panel := UI.panel(UI.INSET, 7, UI.LINE, 8)
-	options.add_child(hint_panel)
-	hint_panel.add_child(UI.wrapped("Space + drag\nto move the canvas", 12))
+	_move_hint = UI.panel(UI.INSET, 7, UI.LINE, 8)
+	options.add_child(_move_hint)
+	_move_hint.add_child(UI.wrapped("Hold Space and drag\nto move your view.", 12))
 
 
 func _build_canvas(parent: Node) -> void:
@@ -130,7 +133,7 @@ func _build_canvas(parent: Node) -> void:
 	_zoom.custom_minimum_size.x = 51
 	toolbar.add_child(_zoom)
 	toolbar.add_child(plus)
-	toolbar.add_child(UI.button("Fit", "Center the canvas and fit it in the drawing area.", func() -> void: canvas.fit()))
+	toolbar.add_child(UI.button("Fit View", "See your whole drawing without changing its size.", func() -> void: canvas.fit()))
 	var grid_button := UI.button("Grid", "Show pixel outlines when zoomed in.", func() -> void: _toggle_grid(), "", "grid")
 	grid_button.toggle_mode = true
 	grid_button.name = "Grid"
@@ -210,17 +213,17 @@ func _build_properties(parent: Node) -> void:
 	_colors.color_changed.connect(_set_color)
 	row.add_child(_colors)
 	var caption := UI.column(row, 1)
-	caption.add_child(UI.label("Active color", 12, UI.MUTED))
+	caption.add_child(UI.label("Current color", 12, UI.MUTED))
 	_hex = UI.label("#" + canvas.color.to_html(false).to_upper(), 13, UI.TEXT, "mono")
 	caption.add_child(_hex)
-	sections.add_child(UI.label("Palette", 12, UI.MUTED))
+	sections.add_child(UI.label("Color choices", 12, UI.MUTED))
 	var swatches := GridContainer.new()
 	swatches.columns = 8
 	swatches.add_theme_constant_override("h_separation", 4)
 	swatches.add_theme_constant_override("v_separation", 4)
 	sections.add_child(swatches)
 	for hex in PALETTE:
-		var swatch := UI.button("", "Use %s as the active color." % hex.to_upper(), _set_color.bind(Color(hex)))
+		var swatch := UI.button("", "Draw with this color (%s)." % hex.to_upper(), _set_color.bind(Color(hex)))
 		swatch.custom_minimum_size = Vector2(24, 24)
 		swatch.add_theme_stylebox_override("normal", UI.style(Color(hex), UI.LINE, 4, 1))
 		swatch.add_theme_stylebox_override("hover", UI.style(Color(hex), UI.TEXT, 4, 1))
@@ -271,10 +274,10 @@ func _build_status() -> void:
 	var row := UI.row(UI.margin(panel, 10, 5, 10, 5), 13)
 	_size = UI.label("", 12, UI.TEXT, "mono")
 	row.add_child(_size)
-	_cursor = UI.label("x —  y —", 12, UI.MUTED, "mono")
-	_cursor.custom_minimum_size.x = 117
+	_cursor = UI.label("Across —  Down —", 12, UI.MUTED, "mono")
+	_cursor.custom_minimum_size.x = 151
 	row.add_child(_cursor)
-	_notice = UI.label("Scroll to zoom · Middle drag to pan", 12, UI.MUTED)
+	_notice = UI.label("Scroll to look closer · Hold Space and drag to move around", 12, UI.MUTED)
 	_notice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_notice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -286,7 +289,12 @@ func show_document(value: Artwork) -> void:
 	canvas.set_document(value)
 	_size.text = "%d × %d px" % [value.dimensions.x, value.dimensions.y]
 	_refresh_layers(false)
-	set_notice("Scroll to zoom · Middle drag to pan")
+	set_notice("Scroll to look closer · Hold Space and drag to move around")
+
+
+func set_extra_tips(enabled: bool) -> void:
+	_tool_hint.visible = enabled
+	_move_hint.visible = enabled
 
 
 func set_notice(message: String) -> void:
@@ -294,7 +302,7 @@ func set_notice(message: String) -> void:
 
 
 func _update_cursor(point: Vector2i) -> void:
-	_cursor.text = "x %d  y %d" % [point.x, point.y] if point.x >= 0 else "x —  y —"
+	_cursor.text = "Across %d  Down %d" % [point.x, point.y] if point.x >= 0 else "Across —  Down —"
 
 
 func _set_color(value: Color) -> void:

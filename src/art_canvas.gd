@@ -247,7 +247,7 @@ func _handle_button(event: InputEventMouseButton) -> void:
 		_pick_color(point)
 		return
 	if not document.begin_pixels():
-		notice.emit("Show the selected layer before drawing on it.")
+		notice.emit("This layer is hidden. Use its eye button to show it before drawing.")
 		return
 	if tool == "Bucket Fill":
 		document.fill(point, color)

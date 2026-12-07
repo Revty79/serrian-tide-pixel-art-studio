@@ -1,5 +1,7 @@
 extends RefCounted
 
+const PixelPreview = preload("res://src/pixel_preview.gd")
+
 const BACK := Color("#10131b")
 const HEADER := Color("#151923")
 const PANEL := Color("#191e2a")
@@ -163,12 +165,10 @@ static func button(caption: String, hint: String, action: Callable, variant := "
 	return view
 
 
-static func art_preview(image: Image, minimum: Vector2) -> TextureRect:
-	var preview := TextureRect.new()
+static func art_preview(image: Image, minimum: Vector2) -> PixelPreview:
+	var preview := PixelPreview.new()
 	preview.texture = ImageTexture.create_from_image(image)
 	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	preview.custom_minimum_size = minimum
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return preview
