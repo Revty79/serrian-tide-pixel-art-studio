@@ -8,7 +8,7 @@ const VERSION := 1
 const PARTS := ["Body", "Clothing", "Armor", "Hair", "Weapon", "Shield", "Accessory"]
 const STARTERS := ["Trail scout", "Keep guard", "Grove wanderer"]
 const DEFAULTS := [
-	{"skin": 0, "hair": 0, "cloth": 0, "hairstyle": 1, "face": 0, "build": 0, "outfit": 0, "armor": 1, "weapon": 1, "shield": 0, "accessory": 0},
+	{"skin": 0, "hair": 0, "cloth": 0, "hairstyle": 1, "face": 0, "build": 0, "outfit": 0, "armor": 0, "weapon": 0, "shield": 0, "accessory": 0},
 	{"skin": 2, "hair": 3, "cloth": 1, "hairstyle": 0, "face": 1, "build": 1, "outfit": 1, "armor": 2, "weapon": 1, "shield": 1, "accessory": 0},
 	{"skin": 1, "hair": 2, "cloth": 2, "hairstyle": 2, "face": 2, "build": 0, "outfit": 2, "armor": 0, "weapon": 2, "shield": 0, "accessory": 1},
 ]

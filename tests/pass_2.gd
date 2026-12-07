@@ -25,6 +25,7 @@ func check(condition: bool, label: String) -> void:
 func _run() -> void:
 	location = ProjectSettings.globalize_path("res://build/pass-2-verify-" + Crypto.new().generate_random_bytes(5).hex_encode())
 	check(DirAccess.make_dir_recursive_absolute(location) == OK, "create an isolated test folder")
+	_test_scout_fidelity()
 	var guided_studio = RootScene.instantiate()
 	guided_studio.preferences_path = ""
 	root.add_child(guided_studio)
@@ -50,6 +51,41 @@ func _run() -> void:
 	await process_frame
 	print("Pass 2: %d checks, %d failures." % [checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+func _test_scout_fidelity() -> void:
+	var source := Image.new()
+	var status := source.load_png_from_buffer(FileAccess.get_file_as_bytes(Demo.SCOUT_IMAGE))
+	check(status == OK and source.get_size() == Vector2i(1024, 1536), "the studio ships the full original scout illustration")
+	if status != OK:
+		return
+	var expected := source.get_region(Demo.SCOUT_CROP)
+	expected.resize(400, 640, Image.INTERPOLATE_NEAREST)
+	expected.convert(Image.FORMAT_RGBA8)
+	var scout := Profile.new()
+	var drawing := scout.to_artwork()
+	check(drawing.dimensions == Vector2i(400, 640), "the scout uses the detailed drawing and export size")
+	check(scout.state.choices.armor == 0 and scout.state.choices.weapon == 0, "the new scout starts with the illustrated coat and no gear layers")
+	var original := expected.get_data()
+	var rendered := drawing.composite().get_data()
+	var matches := original.size() == rendered.size()
+	if matches:
+		for i in range(0, original.size(), 4):
+			var alpha := original[i + 3]
+			if alpha != rendered[i + 3]:
+				matches = false
+				break
+			if alpha == 0:
+				continue
+			# Godot can round a color channel by one unit at a translucent edge.
+			var tolerance := 0 if alpha == 255 else 1
+			for channel in range(i, i + 3):
+				if absi(original[channel] - rendered[channel]) > tolerance:
+					matches = false
+					break
+			if not matches:
+				break
+	check(matches, "default character preview preserves the source cutout’s colors and transparency")
 
 
 func _guided_walkthrough(studio: Node) -> void:

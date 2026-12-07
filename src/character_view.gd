@@ -12,11 +12,12 @@ const CLOTHING := ["outfit", "cloth"]
 const EQUIPMENT := ["armor", "weapon", "shield", "accessory"]
 const GUIDED_NEXT := ["Start with this character", "Keep this hairstyle", "Keep this outfit", "Keep this equipment", "Finish and save"]
 const ROLES := ["Scout wild places", "Guard a gate", "Wander the woods"]
-const ROLE_NOTES := ["A practical coat and light gear.", "Steel armor with a sword and shield.", "A long mantle and a walking staff."]
+const ROLE_NOTES := ["A fitted coat, with gear added later.", "Steel armor with a sword and shield.", "A long mantle and a walking staff."]
 const HAIR_NOTES := ["A close cut that leaves the face clear.", "A swept shape with a fuller outline.", "A braid that changes the outline."]
 const OUTFIT_NOTES := ["A fitted coat for a traveler.", "A shorter coat that shows more of the legs.", "A long outer layer for a heavier outline."]
 const KITS := ["Light traveler", "Sword and shield", "Staff and scarf"]
 const KIT_NOTES := ["Leather armor and a sword.", "Steel armor, a sword, and a shield.", "A walking staff and a scarf."]
+const LIGHT_TRAVELER := {"armor": 1, "weapon": 1, "shield": 0, "accessory": 0}
 const APPEARANCE_ADVICE := [
 	"A swept cut frames the scout’s face and still leaves the eyes easy to see.",
 	"A close cut keeps the guard’s face easy to see beneath the hair.",
@@ -307,7 +308,8 @@ func _guide_options(key: String, names: Array, notes: Array) -> void:
 		var heading: String = names[index] + ("  ·  Suggested" if index == recommendation else "")
 		var thumbnail := _kit_thumbnail(index) if key == "kit" else _thumbnail(key, index, 67)
 		_guide_card(heading, detail, "%sChoice%d" % [key, index], thumbnail, index == present, group, _apply_kit.bind(index) if key == "kit" else _choose.bind(index, key))
-	_suggestion = UI.wrapped("Current choice · %s" % (names[present] if present >= 0 else "Your own equipment mix"), 13, UI.ACCENT)
+	var current := _equipment_summary() if key == "kit" else String(names[present])
+	_suggestion = UI.wrapped("Current choice · " + current, 13, UI.ACCENT)
 	_controls.add_child(_suggestion)
 
 
@@ -326,6 +328,8 @@ func _guide_card(heading: String, detail: String, id: String, artwork: Image, se
 
 
 func _kit_options(index: int) -> Dictionary:
+	if index == 0:
+		return LIGHT_TRAVELER
 	var parts := {}
 	for key in EQUIPMENT:
 		parts[key] = Model.DEFAULTS[index][key]
@@ -342,6 +346,16 @@ func _current_kit() -> int:
 		if parts == _kit_options(index):
 			return index
 	return -1
+
+
+func _equipment_summary() -> String:
+	var kit := _current_kit()
+	if kit >= 0:
+		return KITS[kit]
+	for key in EQUIPMENT:
+		if profile.state.choices[key] > 0 and profile.state.visibility[Model.CHOICE_PARTS[key]]:
+			return "Your own equipment mix"
+	return "No equipment"
 
 
 func _apply_kit(index: int) -> void:
@@ -384,8 +398,7 @@ func _render_review() -> void:
 		_guide_question("Does the character fit the role?", "Look at the whole character. If their face, clothes, or equipment feels off, go straight back to that choice.")
 		_review_choice("Appearance", Demo.HAIRSTYLES[profile.state.choices.hairstyle], 1)
 		_review_choice("Clothing", Demo.OUTFITS[profile.state.choices.outfit], 2)
-		var kit := _current_kit()
-		_review_choice("Equipment", KITS[kit] if kit >= 0 else "Your own equipment mix", 3)
+		_review_choice("Equipment", _equipment_summary(), 3)
 		_show_details("Show or hide parts", "See each part and decide which ones show in the finished character.")
 		return
 	_section("Review your character", "Go back to change any choice, or hide individual parts to see the character without them.")
