@@ -2,6 +2,7 @@ extends Control
 
 signal selection_changed(area: Rect2i)
 signal pixel_picked(color: Color)
+signal point_picked(point: Vector2i)
 signal camera_moved(scale: float, center: Vector2)
 
 var allow_selection := false
@@ -152,7 +153,9 @@ func _gui_input(event: InputEvent) -> void:
 func _inspect_input(event: InputEvent, detail: Rect2) -> bool:
 	if event is InputEventMouseButton:
 		if pick_color and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and detail.has_point(event.position):
-			pixel_picked.emit(_source.get_pixelv(_pixel(event.position, detail)))
+			var point := _pixel(event.position, detail)
+			pixel_picked.emit(_source.get_pixelv(point))
+			point_picked.emit(point)
 			return true
 		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var current := detail.size.x / _dimensions.x

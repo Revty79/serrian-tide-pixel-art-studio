@@ -7,6 +7,7 @@ const Installation = preload("res://src/offline_install.gd")
 
 signal model_selected(id: String)
 signal test_requested(id: String)
+signal help_requested(parent: Node)
 
 var install: Installation
 var _computer: Label
@@ -39,6 +40,7 @@ func _ready() -> void:
 	column.add_child(UI.label("Create artwork on this computer", 20, UI.TEXT, "heading"))
 	column.add_child(UI.wrapped("Once the model is installed, artwork stays on this computer. Offline creation needs no internet, account, or API credits."))
 	var system_row := UI.row(column, 6)
+	system_row.add_child(UI.button("Help me use this screen", "Explain checking hardware, installing, and running the offline model.", func() -> void: help_requested.emit(self)))
 	var check := UI.button("Check this computer", "Read the graphics card, system memory, and available storage.", install.inspect)
 	check.name = "OfflineHardwareCheck"
 	system_row.add_child(check)

@@ -31,6 +31,7 @@ const PALETTE := [
 const TOOL_LABELS := {"Bucket Fill": "Fill Area", "Color Picker": "Pick a Color", "Pan Canvas": "Move View"}
 
 signal file_action(action: String)
+signal artwork_marked
 var document: Artwork
 var canvas: Canvas
 var _title: Label
@@ -66,6 +67,8 @@ var clipboard: Dictionary = {}
 var _fashion_strip: HBoxContainer
 var _animation_strip: HBoxContainer
 var _animation_palette: HBoxContainer
+var _sprite_strip: HBoxContainer
+var _custom_palette: GridContainer
 var _specialty_strip: HBoxContainer
 var _specialty_keep: Button
 var _specialty_palette: HBoxContainer
@@ -114,7 +117,14 @@ func _build_header() -> void:
 	row.add_child(assist)
 	for item in [["New", "new", "Start a new drawing (Ctrl+N).", "plus"], ["Open", "open", "Open a saved drawing (Ctrl+O).", "folder"], ["Import Picture", "import", "Open a PNG picture as a drawing and keep the original.", "import"], ["Save", "save", "Save the drawing with all the layers you can edit (Ctrl+S).", ""], ["Save Finished Image", "export", "Save a separate PNG picture with transparent areas.", ""]]:
 		var action: String = item[1]
-		row.add_child(UI.button(item[0], item[2], func() -> void: file_action.emit(action), "primary" if action == "export" else "", item[3]))
+		var button := UI.button(item[0], item[2], func() -> void: file_action.emit(action), "primary" if action == "export" else "", item[3])
+		button.name = "Editor_" + action
+		row.add_child(button)
+	_make_menu(row, "Animate", [["Turn this drawing into an animated sprite", "sprite_use"], ["Open Animation Studio", "animate"]])
+	_sprite_strip = UI.row(self, 6)
+	_sprite_strip.add_child(UI.label("Working on a separate sprite copy", 13, UI.MUTED))
+	_sprite_strip.add_child(UI.button("Return to sprite guide", "Keep this copy in the guide and bring back your original drawing.", func() -> void: file_action.emit("sprite_return"), "primary"))
+	_sprite_strip.hide()
 	_fashion_strip = UI.row(UI.margin(self, 8, 2, 8, 1), 6)
 	_fashion_strip.add_child(UI.label("Fashion Studio · My artwork", 15, UI.TEXT, "heading"))
 	UI.spacer(_fashion_strip)
@@ -275,6 +285,7 @@ func _toggle_grid() -> void:
 
 func _make_menu(parent: Node, caption: String, items: Array) -> void:
 	var menu := MenuButton.new()
+	menu.name = caption.replace(" ", "") + "Menu"
 	menu.text = caption
 	var popup := menu.get_popup()
 	for item in items:
@@ -379,6 +390,7 @@ func _build_properties(parent: Node) -> void:
 	sections.add_child(UI.label("Color", 16, UI.TEXT, "heading"))
 	var row := UI.row(sections, 8)
 	_colors = ColorPickerButton.new()
+	_colors.name = "CustomColor"
 	_colors.color = canvas.color
 	_colors.tooltip_text = "Choose a custom color and adjust its transparency."
 	_colors.custom_minimum_size = Vector2(53, 34)
@@ -403,6 +415,14 @@ func _build_properties(parent: Node) -> void:
 		swatch.add_theme_stylebox_override("hover", UI.style(Color(hex), UI.TEXT, 4, 1))
 		swatch.add_theme_stylebox_override("pressed", UI.style(Color(hex), UI.ACCENT, 4, 1))
 		swatches.add_child(swatch)
+	var palette_tools := UI.row(sections, 4)
+	var keep := UI.button("Keep color", "Add the current color to this drawing's palette.", _keep_palette_color.bind(false))
+	keep.name = "KeepPaletteColor"
+	palette_tools.add_child(keep)
+	palette_tools.add_child(UI.button("Remove color", "Remove the current color from this drawing's palette.", _keep_palette_color.bind(true)))
+	_custom_palette = GridContainer.new()
+	_custom_palette.columns = 8
+	sections.add_child(_custom_palette)
 	sections.add_child(HSeparator.new())
 	sections.add_child(UI.label("Tool options", 16, UI.TEXT, "heading"))
 	_tool_hint = UI.wrapped(TOOLS[0][3], 13)
@@ -453,6 +473,7 @@ func _build_properties(parent: Node) -> void:
 	row.add_child(_layer_count)
 	var actions := UI.row(sections, 4)
 	_add = UI.button("", "Add a blank layer above the selected one.", _add_layer, "", "plus")
+	_add.name = "AddLayer"
 	_up = UI.button("", "Move the selected layer up.", _move_layer.bind(1), "", "up")
 	_down = UI.button("", "Move the selected layer down.", _move_layer.bind(-1), "", "down")
 	_rename = UI.button("Rename", "Change the name of the selected layer.", _rename_layer)
@@ -463,6 +484,7 @@ func _build_properties(parent: Node) -> void:
 	_make_menu(sections, "Placed piece actions", [["Fit or move this copy", "fit_piece"], ["Recolor this copy", "recolor_placed"], ["Duplicate this piece", "copy_placed"], ["Move piece up", "raise_piece"], ["Move piece down", "lower_piece"], ["Show or hide this piece", "hide_piece"], ["Update from the library", "update_placed"], ["Remove this placed copy", "remove_placed"]])
 	var properties := UI.row(sections, 6)
 	_lock = CheckButton.new()
+	_lock.name = "LockLayer"
 	_lock.text = "Lock"
 	_lock.tooltip_text = "Protect this layer from accidental pixel changes."
 	_lock.toggled.connect(func(value: bool) -> void:
@@ -612,6 +634,28 @@ func _toggle_layer(index: int) -> void:
 	_refresh_layers()
 
 
+func _keep_palette_color(remove: bool) -> void:
+	if document and document.set_palette_color(canvas.color, remove):
+		_refresh_palette()
+		_update_document_status()
+	else:
+		set_notice("Choose a new color to keep, or select a color already in your palette to remove. Each drawing can keep 24 colors.")
+
+
+func _refresh_palette() -> void:
+	for child in _custom_palette.get_children():
+		_custom_palette.remove_child(child)
+		child.queue_free()
+	if not document:
+		return
+	for color in document.palette:
+		var swatch := UI.button("", "Use a color from your saved palette.", _set_color.bind(color))
+		swatch.custom_minimum_size = Vector2(24, 24)
+		swatch.add_theme_stylebox_override("normal", UI.style(color, UI.LINE, 4, 1))
+		swatch.add_theme_stylebox_override("hover", UI.style(color, UI.TEXT, 4, 1))
+		_custom_palette.add_child(swatch)
+
+
 func _rename_layer() -> void:
 	var dialog := ConfirmationDialog.new()
 	dialog.title = "Rename layer"
@@ -650,6 +694,7 @@ func _remove_layer() -> void:
 
 
 func _refresh_layers(refresh_canvas := true) -> void:
+	_refresh_palette()
 	if _display_size != document.dimensions:
 		_display_size = document.dimensions
 		_size.text = "%d × %d px" % [_display_size.x, _display_size.y]
@@ -715,6 +760,7 @@ func _display_thumbnail(index: int, display: TextureRect) -> void:
 
 
 func _pixels_committed() -> void:
+	artwork_marked.emit()
 	_update_document_status()
 	var thumbnail := _layer_rows.find_child("LayerThumbnail%d" % document.selected, true, false) as TextureRect
 	if thumbnail:

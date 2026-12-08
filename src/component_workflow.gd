@@ -97,6 +97,12 @@ func _library_action(name: String, id: String) -> void:
 				_report("Could not open artwork", opened.error)
 			else:
 				studio._animation.from_drawing(opened.document)
+		"sprite":
+			var opened := library.open(id)
+			if opened.has("error"):
+				_report("Could not open artwork", opened.error)
+			else:
+				studio._open_sprite_drawing(opened.document)
 		"test_object":
 			var opened := library.open(id)
 			if opened.has("error"):
@@ -396,6 +402,7 @@ func use_catalog_piece(path: String, purpose: String, workspace: String) -> void
 		_report("Could not open reusable artwork", "Choose a saved piece or assembly that is still available on this computer.")
 		return
 	match purpose:
+		"sprite": studio._open_sprite_drawing(source)
 		"body":
 			studio._protect_changes(_dress_body.bind(source))
 		"test_object":

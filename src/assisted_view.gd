@@ -10,6 +10,9 @@ signal specialty_requested
 signal placement_requested(picture: Image, job: Dictionary)
 signal reusable_requested(picture: Image, job: Dictionary)
 signal animate_requested(picture: Image, original_path: String)
+signal sprite_requested(picture: Image, original_path: String)
+signal open_sprite_guide
+signal help_requested(topic: String, parent: Node)
 
 const Artwork = preload("res://src/artwork.gd")
 const Art = preload("res://src/assisted_art.gd")
@@ -28,6 +31,7 @@ const Offline = preload("res://src/offline_image_provider.gd")
 const OfflineInstall = preload("res://src/offline_install.gd")
 const OfflineSetup = preload("res://src/offline_setup.gd")
 const OfflineCatalog = preload("res://src/offline_catalog.gd")
+const Vault = preload("res://src/windows_credential.gd")
 const MODE_HELP := [
 	"Describe any artwork you can imagine. You can leave the extra choices blank.",
 	"Start with the original detail and colors. Change either to give the picture a pixel-art look.",
@@ -39,6 +43,8 @@ const MODE_HELP := [
 const OPTIONS := ["Art style", "Level of detail", "Viewing angle", "Light", "Colors", "Background description", "Intended use", "Details to avoid"]
 
 var history_directory := "user://creation-history"
+var practice_only := false
+var _vault: Vault
 var offline_directory := "user://offline-ai"
 var store: History
 var cloud: OpenAI
@@ -135,6 +141,11 @@ func _ready() -> void:
 	_build_review(body)
 	cloud = OpenAI.new()
 	register_provider(cloud)
+	_vault = Vault.new("" if practice_only else ProjectSettings.globalize_path(history_directory).get_base_dir().path_join("openai-credential.dpapi"))
+	if _vault.exists():
+		var restored := _vault.restore()
+		if not restored.is_empty():
+			cloud.connect_key(restored)
 	offline_install = OfflineInstall.new()
 	offline_install.directory = offline_directory
 	add_child(offline_install)
@@ -167,6 +178,7 @@ func _build_header() -> void:
 	_status.name = "AssistStatus"
 	title.add_child(_status)
 	row.add_child(UI.button("Draw Artwork", "Return to the existing drawing.", func() -> void: draw_requested.emit()))
+	row.add_child(UI.button("Sprite guide", "Choose starting artwork and prepare an editable animation.", func() -> void: open_sprite_guide.emit()))
 	_specialty_return = UI.button("Back to studio", "Return to the specialized artwork studio.", func() -> void: specialty_requested.emit())
 	_specialty_return.hide()
 	row.add_child(_specialty_return)
@@ -336,6 +348,12 @@ func _build_review(body: Node) -> void:
 			animate_requested.emit(prepared, result_job.get("source_path", ""))
 	)
 	reuse.add_child(_animate)
+	reuse.add_child(UI.button("Sprite guide", "Prepare this result and animate it in a separate project.", func() -> void:
+		if prepared:
+			sprite_requested.emit(prepared, result_job.get("source_path", ""))
+		else:
+			_set_status("Accept or prepare a result to start from, or use the sprite guide from Welcome.")
+	))
 	var next := UI.row(column, 5)
 	_extra_result_rows.append(next)
 	_place_result = UI.button("Preview placement", "Position and refine this result before adding it to your drawing.", _preview_placement, "primary")
@@ -793,6 +811,9 @@ func _update_price() -> void:
 func _confirm_request() -> void:
 	if not active.is_empty() or _work != null:
 		return
+	if practice_only:
+		_set_status("This practice workspace can prepare descriptions and convert pictures locally. Open your regular Create Artwork workspace to choose whether to send an AI request.")
+		return
 	var job := _job()
 	if job.prompt.is_empty():
 		_set_status("Describe the picture you want, or choose Help me describe it.")
@@ -1132,12 +1153,19 @@ func _open_options() -> void:
 
 
 func _open_setup() -> void:
-	_dialogs.setup(cloud, store, _set_status)
+	if practice_only:
+		help_requested.emit("Online AI setup", self)
+		return
+	_dialogs.setup(cloud, store, _set_status, _vault, func(topic: String, parent: Node) -> void: help_requested.emit(topic, parent))
 
 
 func _open_offline_setup() -> void:
+	if practice_only:
+		help_requested.emit("Offline AI setup", self)
+		return
 	var setup := OfflineSetup.new()
 	setup.install = offline_install
+	setup.help_requested.connect(func(parent: Node) -> void: help_requested.emit("Offline AI setup", parent))
 	setup.model_selected.connect(_select_offline_model)
 	setup.test_requested.connect(_test_offline_model)
 	add_child(setup)

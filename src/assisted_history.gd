@@ -59,6 +59,14 @@ func monthly_estimate() -> int:
 	return total
 
 
+func last_completed_estimate() -> int:
+	for index in range(calls.size() - 1, -1, -1):
+		var entry: Dictionary = calls[index]
+		if entry.get("status") == "Estimated from reported usage":
+			return int(entry.get("estimate", 0))
+	return -1
+
+
 func spending_issue(estimate: int) -> String:
 	if not _usage_ok:
 		return "The studio could not read its local spending history. Online requests are paused."

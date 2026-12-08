@@ -301,7 +301,8 @@ static func restore(verified: Dictionary, target: Catalog, task: Task) -> Dictio
 			"settings": Catalog.clean_standards(row.settings) if row.get("settings") is Dictionary else {}, "cover": ids.get(row.get("cover", ""), ""),
 			"profile": profile_ids.get(row.get("profile", ""), ""), "items": _members(row.items, ids),
 			"recent": _members(row.recent, ids).slice(0, 20) if row.get("recent") is Array else [],
-			"style_refs": _members(row.style_refs, ids).slice(0, 12) if row.get("style_refs") is Array else []})
+			"style_refs": _members(row.style_refs, ids).slice(0, 12) if row.get("style_refs") is Array else [],
+			"checklists": _remap_checklists(row.get("checklists", []), ids)})
 	var collection_ids := {}
 	for row in metadata.collections:
 		collection_ids[row.id] = Details.new_id()
@@ -314,6 +315,14 @@ static func restore(verified: Dictionary, target: Catalog, task: Task) -> Dictio
 	if not target.persist(before):
 		return _cleanup(written, directory, target.issue, task)
 	return {"items": ids.values(), "projects": project_ids.values(), "collections": collection_ids.values(), "bytes": verified.bytes, "library": target}
+
+
+static func _remap_checklists(value: Variant, ids: Dictionary) -> Array[Dictionary]:
+	var lists := Artwork.Checklists.clean(value)
+	for list in lists:
+		for task in list.tasks:
+			task.artwork = ids.get(task.artwork, "")
+	return lists
 
 
 static func _cycle(id: String, parent: String, list: Array) -> bool:

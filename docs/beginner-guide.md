@@ -49,3 +49,24 @@ In **Connected Sections**, draw an overview, mark section areas, and open a sect
 Make a project in **Artwork Library**. Add a collection for related pieces, use search or tags, and keep a named revision before a larger change. **Portable project** gives you a package you can open in another copy of the studio. **Back up library** lets you review its contents and verify a backup. Keep a second copy in a safe place. See [Windows install and update](windows-install-and-update.md).
 
 If the app closed unexpectedly and **Recover artwork** appears, review the listed copies. Open one to continue editing and choose a fresh name when you save. **Open last saved** opens the earlier file. You can also discard a copy you have confirmed you no longer need. Keep using normal Save for work you want to keep.
+## Learn at your own pace
+
+Use **Help me use this screen** whenever a workspace is unfamiliar. **Explain this screen** describes the main tools. **Walk me through it** opens a lesson using those controls. **Help me accomplish something** opens the Academy, where you can choose the lesson that matches your idea.
+
+Choose **Practice separately** in the Academy if you want a separate copy of the workspace and its sample artwork. You can pause the lesson and come back later. A colored edge marks the tool the lesson is describing. If the tool has scrolled away, choose **Find tool**. You can skip a step or use your own artwork. Completion records one exercise, and you can repeat it as often as you like.
+
+Use **Learn and plan → Guidance settings** to choose the amount of help that appears on its own. Requested help, saving warnings, and purchase approvals stay available.
+
+### Give a picture movement
+
+1. Choose **Turn a picture into an animated sprite** from Welcome. Open a picture, drawing, character, or assembly, or choose a reusable piece. The guide uses a separate copy.
+2. Prepare the drawing. Clean up its edges, change the space around it, or compare it in the pixel-art converter. Leave room for any part that swings outward.
+3. Describe the movement and name the view. For a chest, mark the lid and **Separate marked pixels**. Choose **Set turning point** and click the hinge. Draw the inside in a layer below the lid. Click **Return to sprite guide** to keep the editable work.
+4. Choose a starting movement, number of pictures, and duration. **Build and preview movement** makes actual poses. Use **Play preview** to check the motion, then **Open timeline** to adjust any picture.
+5. Save the editable animation as a `.pixelmotion` file. Choose **Export** in Animation Studio for a sprite sheet, individual pictures, or an animated PNG.
+
+To add a new pose from an AI result, write one pose description and choose whether to use the current picture as a reference. Prepare and approve each request individually. Review the position and clear areas in the placement preview, then use **Keep frame edits**. Use the normal drawing tools to correct inconsistent colors, outlines, or alignment. SD1.5 can create a new picture from a description on your computer. Choose a compatible reference-capable setup for an edit based on your picture.
+
+### Track your own artwork goals
+
+With a drawing or animation open, choose **Learn and plan → Creative checklists**. You can also open a checklist for a selected Artwork Library project. Name your list and add tasks or subtasks. Change each item's state when you decide it is ready. **Artwork readiness** can check facts such as saved artwork, picture count, and clear areas in the preview.

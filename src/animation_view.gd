@@ -45,6 +45,7 @@ var _movement: OptionButton
 var _timeline: HBoxContainer
 var _frame_buttons: Array[Button] = []
 var _play: Button
+var _cycling: CheckButton
 var _undo: Button
 var _redo: Button
 var _duration: SpinBox
@@ -89,6 +90,7 @@ func _build_header() -> void:
 	_button(row, "Save", "save", "Save the editable animation.", true)
 	_menu(row, "Export", [["Sprite sheet", "sheet_export"], ["Selected pictures as PNG", "export_frames"], ["Current movement as PNG pictures", "export_sequence"], ["Animated PNG", "export_animated"], ["Save a separate animation file", "save_as"]])
 	_button(row, "Guide", "guide", "Get help choosing which pieces and poses to start with.")
+	_button(row, "Sprite guide", "sprite_guide", "Start with a picture and prepare actual editable motion.")
 
 
 func _build_empty() -> void:
@@ -104,6 +106,7 @@ func _build_empty() -> void:
 	box.add_child(UI.wrapped("Draw several pictures by hand or move pieces of a picture you already made. Try a door, a flickering light, a character, or your own subject.", 16))
 	_button(box, "Start a blank animation", "new", "Choose the size of your pictures.", true)
 	_button(box, "Animate the current artwork", "drawing", "Keep the original drawing and work on an independent animation.")
+	_button(box, "Turn a picture into an animated sprite", "sprite_guide", "Prepare artwork and preview actual movement.")
 	_button(box, "Open a saved animation", "open", "Work on an editable animation file.")
 	_button(box, "Import a sprite sheet", "sheet_import", "Turn the separate pictures on a sheet into editable animation frames.")
 
@@ -119,11 +122,16 @@ func _build_workspace() -> void:
 	_play = UI.button("Play", "Play or pause the current movement.", toggle_play, "primary")
 	_play.name = "AnimationPlay"
 	toolbar.add_child(_play)
-	var cycling := CheckButton.new()
-	cycling.text = "Loop"
-	cycling.button_pressed = true
-	cycling.toggled.connect(func(value: bool) -> void: loop = value)
-	toolbar.add_child(cycling)
+	_cycling = CheckButton.new()
+	_cycling.text = "Loop"
+	_cycling.button_pressed = true
+	_cycling.toggled.connect(func(value: bool) -> void:
+		loop = value
+		if project:
+			project.set_loop(value)
+			_header.text = project.name + (" · Unsaved" if project.dirty() else "")
+	)
+	toolbar.add_child(_cycling)
 	var order := _choice(toolbar, ["Forward", "Backward"])
 	order.item_selected.connect(func(index: int) -> void: reverse = index == 1)
 	toolbar.add_child(UI.label("Speed", 12, UI.MUTED))
@@ -354,6 +362,8 @@ func install(value: Project) -> void:
 
 func changed() -> void:
 	playing = false
+	loop = project.sequence().get("loop", true)
+	_cycling.set_pressed_no_signal(loop)
 	elapsed = 0.0
 	pending_pose = {}
 	_epoch += 1

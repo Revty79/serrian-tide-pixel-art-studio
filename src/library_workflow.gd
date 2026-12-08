@@ -229,6 +229,14 @@ func action(name: String) -> void:
 		"group_add", "group_remove": _organize(name == "group_add")
 		"filters": _filters()
 		"open", "reference", "reuse": _open_item(name)
+		"sprite":
+			var row := _selected()
+			if row.get("path", "").is_empty():
+				view.status("Choose a saved picture or editable artwork first.", true)
+			else:
+				studio._open_sprite()
+				studio._sprite.read_source(row.path)
+		"checklist": studio._checklists()
 		"compare": _compare()
 		"details", "favorite", "archive", "add_to", "variation", "revision", "history", "locate": _item_action(name)
 		"export": _export_form()
@@ -350,6 +358,8 @@ func _add_files() -> void:
 	picker.access = FileDialog.ACCESS_FILESYSTEM
 	picker.filters = [Files.FILTER]
 	studio.add_child(picker)
+	if studio.practice_session:
+		picker.root_subfolder = studio.personal_folder
 	picker.current_dir = studio._folder
 	picker.files_selected.connect(func(paths: PackedStringArray) -> void:
 		picker.hide()
@@ -426,6 +436,10 @@ func _form(title: String, okay: String, make: Callable, height := 450) -> Confir
 	var margin := UI.margin(scrolling, 8, 4, 12, 8)
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var form := UI.column(margin, 8)
+	if title.contains("export") or title.contains("Export"):
+		form.add_child(UI.button("Help me use this screen", "Explain export choices and how to keep editable artwork.", func() -> void: studio._learning.help_window("Export", dialog)))
+	elif title in ["Move artwork to another computer", "Back up this artwork library", "Review artwork to restore", "Review artwork to import"]:
+		form.add_child(UI.button("Help me use this screen", "Explain portable copies, backups, and ways to recover files.", func() -> void: studio._learning.help_window("Backup and restore", dialog)))
 	form.custom_minimum_size.x = 460
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var apply: Callable = make.call(form, dialog)

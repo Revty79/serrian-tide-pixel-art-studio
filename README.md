@@ -4,7 +4,19 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract the **Pixel Art Studio Windows x64** ZIP and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.1.0 release receipt for the local package and checksum](docs/v2-picture-conversion.md).
+Extract the **Pixel Art Studio Windows x64** ZIP and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.2.0 Windows package receipt](docs/v2-learning-and-sprites.md).
+
+## Learn or plan an artwork project
+
+- **Help me use this screen** explains the current workspace, shows an example, and offers a walkthrough. **Learn and plan → Pixel Art Academy** opens drawing, color, animation, and other lessons. Choose **Practice separately** to try the real tools without changing open artwork.
+- **Learn and plan → Guidance settings** controls optional reminders. **Guidance off** leaves requested help, safety messages, and spending approvals available.
+- Open a drawing, animation, or Artwork Library project and choose **Creative checklists** to track your own tasks. **Artwork readiness** reviews measurable details before export. A portable library project can carry its project checklist.
+
+## Turn a picture into an animated sprite
+
+Choose **Turn a picture into an animated sprite** from Welcome. Use a photo, drawing, or saved reusable artwork. Prepare a copy, name the movement and viewing direction, and separate the layers or marked pixels you want to move. Choose where each part turns or which other part it follows. Try a starter movement, or open the timeline to create your own poses. The timeline is where you edit individual pictures, save the editable animation, or export an animated PNG or sprite sheet.
+
+You can prepare one additional pose at a time in the same AI workspace. A compatible provider can use a picture from the animation as a reference. Choose the description option for a model that creates solely from words. You review each online request and decide which results to keep.
 
 Select **Quick start** in the app or read the [beginner guide](docs/beginner-guide.md) and [eight optional exercises](docs/learning-exercises.md). The [V1 release notes](docs/v1-release-notes.md) and [requirements inventory](docs/v1-requirements.md) list supported workflows and limits.
 
@@ -80,7 +92,7 @@ A connection point helps line up two places in a preview. Fitting details such a
 - **Box Selection** draws a rectangle. **Freehand Selection** traces an outline. **Color Selection** picks a group of touching pixels with the same or similar color. Leave the selection in place to restrict painting or use **Selection** to copy, cut, paste, or move pixels. Clear it when you want to draw anywhere again.
 - **Ellipse**, **Polygon**, **Freeform Shape**, and **Curve** create a preview you can turn into pixels with **Apply shape**. Turn on one or both mirror buttons for balanced shapes. Use **Adjust artwork** to reshape a piece, change colors or palettes, add edge lighting and shadows, isolate a subject, or convert selected pixels to pixel art.
 - **Layer actions** duplicates, clears, joins, imports, copies, and exports individual layers. The eye toggles visibility. **Visibility** sets how much shows through and **Lock** protects pixels. **Manage drawing reference** places a separate photo or sketch beside or behind the drawing. The reference stays in the editable file and out of the finished image.
-- **Quick start** opens the optional guide. Turn off **Show extra guidance** there to hide extra drawing and Fashion Studio hints.
+- **Learn and plan → Quick start** opens the compact reference for drawing, saving, and exporting.
 
 Fashion Studio keeps a set of temporary demonstration artwork. Open Animation Studio for an editable timeline. The sample strip in Draw Artwork shows an example and provides a shortcut into your own animation.
 
@@ -138,6 +150,9 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_10.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_10.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_picture_conversion.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_learning_and_sprites.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/v2_learning_and_sprites.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/v2_learning_and_sprites.gd
 ```
 
 See the [Pass 9 completion report and desktop captures](docs/pass-9-completion.md), [Pass 8 report](docs/pass-8-completion.md), [Pass 7 report](docs/pass-7-completion.md), [Pass 6 report](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).

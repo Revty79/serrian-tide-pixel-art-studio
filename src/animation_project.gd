@@ -25,6 +25,7 @@ var sequences: Array[Dictionary] = []
 var active := 0
 var current := 0
 var guides := {}
+var checklists: Array[Dictionary] = []
 var path := ""
 var protected_path := ""
 var edit_problem := ""
@@ -52,7 +53,25 @@ static func _frame(art: Art = null, duration := DEFAULT_MS) -> Dictionary:
 
 
 static func _sequence(title: String, direction: String, description: String, art: Art = null) -> Dictionary:
-	return {"id": Details.new_id(), "name": title, "direction": direction, "description": description, "frames": [_frame(art)], "links": {}}
+	return {"id": Details.new_id(), "name": title, "direction": direction, "description": description, "frames": [_frame(art)], "links": {}, "loop": true}
+
+
+func set_loop(value: bool) -> void:
+	if sequence().get("loop", true) != value:
+		var before := _capture()
+		sequence().loop = value
+		_apply(before)
+
+
+func set_checklists(value: Array) -> bool:
+	var cleaned := Artwork.Checklists.clean(value)
+	if JSON.stringify(cleaned).to_utf8_buffer().size() > 20000:
+		return false
+	if cleaned != checklists:
+		var before := _capture()
+		checklists = cleaned
+		return _apply(before)
+	return true
 
 
 func sequence() -> Dictionary:
@@ -389,7 +408,7 @@ static func playback(frames: Array, index: int, elapsed: float, direction: int, 
 
 
 func _capture() -> Dictionary:
-	return {"name": name, "active": active, "current": current, "sequences": sequences.duplicate(true), "directions": directions.duplicate(), "guides": guides.duplicate(), "revision": revision}
+	return {"name": name, "active": active, "current": current, "sequences": sequences.duplicate(true), "directions": directions.duplicate(), "guides": guides.duplicate(), "revision": revision, "checklists": checklists}
 
 
 func snapshot() -> Dictionary:
@@ -403,6 +422,7 @@ func _restore(state: Dictionary) -> void:
 	sequences = state.sequences
 	directions = state.directions
 	guides = state.guides
+	checklists = state.checklists
 	revision = state.revision
 
 
@@ -516,6 +536,8 @@ func save(file_path: String) -> Error:
 	for image in blobs:
 		checksums.append(_checksum(image))
 	var metadata := {"version": 1, "name": name, "size": Details.packed(dimensions), "directions": directions, "sequences": entries, "art": drawings, "guides": guides, "active": active, "current": current, "blobs": blobs.size(), "checksums": checksums}
+	if not checklists.is_empty():
+		metadata.checklists = checklists
 	var header := JSON.stringify(metadata, "", true, true).to_utf8_buffer()
 	if header.size() > MAX_HEADER:
 		return ERR_INVALID_DATA
@@ -574,6 +596,7 @@ static func load_file(file_path: String) -> Dictionary:
 			return problem
 		drawings.append(art)
 	var project = new(extent)
+	project.checklists = Artwork.Checklists.clean(data.get("checklists", []))
 	project.name = Details.label(data.get("name"), 100)
 	project.directions = _read_directions(data.get("directions"))
 	project.guides = _clean_guides(data.guides if data.get("guides") is Dictionary else {}, extent)
@@ -591,7 +614,7 @@ static func load_file(file_path: String) -> Dictionary:
 		total_frames += item.frames.size()
 		if total_frames > MAX_TOTAL_FRAMES or item.links.size() > Artwork.MAX_LAYERS:
 			return problem
-		var next := {"id": item.id, "name": Details.label(item.name), "direction": item.direction, "description": Details.label(item.get("description"), 500), "links": {}, "frames": []}
+		var next := {"id": item.id, "name": Details.label(item.name), "direction": item.direction, "description": Details.label(item.get("description"), 500), "links": {}, "frames": [], "loop": item.get("loop", true) != false}
 		for child in item.links:
 			var parent: Variant = item.links[child]
 			if not Details.valid_id(child) or not Details.valid_id(parent) or not _safe_parent(next.links, child, parent):

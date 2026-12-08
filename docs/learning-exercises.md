@@ -33,3 +33,21 @@ Draw a tiny surface such as gravel or grass. In **Terrain Studio**, inspect the 
 ## 8. Prepare artwork for a game
 
 Create a project in **Artwork Library** and add a drawing, a reusable piece, and an animation. Create collections to help you find them again. Export using the Godot, Phaser, or another suitable profile. Read the review, then make a portable project and a backup. Check the export folder contains the images and any companion files. If a source is missing, use **Locate a moved file** in the catalog before exporting or backing it up.
+## Pixel Art Academy exercises
+
+Open **Welcome → Explore the Academy** to try these exercises in the actual studio. Choose **Practice separately** for a private practice copy or start a lesson with your own work. Pause to keep your current step. **Notes and exercise** shows the independent project idea and records your notes locally.
+
+| Path | Practical work |
+| --- | --- |
+| Getting started | Draw an original sign, undo an erase, save the drawing, and export a finished copy. |
+| Drawing fundamentals | Build an original object out of shapes and add independently editable details. |
+| Pixel art techniques | Compare deliberate pixel patterns and two local conversion settings. |
+| Color theory | Keep three custom colors in a drawing and apply them to your own subject. |
+| Lighting, shading, and depth | Shade a shape, then draw a separate cast shadow. |
+| Materials and textures | Compare two materials painted on the same outline. |
+| Composition and perspective | Overlap three shapes, keeping softer colors in the distance. |
+| Character and creature creation | Invent a silhouette, keep an original part, and place it around a connection. |
+| Animation | Try a bouncing object, change picture timing, and review the play or loop. |
+| Environments and world artwork | Repeat a handmade surface, check a join, and compare a neighboring tile or section. |
+| AI-assisted artwork | Draft a description and compare reference choices. Finish the lesson without sending a request. |
+| Game and website artwork | Choose an export profile, organize related artwork, and preview a portable package. |

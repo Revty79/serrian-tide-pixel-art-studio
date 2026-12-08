@@ -2,6 +2,7 @@
 
 const Selection = preload("res://src/art_selection.gd")
 const Details = preload("res://src/component_details.gd")
+const Checklists = preload("res://src/creative_checklists.gd")
 const MAX_SIDE := 4096
 const MAX_LAYERS := 32
 const SMALL_SIDE := 1024
@@ -34,6 +35,8 @@ var reference := {}
 var plan: Array[Dictionary] = []
 var asset := {}
 var placements := {}
+var checklists: Array[Dictionary] = []
+var palette: Array[Color] = []
 var _undo: Array[Dictionary] = []
 var _redo: Array[Dictionary] = []
 var _pending: Dictionary = {}
@@ -130,6 +133,8 @@ func copy_for_variation(preserve_identity := false):
 		copy.asset.revision = 1
 		copy.asset.name = (str(asset.name) + " copy").left(80)
 	copy.placements = placements.duplicate(true)
+	copy.checklists.assign(checklists.duplicate(true))
+	copy.palette.assign(palette)
 	copy.selected = selected
 	copy.title = title if preserve_identity else title + " copy"
 	copy.protected_path = path if not path.is_empty() else protected_path
@@ -149,7 +154,7 @@ func _snapshot() -> Dictionary:
 	var entries: Array[Dictionary] = []
 	for layer in layers:
 		entries.append(layer.duplicate())
-	return {"layers": entries, "size": dimensions, "selected": selected, "revision": _revision, "reference": reference, "plan": plan, "asset": asset, "placements": placements}
+	return {"layers": entries, "size": dimensions, "selected": selected, "revision": _revision, "reference": reference, "plan": plan, "asset": asset, "placements": placements, "checklists": checklists, "palette": palette}
 
 
 func _exchange(state: Dictionary) -> Dictionary:
@@ -162,6 +167,8 @@ func _exchange(state: Dictionary) -> Dictionary:
 		plan = state.plan
 		asset = state.asset
 		placements = state.placements
+		checklists = state.checklists
+		palette = state.palette
 	else:
 		var image: Image = layers[state.layer].image
 		var patches := {}
@@ -317,6 +324,30 @@ func set_plan(value: Array[Dictionary]) -> void:
 	var before := _snapshot()
 	plan = value.duplicate(true)
 	_record(before)
+
+
+func set_checklists(value: Array) -> bool:
+	var cleaned := Checklists.clean(value)
+	if JSON.stringify(cleaned).to_utf8_buffer().size() > 20000:
+		return false
+	if cleaned != checklists:
+		var before := _snapshot()
+		checklists = cleaned
+		_record(before)
+	return true
+
+
+func set_palette_color(color: Color, remove := false) -> bool:
+	if (not remove and (palette.size() >= 24 or color in palette)) or (remove and color not in palette):
+		return false
+	var before := _snapshot()
+	palette = palette.duplicate()
+	if remove:
+		palette.erase(color)
+	else:
+		palette.append(color)
+	_record(before)
+	return true
 
 
 func set_asset(details: Dictionary) -> void:
@@ -929,6 +960,10 @@ static func placement(from: Vector2i, to: Vector2i, alignment: Vector2i) -> Vect
 
 func _project_header(entries: Array, version: int) -> Dictionary:
 	var header := {"format": FORMAT, "version": version, "width": dimensions.x, "height": dimensions.y, "selected": selected, "layers": entries}
+	if not checklists.is_empty():
+		header.checklists = checklists
+	if not palette.is_empty():
+		header.palette = palette.map(func(color: Color) -> String: return color.to_html())
 	if not plan.is_empty():
 		header.plan = plan
 	if not reference.is_empty():
@@ -1049,6 +1084,11 @@ static func load_project(file_path: String) -> Dictionary:
 		return {"error": "This project must have between 1 and %d layers." % MAX_LAYERS}
 	var doc = new(size)
 	doc.layers.clear()
+	doc.checklists = Checklists.clean(data.get("checklists", []))
+	if data.get("palette") is Array:
+		for color in data.palette.slice(0, 24):
+			if color is String and Color.html_is_valid(color):
+				doc.palette.append(Color.html(color))
 	if portable:
 		if not data.get("asset") is Dictionary or not data.get("placements") is Dictionary:
 			return {"error": "The reusable artwork details could not be read."}

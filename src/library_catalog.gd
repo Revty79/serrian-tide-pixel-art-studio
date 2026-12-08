@@ -331,6 +331,12 @@ func update_project(id: String, changes: Dictionary) -> bool:
 	if picked.is_empty() or str(changes.get("name", picked.name)).strip_edges().is_empty():
 		issue = "Give the project a name."
 		return false
+	var checklists: Array[Dictionary] = []
+	if changes.get("checklists") is Array:
+		checklists = Artwork.Checklists.clean(changes.checklists)
+		if JSON.stringify(checklists).to_utf8_buffer().size() > 20000:
+			issue = "Shorten notes or use fewer tasks in this project's checklists."
+			return false
 	var before := snapshot()
 	for field in ["name", "description", "profile"]:
 		if changes.get(field) is String:
@@ -341,6 +347,8 @@ func update_project(id: String, changes: Dictionary) -> bool:
 		picked.settings = clean_standards(changes.settings)
 	if changes.get("style_refs") is Array:
 		picked.style_refs = changes.style_refs.filter(func(id: Variant) -> bool: return items.has(id)).slice(0, 12)
+	if changes.get("checklists") is Array:
+		picked.checklists = checklists
 	return persist(before)
 
 

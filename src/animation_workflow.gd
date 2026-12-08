@@ -60,6 +60,7 @@ func action(value: String) -> void:
 			if project:
 				studio._choose_assisted_picture(_read_picture.bind(true))
 		"guide": _guide()
+		"sprite_guide": studio._open_sprite()
 		"sheet_import": protect(func() -> void: studio._choose_assisted_picture(_sheet_import))
 		"sheet_companion": protect(func() -> void: studio._choose_file("Open sprite sheet timing and layout", "*.json ; Sprite sheet companion", FileDialog.FILE_MODE_OPEN_FILE, _companion))
 		_:
@@ -571,6 +572,30 @@ func _ai(action_name: String) -> void:
 			studio._editor.set_notice("Select the pixels to change, then choose AI for selected area in the frame bar.")
 
 
+func guide_pose(description: String, reference: bool) -> void:
+	if not view.project or view.project.sequence().frames.size() >= Project.MAX_FRAMES:
+		view.notice("There is no room for another picture in this movement. Choose another movement or remove an unused picture.")
+		return
+	if not studio._assisted.active.is_empty():
+		view.notice("Wait for the open request before preparing another pose.")
+		return
+	var image: Image
+	if reference:
+		var project := view.project
+		if not Artwork.memory_available(Artwork.pixel_bytes(project.dimensions) * 5):
+			view.notice("This reference is too large for available memory. Choose a smaller drawing.")
+			return
+		image = Render.picture(project.sequence(), project.current, project.dimensions)
+		if not image:
+			view.notice("The current pose could not be pictured. Try a smaller drawing.")
+			return
+	if not edit_frame("insert"):
+		return
+	var context := {"target": studio._layer_work.target(), "name": "New pose", "action": "ai_variation", "reference": 2 if reference else 0}
+	studio._show_workspace("Create Artwork")
+	studio._assisted.begin_layer_request(context, description, image, "Current animation picture", "", view.project.dimensions)
+
+
 func ai_for_draft_selection() -> void:
 	if draft and studio._editor.canvas.selection:
 		studio._layer_work.action("ai_selection")
@@ -874,14 +899,16 @@ func _choose_sheet_destination(plan: Dictionary) -> void:
 	studio._choose_file("Save sprite sheet PNG", studio.PNG_FILTER, FileDialog.FILE_MODE_SAVE_FILE, func(path: String) -> void:
 		if not _safe_export(path):
 			return
-		_work("Writing sprite sheet and timing…", Files.save_sheet.bind(path, project.dimensions, plan.batch, plan.plan, plan.opaque, project.guides.duplicate()), _exported)
+		_work("Writing sprite sheet and timing…", Files.save_sheet.bind(path, project.dimensions, plan.batch, plan.plan, plan.opaque, project.guides.duplicate()), _exported.bind(path))
 	, studio._file_stem(project.name) + "-sheet.png")
 
 
 func _export(kind: String) -> void:
 	var project := view.project
 	var one := kind == "export_frames"
-	var chosen := view.selected if one else []
+	var chosen: Array[int] = []
+	if one:
+		chosen.assign(view.selected)
 	var batch := Files.jobs(project, false, chosen, false)
 	var animated := kind == "export_animated"
 	var filter: String = "*.png ; Animated PNG" if animated else studio.PNG_FILTER
@@ -890,7 +917,7 @@ func _export(kind: String) -> void:
 		if not _safe_export(path):
 			return
 		var job := Files.save_animated.bind(path, project.dimensions, batch, view.loop) if animated else Files.save_frames.bind(path, project.dimensions, batch)
-		_work("Writing the selected animation pictures…", job, _exported)
+		_work("Writing the selected animation pictures…", job, _exported.bind(path))
 	, studio._file_stem(project.name + "-" + project.sequence().name) + ".png")
 
 
@@ -905,9 +932,12 @@ func _safe_export(path: String) -> bool:
 	return true
 
 
-func _exported(problem: String) -> void:
+func _exported(problem: String, path := "") -> void:
 	if problem.is_empty():
 		view.notice("Export finished. Your editable animation stays available.")
+		if not path.is_empty():
+			studio._last_export = path
+		studio._learning.record_action("export")
 	else:
 		_problem("Could not finish export", problem)
 

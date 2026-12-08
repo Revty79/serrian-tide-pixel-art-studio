@@ -99,25 +99,45 @@ func art_options(labels: Array, values: Dictionary, mode: int, changed: Callable
 	dialog.popup_centered()
 
 
-func setup(provider: Online, store: History, notice: Callable) -> void:
-	var ui := _panel("OpenAI setup", 550, 414, "Done")
+func setup(provider: Online, store: History, notice: Callable, vault: RefCounted = null, help: Callable = Callable()) -> void:
+	var ui := _panel("OpenAI setup", 610, 585, "Done")
 	var dialog: AcceptDialog = ui[0]
 	var column: VBoxContainer = ui[1]
 	column.add_child(UI.wrapped("An API key lets the studio send requests to your OpenAI developer project. API billing is separate from a ChatGPT subscription. Image requests can use credits or incur charges."))
-	column.add_child(UI.button("Open OpenAI API keys", "Open the official OpenAI developer site in your browser.", func() -> void: OS.shell_open("https://platform.openai.com/api-keys"), "ghost"))
+	column.add_child(UI.wrapped("On the OpenAI project, create a Restricted key with Images set to Write. This is needed for both new pictures and edits. The project also needs access to the image model and an API payment method.", 13))
+	var links := HFlowContainer.new()
+	column.add_child(links)
+	links.add_child(UI.button("API keys", "Open your OpenAI API keys page.", func() -> void: OS.shell_open("https://platform.openai.com/api-keys"), "ghost"))
+	links.add_child(UI.button("API billing", "Open OpenAI's API billing page.", func() -> void: OS.shell_open("https://platform.openai.com/settings/organization/billing/overview"), "ghost"))
+	links.add_child(UI.button("Permissions guide", "Read OpenAI's project permissions instructions.", func() -> void: OS.shell_open("https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform"), "ghost"))
+	if help.is_valid():
+		links.add_child(UI.button("Help me use this screen", "Review key, billing, and privacy choices.", help.bind("Online AI setup", dialog)))
 	var key := LineEdit.new()
 	key.name = "AssistKey"
 	key.secret = true
 	key.max_length = 512
 	key.placeholder_text = "Paste an OpenAI API key for this session"
 	column.add_child(key)
-	var message := UI.wrapped("A key is held in memory only and is removed when the studio closes. Adding a key sends no request.", 13)
+	var message := UI.wrapped("A key stays in this session unless you ask Windows to remember it. Adding a key sends no request.", 13)
 	column.add_child(message)
+	var remember := CheckButton.new()
+	remember.name = "AssistRememberKey"
+	remember.text = "Remember my key for this Windows user"
+	remember.visible = vault != null and vault.available()
+	column.add_child(remember)
+	if vault and vault.exists():
+		message.text = "Windows has a saved key for this user. You can forget it here."
 	var key_row := UI.row(column, 5)
 	var connect_button := UI.button("Connect or replace key", "Use the key for this session.", func() -> void:
 		if provider.connect_key(key.text):
+			var stored: bool = vault.keep(key.text.strip_edges()) if remember.button_pressed and vault else (vault.forget() if vault else true)
 			key.clear()
-			message.text = "Key ready for this session. OpenAI checks access when you send your first request."
+			if remember.button_pressed and stored:
+				message.text = "Key connected and protected by your Windows account. OpenAI checks access on the first request."
+			elif not stored:
+				message.text = "Key connected for this session, but Windows could not update the saved key. Use Forget saved key to try again."
+			else:
+				message.text = "Key ready for this session. OpenAI checks access when you send your first request."
 		else:
 			message.text = "Paste a valid-looking OpenAI API key and wait for any active request to finish."
 	)
@@ -128,6 +148,15 @@ func setup(provider: Online, store: History, notice: Callable) -> void:
 		key.clear()
 		message.text = "The key has been removed from this session. A request already sent may still be charged."
 	))
+	if vault and vault.available():
+		var forget := UI.button("Forget saved key", "Remove the Windows-protected key and disconnect this session.", func() -> void:
+			provider.disconnect_key()
+			key.clear()
+			remember.button_pressed = false
+			message.text = "Saved key removed and this session disconnected." if vault.forget() else "The studio could not remove the saved key. Check this user's access to the studio folder."
+		)
+		forget.name = "AssistForgetKey"
+		key_row.add_child(forget)
 	column.add_child(HSeparator.new())
 	column.add_child(UI.label("Local monthly spending allowance", 17, UI.TEXT, "heading"))
 	var spending := UI.row(column, 6)
@@ -150,7 +179,8 @@ func setup(provider: Online, store: History, notice: Callable) -> void:
 	)
 	allowance_button.name = "AssistSaveAllowance"
 	spending.add_child(allowance_button)
-	column.add_child(UI.wrapped("Estimated this month in this studio: %s. Zero pauses online requests. This allowance cannot see your account balance or control spending elsewhere. OpenAI reports actual charges in your account." % money(store.monthly_estimate()), 13))
+	var last := store.last_completed_estimate()
+	column.add_child(UI.wrapped("Last completed request with usage reported: %s. Estimated this month in this studio: %s of %s. Zero pauses online requests. OpenAI usage shows actual provider charges." % [money(last) if last >= 0 else "No estimate yet", money(store.monthly_estimate()), money(store.allowance)], 13))
 	column.add_child(UI.button("Open OpenAI usage", "See the provider's actual billed usage in your browser.", func() -> void: OS.shell_open("https://platform.openai.com/usage"), "ghost"))
 	dialog.popup_centered()
 

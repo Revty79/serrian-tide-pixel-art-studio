@@ -63,7 +63,7 @@ func _ready() -> void:
 	_grid.max_text_lines = 2
 	_grid.texture_filter = TEXTURE_FILTER_NEAREST
 	_grid.item_selected.connect(_choose)
-	_grid.item_activated.connect(func(_index: int) -> void: _send("body" if purpose == "body" else ("test_object" if purpose == "test_object" else "place")))
+	_grid.item_activated.connect(func(_index: int) -> void: _send(purpose if purpose in ["body", "test_object", "sprite"] else "place"))
 	left.add_child(_grid)
 	var pager := UI.row(left, 6)
 	pager.add_child(UI.button("Previous", "See the previous set of pieces.", _turn.bind(-1)))
@@ -93,6 +93,7 @@ func _ready() -> void:
 		["Keep as a test object", "test_object", "Keep an independent layered copy in the temporary tile test."],
 		["Use as a character body", "body", "Dress this body with original artwork in Fashion Studio."],
 		["Animate this artwork", "animate", "Use the saved layers and connection points to start an independent animation."],
+		["Prepare an animated sprite", "sprite", "Prepare moving parts in a separate editable copy."],
 		["Open for editing", "open", "Open all layers and make changes."],
 		["Make a separate version", "variation", "Start an independent copy in the editor."],
 		["Add to favorites", "favorite", "Keep this piece easy to find."],
@@ -136,6 +137,7 @@ func refresh() -> void:
 			picker.add_item(label)
 		picker.select(names.find(chosen) + 1)
 	match purpose:
+		"sprite": _help.text = "Choose a piece and select Prepare an animated sprite. Your saved piece stays as it is."
 		"body": _help.text = "Choose the body you want to dress. Its saved connection points can help position hair and equipment."
 		"test_object": _help.text = "Choose an artwork piece to place over tiles in your temporary test."
 		_: _help.text = "Choose a piece to add to your drawing, change its artwork, or keep a portable copy."

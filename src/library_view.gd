@@ -224,6 +224,7 @@ func _inspector(body: Node) -> void:
 		["Name, tags and details", "details"], ["Add to another group", "add_to"], ["Mark or unmark favorite", "favorite"],
 		["Archive or restore", "archive"], ["Make a separate variation", "variation"], ["Keep a named revision", "revision"], ["Review previous revisions", "history"],
 		["Use this artwork as a reference", "reference"], ["Locate a moved file", "locate"], ["Add this drawing as reusable artwork", "reuse"],
+		["Turn artwork into an animated sprite", "sprite"], ["Project checklist", "checklist"],
 	])
 
 

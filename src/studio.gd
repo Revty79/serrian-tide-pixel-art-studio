@@ -20,6 +20,11 @@ const Collection = preload("res://src/specialty_project.gd")
 const ArtworkManager = preload("res://src/library_workflow.gd")
 const Recovery = preload("res://src/recovery_workflow.gd")
 const PictureFiles = preload("res://src/assisted_art.gd")
+const SpriteGuide = preload("res://src/sprite_guide.gd")
+const Learning = preload("res://src/studio_learning.gd")
+const Lessons = preload("res://src/academy_lessons.gd")
+const ChecklistView = preload("res://src/checklist_view.gd")
+const Readiness = preload("res://src/artwork_readiness.gd")
 
 const PRESETS := [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const PROJECT_EXTENSION := "pixelstudio"
@@ -60,6 +65,17 @@ var _recent_list: VBoxContainer
 var _tips := true
 var _file_menu: PopupMenu
 var _file_actions: Array[String] = []
+var _sprite: SpriteGuide
+var _sprite_original: Artwork
+var _sprite_editor_copy: Artwork
+var _learning: Learning
+var _checklist_window: ChecklistView
+var _last_export := ""
+var practice_session := false
+var practice_lesson := ""
+var learning_home := ""
+var _practice_window: Window
+var _hint_strip: Label
 
 
 func _ready() -> void:
@@ -81,6 +97,9 @@ func _ready() -> void:
 	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_top_bar(shell)
 	_build_navigation(shell)
+	_hint_strip = UI.wrapped("", 12)
+	_hint_strip.hide()
+	shell.add_child(_hint_strip)
 	var content := UI.margin(shell, 10, 9, 10, 9)
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_build_welcome(content)
@@ -103,6 +122,8 @@ func _ready() -> void:
 	_assisted.theme = theme
 	_assisted.history_directory = creation_history_path
 	_assisted.offline_directory = offline_ai_path
+	_assisted.practice_only = practice_session
+	_assisted.help_requested.connect(func(topic: String, parent: Node) -> void: _learning.help_window(topic, parent))
 	content.add_child(_assisted)
 	_assisted.choose_picture.connect(_choose_assisted_picture)
 	_assisted.use_drawing_requested.connect(_share_current_drawing)
@@ -138,6 +159,21 @@ func _ready() -> void:
 	_library.studio = self
 	add_child(_library)
 	_library.install(content, artwork_library_path)
+	_sprite = SpriteGuide.new()
+	_sprite.name = "SpriteGuide"
+	_sprite.studio = self
+	content.add_child(_sprite)
+	_assisted.sprite_requested.connect(func(image: Image, path: String) -> void: _open_sprite_picture(image, path))
+	_assisted.open_sprite_guide.connect(_open_sprite)
+	_learning = Learning.new()
+	_learning.studio = self
+	_learning._hint = _hint_strip
+	add_child(_learning)
+	if learning_home.is_empty():
+		learning_home = (personal_folder if not personal_folder.is_empty() else OS.get_user_data_dir()).path_join("academy")
+	_learning.install(content, learning_home)
+	_editor.artwork_marked.connect(_learning.record_action.bind("paint"))
+	_apply_guidance(_learning.level)
 	_recovery = Recovery.new()
 	_recovery.studio = self
 	add_child(_recovery)
@@ -148,7 +184,7 @@ func _ready() -> void:
 func _configure_data_home() -> void:
 	var args := OS.get_cmdline_user_args()
 	var index := args.find("--artwork-home")
-	var folder := args[index + 1] if index >= 0 and index + 1 < args.size() else personal_folder
+	var folder := personal_folder if not personal_folder.is_empty() else (args[index + 1] if index >= 0 and index + 1 < args.size() else "")
 	if not folder.is_absolute_path() or DirAccess.make_dir_recursive_absolute(folder) != OK:
 		return
 	personal_folder = folder.simplify_path()
@@ -184,7 +220,24 @@ func _build_top_bar(parent: Node) -> void:
 	_recover_button = UI.button("Recover artwork", "Review automatic copies of unsaved work.", func() -> void: _recovery.offer())
 	_recover_button.hide()
 	header.add_child(_recover_button)
-	header.add_child(UI.button("Quick start", "Open the optional guide to drawing, saving, and exporting.", _quick_start))
+	var help_button := UI.button("Help me use this screen", "Open contextual help for these tools.", func() -> void: _learning.help_window(_workspace))
+	help_button.name = "WorkspaceHelpButton"
+	header.add_child(help_button)
+	var menu := MenuButton.new()
+	menu.name = "StudioHelpMenu"
+	menu.text = "Learn and plan"
+	header.add_child(menu)
+	var popup := menu.get_popup()
+	for action in ["Pixel Art Academy", "Guidance settings", "Creative checklists", "Artwork readiness", "Quick start"]:
+		popup.add_item(action)
+	popup.index_pressed.connect(func(index: int) -> void:
+		match index:
+			0: _learning.open_academy()
+			1: _learning.guidance_window()
+			2: _checklists()
+			3: _artwork_readiness()
+			4: _quick_start()
+	)
 
 
 func _populate_file_menu() -> void:
@@ -312,6 +365,7 @@ func _build_welcome(parent: Node) -> void:
 	picture_actions.add_theme_constant_override("h_separation", 6)
 	intro.add_child(picture_actions)
 	picture_actions.add_child(UI.button("Turn a picture into pixel art", "Open the converter. Choose local tools or an AI request.", _show_conversion, "ghost", "import"))
+	picture_actions.add_child(UI.button("Turn a picture into an animated sprite", "Prepare parts and make real editable movement.", _open_sprite))
 	picture_actions.add_child(UI.button("Browse reusable artwork", "Use artwork you saved earlier.", _components_browse, "ghost"))
 	UI.spacer(intro, 1, 9)
 	var preview := UI.panel(UI.INSET, 9, UI.LINE)
@@ -334,7 +388,7 @@ func _build_welcome(parent: Node) -> void:
 	cards.add_child(recent)
 	_recent_list = UI.column(UI.margin(recent, 13, 10, 13, 10), 3)
 	_refresh_recent()
-	_welcome_card(cards, "Learn the basics", "Learn what the drawing tools do and how to save your work.", "Read the quick-start guide", _quick_start)
+	_welcome_card(cards, "Pixel Art Academy", "Try lessons on drawing, color, animation, and preparing artwork to share.", "Explore the Academy", func() -> void: _learning.open_academy())
 	welcome.add_child(UI.label("Start with a creative goal", 18, UI.TEXT, "heading"))
 	var goals := HFlowContainer.new()
 	goals.add_theme_constant_override("h_separation", 8)
@@ -383,6 +437,7 @@ func _show_workspace(workspace: String, animation_resume := false) -> void:
 	_editor.visible = _drawing_workspace()
 	_editor.set_fashion_layout(workspace == "Fashion Studio" and _fashion_custom)
 	_editor.set_animation_layout(_animation.draft != null and _editor.visible, _animation.frame_colors())
+	_editor._sprite_strip.visible = _sprite_editor_copy != null and _editor.visible
 	_assisted.visible = workspace == "Create Artwork"
 	_character.visible = workspace == "Fashion Studio" and not _fashion_custom
 	_construction.visible = workspace == "Original Character"
@@ -391,6 +446,8 @@ func _show_workspace(workspace: String, animation_resume := false) -> void:
 	_assisted.show_specialty_return(not _specialty.view.workspace.is_empty())
 	_components.view.visible = workspace == "Asset Library"
 	_animation.view.visible = workspace == "Animation Studio"
+	_sprite.visible = workspace == "Sprite Guide"
+	_learning.academy.visible = workspace == "Pixel Art Academy"
 	if not _animation.view.visible and _animation.view.playing:
 		_animation.view.toggle_play()
 	if _components.view.visible:
@@ -403,10 +460,53 @@ func _show_workspace(workspace: String, animation_resume := false) -> void:
 	_specialty.configure_editor(document)
 	for item in _workspace_buttons:
 		_workspace_buttons[item].set_pressed_no_signal(item == workspace)
+	_learning.workspace_changed(workspace)
 
 
 func _drawing_workspace() -> bool:
 	return _workspace == "Draw Artwork" or (_workspace == "Fashion Studio" and _fashion_custom)
+
+
+func _open_sprite() -> void:
+	if _sprite_editor_copy and document == _sprite_editor_copy:
+		_return_sprite_copy()
+		return
+	_show_workspace("Sprite Guide")
+	_sprite.show_step()
+
+
+func _open_sprite_picture(image: Image, path: String) -> void:
+	_open_sprite()
+	_sprite.use_picture(image, path.get_file().get_basename() if not path.is_empty() else "Created artwork", path)
+
+
+func _open_sprite_drawing(source: Artwork) -> void:
+	_open_sprite()
+	_sprite.use_drawing(source)
+
+
+func _edit_sprite_copy(copy: Artwork) -> void:
+	if _animation.draft or _sprite_editor_copy:
+		_report_problem("Finish the open edit", "Keep or discard the current frame or sprite edit first.")
+		return
+	_sprite_original = document
+	_sprite_editor_copy = copy
+	_install_document(copy)
+
+
+func _return_sprite_copy() -> void:
+	if not _sprite_editor_copy or document != _sprite_editor_copy:
+		return
+	_editor.canvas.finish_gesture()
+	_sprite.take_edits(document)
+	var original_document := _sprite_original
+	_sprite_editor_copy = null
+	_sprite_original = null
+	if original_document:
+		_install_document(original_document)
+	else:
+		document = null
+	_open_sprite()
 
 
 func _components_browse() -> void:
@@ -419,6 +519,9 @@ func _show_demo_fashion() -> void:
 
 
 func _install_document(value: Artwork, workspace := "Draw Artwork") -> void:
+	if _sprite_editor_copy and value != _sprite_editor_copy:
+		_report_problem("Finish the sprite preparation first", "Return to the sprite guide using the button above your artwork.")
+		return
 	if _animation.draft and value != _animation.draft:
 		_report_problem("Finish editing the animation picture first", "Keep your frame edits or save the picture separately before opening another drawing.")
 		return
@@ -437,6 +540,8 @@ func _request(action: String) -> void:
 	_editor.canvas.finish_gesture()
 	match action:
 		"animate": _animation.from_drawing(document)
+		"sprite_use": _open_sprite_drawing(document)
+		"sprite_return": _return_sprite_copy()
 		"keep_frame": _animation.keep_frame()
 		"return_animation": _animation.visit()
 		"save_frame_drawing": _animation.separate_draft()
@@ -758,6 +863,11 @@ func _choose_file(heading: String, filter: String, mode: FileDialog.FileMode, ha
 	picker.filters = filter.split("\n", false)
 	picker.title = heading
 	add_child(picker)
+	if mode == FileDialog.FILE_MODE_SAVE_FILE and ("finished" in heading.to_lower() or "animated" in heading.to_lower() or "sheet" in heading.to_lower()):
+		picker.add_button("Export help", true, "export_help")
+		picker.custom_action.connect(func(_action: StringName) -> void: _learning.help_window("Export", picker))
+	if practice_session:
+		picker.root_subfolder = personal_folder
 	if DirAccess.dir_exists_absolute(_folder):
 		picker.current_dir = _folder
 	if not suggested.is_empty():
@@ -865,6 +975,7 @@ func _save_to(file_path: String, proceed: Callable) -> void:
 		document.title = document.asset.name
 	_remember(file_path, document.title, "Drawing")
 	_editor.show_saved_status()
+	_learning.record_action("save")
 	if proceed.is_valid():
 		proceed.call()
 
@@ -1095,6 +1206,8 @@ func _write_finished_image(heading: String, title: String, protected_path: Strin
 			if error != OK:
 				_report_problem("Could not save finished image", "Choose a folder with enough space. If this file is open in another app, close it and try again.", error_string(error))
 				return
+			_last_export = file_path
+			_learning.record_action("export")
 			done.call()
 	, _file_stem(title) + "-finished.png")
 
@@ -1135,6 +1248,125 @@ func _remember(file_path: String, title: String, kind: String) -> void:
 		_recent.pop_back()
 	_refresh_recent()
 	_save_preferences()
+
+
+func _apply_guidance(value: int) -> void:
+	_editor.set_extra_tips(value < 2 and _tips)
+	_character.set_extra_tips(value < 2 and _tips)
+
+
+func _checklists() -> void:
+	if _checklist_window and is_instance_valid(_checklist_window.dialog):
+		return
+	var scope := _library.view.project
+	if _workspace == "Artwork Library" and _library.catalog and not scope.is_empty():
+		var project := _library.catalog.group(scope, true)
+		_checklist_window = ChecklistView.new()
+		_checklist_window.open(self, project.get("name", "artwork project"), project.get("checklists", []), _learning.data.templates,
+			func(rows: Array) -> bool: return _library.catalog.update_project(scope, {"checklists": rows}), _learning.save_templates, _library._selected())
+	elif _workspace == "Animation Studio" and _animation.view.project:
+		var project := _animation.view.project
+		_checklist_window = ChecklistView.new()
+		_checklist_window.open(self, project.name, project.checklists, _learning.data.templates, project.set_checklists, _learning.save_templates)
+	elif _drawing_workspace() and document:
+		_checklist_window = ChecklistView.new()
+		_checklist_window.open(self, document.title, document.checklists, _learning.data.templates, document.set_checklists, _learning.save_templates)
+	else:
+		_report_problem("Choose artwork for a checklist", "Open an editable drawing or animation, or choose a project in Artwork Library.")
+
+
+func _artwork_readiness() -> void:
+	var facts: Array[String] = []
+	var collection := _specialty.project
+	if collection and SpecialtyView.GOALS.has(_workspace):
+		if _workspace == "Tileset Studio":
+			facts.append("%d test cells have a side label that differs from a neighbor." % collection.conflicts().size())
+		elif _workspace == "Connected Sections":
+			var layout := Collection.section_checks(collection.entries("section"))
+			facts.append("The overview has %d shared edges, %d overlapping pairs, and %d uncovered positions." % [layout.neighbors.size(), layout.overlaps, layout.gaps])
+		facts.append("The editable collection is saved." if not collection.path.is_empty() and FileAccess.file_exists(collection.path) and not collection.is_dirty() else "Save the editable collection to keep current changes.")
+	Readiness.open(self, document if _drawing_workspace() else null, _animation.view.project if _workspace == "Animation Studio" else null, facts, _last_export)
+
+
+func _open_practice(id: String) -> void:
+	if is_instance_valid(_practice_window):
+		_practice_window.grab_focus()
+		return
+	var folder := learning_home.path_join("practice").path_join(id)
+	if DirAccess.make_dir_recursive_absolute(folder) != OK:
+		_report_problem("Could not open a practice window", "Choose a writable personal folder before opening a separate exercise.")
+		return
+	var window := Window.new()
+	_practice_window = window
+	window.title = "Pixel Art Studio · Separate practice"
+	window.size = Vector2i(get_window().size).min(Vector2i(1240, 820))
+	window.transient = true
+	window.exclusive = true
+	add_child(window)
+	var practice = get_script().new()
+	practice.practice_session = true
+	practice.practice_lesson = id
+	practice.personal_folder = folder
+	practice.learning_home = learning_home
+	practice.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	window.add_child(practice)
+	window.close_requested.connect(practice._close_practice)
+	window.tree_exited.connect(func() -> void:
+		_learning.load_progress()
+		if _workspace == "Pixel Art Academy":
+			_learning.build_academy()
+	)
+	window.popup_centered()
+	practice._prepare_practice(id)
+
+
+func _prepare_practice(id: String) -> void:
+	var file := personal_folder.path_join("exercise.pixelstudio")
+	var source := Artwork.load_project(file) if FileAccess.file_exists(file) else {}
+	if source.has("document"):
+		_install_document(source.document)
+	else:
+		var exercise := Artwork.new(Vector2i(56, 38))
+		exercise.title = "Academy practice"
+		if id in ["light", "layers", "reuse", "animation", "composition"]:
+			exercise.layers[0].image = Learning.example_image(Lessons.LESSONS[id][5])
+		exercise.mark_clean()
+		_install_document(exercise)
+	if id in ["ai", "conversion"]:
+		var image := Learning.example_image("bottle")
+		var path := personal_folder.path_join("Artwork").path_join("practice-picture.png")
+		Artwork.write_local(path, image.save_png_to_buffer())
+		_assisted.set_source(image, "Academy example", path)
+		if id == "conversion":
+			_show_conversion()
+	if id == "animation":
+		var saved_animation := personal_folder.path_join("exercise.pixelmotion")
+		if FileAccess.file_exists(saved_animation):
+			_animation.open_file(saved_animation)
+		else:
+			var result := SpriteGuide.Builder.build(document, {"title": "Practice bounce", "description": "Bouncing ball", "direction": "Front", "pattern": 5, "main": 0, "alternate": 0, "count": 9, "ms": 90, "amount": 5.0, "cycles": 1, "ground": 33})
+			if result.has("project"):
+				_animation._show_project(result.project)
+	_learning.start(id)
+
+
+func _save_practice_progress() -> void:
+	if not practice_session:
+		return
+	var practice_drawing := _sprite_original if _sprite_original else document
+	if practice_drawing:
+		practice_drawing.save_project(personal_folder.path_join("exercise.pixelstudio"))
+	if _animation.view.project:
+		var practice_animation: Motion = _animation.view.project.variation()
+		practice_animation.name = _animation.view.project.name
+		practice_animation.save(personal_folder.path_join("exercise.pixelmotion"))
+
+
+func _close_practice() -> void:
+	_learning.pause()
+	_save_practice_progress()
+	_recovery.finish_session()
+	get_window().queue_free()
 
 
 func _refresh_recent() -> void:
@@ -1220,8 +1452,7 @@ func _quick_start() -> void:
 
 func _change_tips(enabled: bool) -> void:
 	_tips = enabled
-	_editor.set_extra_tips(enabled)
-	_character.set_extra_tips(enabled)
+	_apply_guidance(_learning.level)
 	_save_preferences()
 
 
@@ -1310,6 +1541,10 @@ func _workspace_action(action: String) -> void:
 
 
 func _close_studio() -> void:
+	if _sprite_editor_copy:
+		_return_sprite_copy()
+		_close_studio()
+		return
 	if _animation.draft:
 		var finish := func() -> void:
 			_animation._finish_draft(false)
@@ -1324,16 +1559,21 @@ func _close_studio() -> void:
 			finish.call()
 		return
 	_protect_changes(func() -> void:
-		_protect_character(func() -> void: _protect_original(func() -> void: _animation.protect(_specialty.protect.bind(_finish_close))))
+		_protect_character(func() -> void: _protect_original(func() -> void:
+			_animation.protect(_specialty.protect.bind(_sprite.protect.bind(_finish_close)))
+		))
 	)
 
 
 func _finish_close() -> void:
 	_recovery.finish_session()
-	get_tree().quit()
+	if practice_session:
+		_close_practice()
+	else:
+		get_tree().quit()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _editor and not practice_session:
 		_editor.canvas.finish_gesture()
 		_close_studio()

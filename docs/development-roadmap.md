@@ -62,3 +62,5 @@ Production refinement and owner usability review follow the authorized prototype
 The [V2 backlog](v2-refinement-backlog.md) is available for review after practical use of V1.
 
 V2 refinement 1 replaces the 512-pixel photo conversion limit and the frequency-only palette. The converter now preserves decoded pixels by default, uses the same verified 1–4,096 range for each detail and finished side, and shows the actual settings and colors for the current result. This release focuses on picture conversion. [V2 refinement 1 report](v2-picture-conversion.md)
+
+V2 refinement 2 adds optional workspace help, 12 Academy learning paths, local exercise progress, and creative checklists for editable drawings, animations, and portable library projects. The sprite guide prepares independent artwork pieces and uses Animation Studio to move them, review real timed poses, and save or export. Online and offline pose requests use the existing provider and approval workflows. [V1.2.0 implementation and release receipt](v2-learning-and-sprites.md)
