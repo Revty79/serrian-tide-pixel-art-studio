@@ -2,7 +2,7 @@
 
 ## Start the studio
 
-1. Copy the **Pixel Art Studio V1 Windows x64** ZIP to the computer where you want to use it.
+1. Copy the **Pixel Art Studio Windows x64** ZIP to the computer where you want to use it.
 2. In File Explorer, right-click the ZIP, choose **Extract All**, and choose a folder you can write to.
 3. Open the extracted folder and double-click **Pixel Art Studio.exe**. Keep the adjacent **Pixel Art Studio.pck** in the same folder. Pin or shortcut the EXE if you like.
 4. Select **Quick start** at the top of the studio for help. Start with a blank drawing and save it in a folder where you keep your artwork.

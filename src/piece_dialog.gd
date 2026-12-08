@@ -212,7 +212,7 @@ func _build_transform(parent: Node) -> void:
 	wide.value_changed.connect(_proportions.bind(true))
 	tall.value_changed.connect(_proportions.bind(false))
 	if kind == "convert":
-		_number(parent, "detail", "Pixel detail", 1, 1024, mini(96, maxi(source.get_width(), source.get_height())))
+		_number(parent, "detail", "Pixel detail", 1, Artwork.MAX_SIDE, maxi(source.get_width(), source.get_height()))
 		return
 	_number(parent, "angle", "Turn in degrees", -180, 180, 0)
 	_number(parent, "shear", "Slide top edge", -4095, 4095, 0)
@@ -300,7 +300,7 @@ func _build_colors(parent: Node) -> void:
 	_number(parent, "saturation", "Color intensity (%)", 0, 200, 100)
 	_number(parent, "hue", "Shift colors (degrees)", -180, 180, 0)
 	_number(parent, "contrast", "Contrast (%)", 0, 250, 100)
-	_number(parent, "levels", "Color limit (0 to keep)", 0, 32, 0)
+	_number(parent, "levels", "Color limit (0 to keep original)", 0, 1024, 0)
 	inputs.dither = _toggle(parent, "Blend with alternating pixels")
 	parent.add_child(UI.wrapped("Alternating pixels can soften jumps between colors in a small palette.", 12))
 	if kind == "convert":
@@ -493,7 +493,9 @@ static func _calculate(image: Image, operation: String, settings: Dictionary) ->
 	if not Artwork.memory_available(Artwork.pixel_bytes(image.get_size()) * 6 + Artwork.pixel_bytes(settings.size) * 2):
 		return {"error": "This preview needs more memory. Try a smaller area or close another app."}
 	match operation:
-		"colors": return {"picture": Operations.colors(image, settings), "offset": Vector2i.ZERO}
+		"colors":
+			var adjusted := Operations.colors(image, settings)
+			return {"picture": adjusted, "offset": Vector2i.ZERO} if adjusted else {"error": "This color adjustment needs more memory. Try a smaller selection or close another app."}
 		"light": return Operations.lighting(image, settings)
 		"isolate": return {"picture": Operations.isolate(image, settings), "offset": Vector2i.ZERO}
 		"convert": return Operations.convert_picture(image, settings)

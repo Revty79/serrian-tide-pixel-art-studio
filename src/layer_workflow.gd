@@ -124,12 +124,6 @@ func _separate(picture: Image, opacity: float, protected_path := "") -> String:
 	return ""
 
 
-func convert_reference(picture: Image, title: String, protected_path: String) -> void:
-	_open_piece(picture, Vector2i.ZERO, "convert", [SEPARATE], title, func(_action: String, result: Image, _position: Vector2i, _name: String, opacity: float) -> String:
-		return _separate(result, opacity, protected_path)
-	)
-
-
 func _import_layer(file_path: String) -> void:
 	var loaded := Art.open_picture(file_path)
 	if loaded.has("error"):

@@ -42,6 +42,7 @@
 - The supported drawing range is 1 through 4,096 pixels per side, with independent width and height and 2,048 and 4,096 square presets alongside the existing choices. Keep artwork dimensions and available operations aligned with verified resource limits.
 - Preserve clear pixel edges, transparency, and editable layers. Manage memory for layered artwork and undo history while keeping ordinary projects responsive.
 - Keep changing the view, scaling drawn pixels, changing the space around artwork, and choosing the size of an exported copy distinct. Keep both actual artistic detail and intended size inside a game independent of those settings. See the [development roadmap](docs/development-roadmap.md).
+- Local picture conversion starts at the source detail and colors. Keep working detail, finished dimensions, and viewing scale explicit. Compare at matching scale and block outdated previews from being accepted. Preserve the imported picture through conversion, history, placement, and variation.
 
 ## Verification and publication
 

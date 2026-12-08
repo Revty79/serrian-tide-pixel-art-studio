@@ -89,7 +89,9 @@ func _local_photo() -> void:
 	var original_hash := FileAccess.get_sha256(PHOTO)
 	_view._width.value = 384
 	_view._height.value = 384
-	_view._detail.value = 64
+	_view._conversion.keep_detail.button_pressed = false
+	_view._conversion.detail_width.value = 64
+	_view._conversion.color_mode.select(5)
 	var before := Time.get_ticks_msec()
 	await _press(_view, "AssistConvert")
 	await _idle()

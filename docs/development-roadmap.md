@@ -60,3 +60,5 @@ The [Pass 3 completion report](pass-3-completion.md) records measured Windows ex
 Production refinement and owner usability review follow the authorized prototype passes. Connected artwork sections use user-chosen positions and footprints. The standalone studio keeps each drawing editable and uses local files.
 
 The [V2 backlog](v2-refinement-backlog.md) is available for review after practical use of V1.
+
+V2 refinement 1 replaces the 512-pixel photo conversion limit and the frequency-only palette. The converter now preserves decoded pixels by default, uses the same verified 1–4,096 range for each detail and finished side, and shows the actual settings and colors for the current result. This release focuses on picture conversion. [V2 refinement 1 report](v2-picture-conversion.md)

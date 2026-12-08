@@ -117,7 +117,6 @@ func _ready() -> void:
 		_layer_work.action("layer_plan")
 	)
 	_assisted.placement_requested.connect(_layer_work.place_result)
-	_assisted.advanced_conversion_requested.connect(_convert_reference)
 	_assisted.draw_requested.connect(func() -> void: _show_workspace("Draw Artwork"))
 	_components = Components.new()
 	_components.studio = self
@@ -463,10 +462,6 @@ func _request(action: String) -> void:
 		_: _layer_work.action(action)
 
 
-func _convert_reference(picture: Image, title: String, protected_path: String) -> void:
-	_layer_work.convert_reference(picture, title, protected_path)
-
-
 func _animate_picture(picture: Image, path: String) -> void:
 	var source := Artwork.new(picture.get_size())
 	source.title = "Created artwork"
@@ -532,6 +527,9 @@ func _add_assisted_layer(picture: Image, selection: Rect2i, drawing_id: int, rev
 	if not issue.is_empty():
 		_assisted._set_status(issue)
 		return
+	var original := str(_assisted.result_job.get("source_path", ""))
+	if not original.is_empty() and original not in document.protected_images:
+		document.protected_images.append(original)
 	_show_workspace("Draw Artwork")
 	_editor.show_document(document)
 	_editor.set_notice("Picture added as an editable layer. Use Undo to remove the change.")

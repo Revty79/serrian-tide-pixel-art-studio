@@ -660,7 +660,10 @@ static func _prepare_placement(source: Artwork, settings: Dictionary, at: Vector
 			return {"error": "This recolor needs more memory. Try changing one layer at a time."}
 		for layer in source.layers:
 			if layer.image:
-				layer.image = Adjustment.colors(layer.image, settings)
+				var adjusted := Adjustment.colors(layer.image, settings)
+				if not adjusted:
+					return {"error": "This recolor needs more memory. Try changing one layer at a time."}
+				layer.image = adjusted
 		settings = Art.settings(source.dimensions)
 	return Art.transformed(source, settings, at, extent, opacity)
 

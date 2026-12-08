@@ -1,18 +1,29 @@
 extends Control
 
 signal selection_changed(area: Rect2i)
+signal pixel_picked(color: Color)
+signal camera_moved(scale: float, center: Vector2)
 
 var allow_selection := false
+var pick_color := false
+var inspectable := false
 var selection := Rect2i()
 var _dimensions := Vector2i.ZERO
+var _source: Image
 var _picture: ImageTexture
 var _checker: ImageTexture
 var _dragging := false
+var _panning := false
 var _first := Vector2i.ZERO
+var _scale := 0.0
+var _center := Vector2(0.5, 0.5)
+var _tile: ImageTexture
+var _tile_region := Rect2i()
 
 
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_NEAREST
+	clip_contents = true
 	var pattern := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
 	pattern.fill(Color("#262b39"))
 	pattern.fill_rect(Rect2i(0, 0, 8, 8), Color("#303647"))
@@ -22,8 +33,13 @@ func _ready() -> void:
 
 
 func show_picture(image: Image) -> void:
+	if image == _source and _picture:
+		return
+	_source = image
 	_dimensions = image.get_size() if image else Vector2i.ZERO
 	_picture = null
+	_tile = null
+	_tile_region = Rect2i()
 	if image:
 		var limit := Vector2i(900, 900)
 		if _dimensions.x > limit.x or _dimensions.y > limit.y:
@@ -37,6 +53,27 @@ func show_picture(image: Image) -> void:
 	queue_redraw()
 
 
+func camera(scale: float, center: Vector2) -> void:
+	_scale = scale
+	_center = center.clamp(Vector2.ZERO, Vector2.ONE)
+	queue_redraw()
+
+
+func fit_scale() -> float:
+	if _dimensions == Vector2i.ZERO:
+		return INF
+	var room := (size - Vector2(12, 12)).max(Vector2.ONE)
+	var fit := minf(room.x / _dimensions.x, room.y / _dimensions.y)
+	return floorf(fit) if fit >= 1.0 else fit
+
+
+func reduced_view() -> bool:
+	if not _picture or Vector2i(_picture.get_size()) == _dimensions:
+		return false
+	var detail := _picture_area()
+	return not inspectable or not _visible_pixels(detail).has_area()
+
+
 func clear_selection() -> void:
 	_dragging = false
 	selection = Rect2i()
@@ -47,11 +84,23 @@ func clear_selection() -> void:
 func _picture_area() -> Rect2:
 	if _dimensions == Vector2i.ZERO:
 		return Rect2()
-	var room := (size - Vector2(12, 12)).max(Vector2.ONE)
-	var fit := minf(room.x / _dimensions.x, room.y / _dimensions.y)
-	var scale := floorf(fit) if fit >= 1.0 else fit
+	var scale := _scale if inspectable and _scale > 0.0 else fit_scale()
 	var extent := (Vector2(_dimensions) * scale).round().max(Vector2.ONE)
-	return Rect2(((size - extent) / 2).floor(), extent)
+	var at := _center if inspectable else Vector2(0.5, 0.5)
+	return Rect2((size * 0.5 - extent * at).floor(), extent)
+
+
+func _visible_pixels(detail: Rect2) -> Rect2i:
+	if not _picture or _dimensions == Vector2i.ZERO or (detail.size.x <= _picture.get_width() and detail.size.y <= _picture.get_height()):
+		return Rect2i()
+	var visible := detail.intersection(Rect2(Vector2.ZERO, size))
+	if not visible.has_area():
+		return Rect2i()
+	var ratio := Vector2(_dimensions) / detail.size
+	var first := Vector2i(((visible.position - detail.position) * ratio).floor())
+	var last := Vector2i(((visible.end - detail.position) * ratio).ceil())
+	var region := Rect2i(first, last - first).intersection(Rect2i(Vector2i.ZERO, _dimensions))
+	return region if region.get_area() <= 4194304 else Rect2i()
 
 
 func _draw() -> void:
@@ -59,7 +108,15 @@ func _draw() -> void:
 		return
 	var detail := _picture_area()
 	draw_texture_rect(_checker, detail, true)
-	draw_texture_rect(_picture, detail, false)
+	var region := _visible_pixels(detail) if inspectable and Vector2i(_picture.get_size()) != _dimensions else Rect2i()
+	if region.has_area():
+		if _tile_region != region:
+			_tile_region = region
+			_tile = ImageTexture.create_from_image(_source.get_region(region))
+		var tile_ratio := detail.size / Vector2(_dimensions)
+		draw_texture_rect(_tile, Rect2(detail.position + Vector2(region.position) * tile_ratio, Vector2(region.size) * tile_ratio), false)
+	else:
+		draw_texture_rect(_picture, detail, false)
 	if allow_selection and selection.has_area():
 		var ratio := detail.size / Vector2(_dimensions)
 		var marked := Rect2(detail.position + Vector2(selection.position) * ratio, Vector2(selection.size) * ratio)
@@ -69,9 +126,14 @@ func _draw() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not allow_selection or not _picture:
+	if not _picture:
 		return
 	var detail := _picture_area()
+	if inspectable and _inspect_input(event, detail):
+		accept_event()
+		return
+	if not allow_selection:
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed and detail.has_point(event.position):
 			_first = _pixel(event.position, detail)
@@ -85,6 +147,26 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _dragging:
 		_mark(_pixel(event.position, detail))
 		accept_event()
+
+
+func _inspect_input(event: InputEvent, detail: Rect2) -> bool:
+	if event is InputEventMouseButton:
+		if pick_color and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and detail.has_point(event.position):
+			pixel_picked.emit(_source.get_pixelv(_pixel(event.position, detail)))
+			return true
+		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			var current := detail.size.x / _dimensions.x
+			var zoom := clampf(current * (1.25 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8), 0.025, 24.0)
+			var change: Vector2 = (event.position - size * 0.5) / detail.size * (1.0 - current / zoom)
+			camera_moved.emit(zoom, _center + change)
+			return true
+		if event.button_index in [MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT] or (event.button_index == MOUSE_BUTTON_LEFT and not allow_selection and not pick_color):
+			_panning = event.pressed
+			return true
+	elif event is InputEventMouseMotion and _panning:
+		camera_moved.emit(detail.size.x / _dimensions.x, _center - event.relative / detail.size)
+		return true
+	return false
 
 
 func _pixel(position: Vector2, detail: Rect2) -> Vector2i:

@@ -18,7 +18,11 @@ Choose **Box Selection** for a rectangle or trace an area with **Freehand Select
 
 ## Use a picture, a description, or an optional helper
 
-To restyle a photograph on this computer, open **Create Artwork → Convert a picture**. Pick a PNG or JPEG, try fewer colors and less detail, and compare the preview with the original. Open the result in the drawing editor for hand edits. Use a selection or **Remove the background** to isolate one part and save it as reusable artwork. **Import Picture** in Draw Artwork opens a PNG or JPEG for editing immediately.
+To work from a photograph or map, choose **Turn a picture into pixel art** and open a PNG or JPEG. **Preserve original** starts at the source size with all its colors. If you keep those choices and the original finished size, the pixels match the source. Try **Subtle pixel art**, **Detailed pixel art**, or **Classic pixel art** if you want fewer colors or less detail.
+
+Uncheck **Keep original detail** to set how many pixels go into the conversion. **Finished drawing size** sets the size of the editable result. **Fit both** and **100%** change only your view. Scroll to zoom both pictures, drag to move them, or choose **Show original in result** to compare the same spot. After changing a setting, choose **Preview local conversion** again.
+
+Use **More conversion controls** to pick important colors on the original, protect a selected area, or change how sharp lines and shading look. Review the preview before opening a new drawing or adding a layer. **More actions** lets you prepare the result for reuse or make an independent variation. **Show AI reinterpretation tools** opens the optional AI controls. [Conversion settings and verification](v2-picture-conversion.md)
 
 Choose **Offline AI** in Create Artwork to check this computer and install a compatible model. A small model with a capable graphics card is the quickest verified setup. The processor can also generate artwork on suitable machines and usually takes longer. Once installed, describe the subject, view the result, and open it as a drawing or place it on a layer. Keep only the parts you want. The model and artwork stay on this computer.
 

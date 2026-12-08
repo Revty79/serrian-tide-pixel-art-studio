@@ -17,7 +17,9 @@ $build = Join-Path $root 'build/release'
 $stamp = [Guid]::NewGuid().ToString('N').Substring(0, 10)
 $stage = Join-Path $build "source-$stamp"
 $package = Join-Path $build "windows-x64-$stamp"
-$zip = Join-Path $build "Pixel Art Studio V1 Windows x64 $stamp.zip"
+$version = Select-String -LiteralPath (Join-Path $root 'project.godot') -Pattern '^config/version="([0-9]+\.[0-9]+\.[0-9]+)"$'
+if (-not $version) { throw 'Set the studio version in project.godot before exporting.' }
+$zip = Join-Path $build "Pixel Art Studio $($version.Matches[0].Groups[1].Value) Windows x64 $stamp.zip"
 New-Item -ItemType Directory -Path $stage, $package, (Join-Path $stage 'tools') -Force | Out-Null
 foreach ($item in @('src', 'assets', 'project.godot', 'studio.tscn', 'export_presets.cfg')) {
     Copy-Item -LiteralPath (Join-Path $root $item) -Destination $stage -Recurse

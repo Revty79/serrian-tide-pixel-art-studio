@@ -4,7 +4,7 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract the **Pixel Art Studio V1 Windows x64** ZIP and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [release receipt for the local package and checksum](docs/pass-10-completion.md).
+Extract the **Pixel Art Studio Windows x64** ZIP and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.1.0 release receipt for the local package and checksum](docs/v2-picture-conversion.md).
 
 Select **Quick start** in the app or read the [beginner guide](docs/beginner-guide.md) and [eight optional exercises](docs/learning-exercises.md). The [V1 release notes](docs/v1-release-notes.md) and [requirements inventory](docs/v1-requirements.md) list supported workflows and limits.
 
@@ -27,7 +27,7 @@ From the repository folder on any Windows computer, you can also launch the proj
 ## Create artwork from an idea or picture
 
 - Open **Create Artwork** from Welcome or the drawing editor. Describe any subject, or choose **Help me describe it** for a short, optional guide. **More choices** adds a style, viewpoint, lighting, colors, a background, or how you plan to use the picture.
-- For a local conversion, choose **Turn a picture into pixel art** and open a PNG or JPEG. Adjust **Pixel detail**, the number of colors, and the drawing size. **More conversion controls** adds optional contrast, custom colors, cleanup, and outlines. Your original file stays separate.
+- For a local conversion, choose **Turn a picture into pixel art** and open a PNG or JPEG. Start with **Keep original detail** and **Keep original colors**. Choose a starting style or set the conversion width and height, number of colors, and finished dimensions yourself. Use **More conversion controls** to protect colors, change edges, or add other optional adjustments. Preview and compare both pictures before opening the result. [Picture conversion walkthrough](docs/beginner-guide.md#use-a-picture-a-description-or-an-optional-helper)
 - To use the optional online service, open **OpenAI setup**. Create an API key in your developer account, connect it for the session, and set a local monthly allowance. The studio keeps the key in memory for the session. It shows what will be sent and asks before charging can occur. API billing and any available credits are managed in the OpenAI developer account.
 - To edit part of a picture, select **Change part of a picture** and drag a rectangle over the original preview. **Protect outside selection** preserves surrounding pixels when you accept the result. Compare the pictures, then choose **Open as new drawing** or **Add as layer**. **History** opens stored results without another request. [OpenAI API keys](https://platform.openai.com/api-keys)
 
@@ -137,6 +137,7 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_9.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_10.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_10.gd -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_picture_conversion.gd
 ```
 
 See the [Pass 9 completion report and desktop captures](docs/pass-9-completion.md), [Pass 8 report](docs/pass-8-completion.md), [Pass 7 report](docs/pass-7-completion.md), [Pass 6 report](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).

@@ -8,7 +8,6 @@ signal plan_requested
 signal draw_requested
 signal specialty_requested
 signal placement_requested(picture: Image, job: Dictionary)
-signal advanced_conversion_requested(picture: Image, title: String, path: String)
 signal reusable_requested(picture: Image, job: Dictionary)
 signal animate_requested(picture: Image, original_path: String)
 
@@ -17,6 +16,9 @@ const Art = preload("res://src/assisted_art.gd")
 const Selection = preload("res://src/art_selection.gd")
 const UI = preload("res://src/studio_style.gd")
 const Preview = preload("res://src/assisted_preview.gd")
+const Convert = preload("res://src/picture_conversion.gd")
+const ConversionOptions = preload("res://src/picture_conversion_options.gd")
+const ConversionTask = preload("res://src/conversion_task.gd")
 const Guide = preload("res://src/assisted_guide.gd")
 const Provider = preload("res://src/image_provider.gd")
 const OpenAI = preload("res://src/openai_image_provider.gd")
@@ -28,7 +30,7 @@ const OfflineSetup = preload("res://src/offline_setup.gd")
 const OfflineCatalog = preload("res://src/offline_catalog.gd")
 const MODE_HELP := [
 	"Describe any artwork you can imagine. You can leave the extra choices blank.",
-	"Open a photo, sketch, or drawing. Use the tools on this computer or ask AI to reinterpret it.",
+	"Start with the original detail and colors. Change either to give the picture a pixel-art look.",
 	"Choose the drawing or picture you want to change and describe what should look different.",
 	"Choose your picture, then drag a rectangle on the left preview to mark what should change.",
 	"Use a picture or past result as a starting point and describe what to vary.",
@@ -66,18 +68,34 @@ var _method: OptionButton
 var _provider_menu: OptionButton
 var _mode_help: Label
 var _prompt: TextEdit
+var _prompt_tools: HBoxContainer
+var _ai_choices: VBoxContainer
+var _ai_reinterpret: CheckButton
 var _source_names: Label
 var _source_info: Label
 var _status: Label
 var _price: Label
 var _history_button: Button
+var _build_layers_button: Button
 var _ask: Button
 var _stop: Button
 var _specialty_return: Button
 var _local: Button
-var _details: HBoxContainer
-var _detail: SpinBox
-var _palette: OptionButton
+var _conversion: ConversionOptions
+var _conversion_task: ConversionTask
+var _conversion_revision := 0
+var _conversion_area := Rect2i()
+var _sample_background := false
+var _inspection: HFlowContainer
+var _inspection_scale := 0.0
+var _inspection_center := Vector2(0.5, 0.5)
+var _inspection_note: Label
+var _inspect_area: Button
+var _compare: Button
+var _compare_original := false
+var _update_size: Button
+var _extra_result_actions: CheckButton
+var _extra_result_rows: Array[Control] = []
 var _choose_more: Button
 var _variation: Button
 var _pixelate_result: Button
@@ -86,7 +104,6 @@ var _accept_layer: Button
 var _place_result: Button
 var _make_reusable: Button
 var _animate: Button
-var _convert_advanced: Button
 var _leave_layer: Button
 var _reject: Button
 var _protect: CheckButton
@@ -181,9 +198,9 @@ func _build_settings(body: Node) -> void:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(card)
 	var column := UI.column(UI.margin(card, 12, 11, 12, 12), 9)
-	var plan := UI.button("Build my picture in layers", "Plan separate artwork pieces and choose what to create next.", func() -> void: plan_requested.emit())
-	plan.name = "AssistLayerPlan"
-	column.add_child(plan)
+	_build_layers_button = UI.button("Build my picture in layers", "Plan separate artwork pieces and choose what to create next.", func() -> void: plan_requested.emit())
+	_build_layers_button.name = "AssistLayerPlan"
+	column.add_child(_build_layers_button)
 	_leave_layer = UI.button("Leave layer request", "Return to creating a picture without a drawing target.", leave_layer_request)
 	_leave_layer.hide()
 	column.add_child(_leave_layer)
@@ -198,9 +215,9 @@ func _build_settings(body: Node) -> void:
 	_prompt.custom_minimum_size.y = 105
 	column.add_child(_prompt)
 	_prompt.text_changed.connect(_update_price)
-	var prompt_tools := UI.row(column, 5)
-	prompt_tools.add_child(UI.button("Help me describe it", "Answer a few optional questions, then review your description.", _open_guide))
-	prompt_tools.add_child(UI.button("More choices", "Optionally describe the style, lighting, colors, and more.", _open_options))
+	_prompt_tools = UI.row(column, 5)
+	_prompt_tools.add_child(UI.button("Help me describe it", "Answer a few optional questions, then review your description.", _open_guide))
+	_prompt_tools.add_child(UI.button("More choices", "Optionally describe the style, lighting, colors, and more.", _open_options))
 	column.add_child(HSeparator.new())
 	column.add_child(UI.label("Pictures to work from", 16, UI.TEXT, "heading"))
 	_source_names = UI.wrapped("No pictures selected.", 13)
@@ -216,31 +233,31 @@ func _build_settings(body: Node) -> void:
 	_choose_more = UI.button("Add reference", "Use another PNG or JPEG to guide the result.", _choose_file.bind(true))
 	reference_tools.add_child(_choose_more)
 	reference_tools.add_child(UI.button("Clear pictures", "Remove the selected sources for this request.", _clear_pictures, "ghost"))
-	_details = UI.row(column, 5)
-	_details.add_child(UI.label("Pixel detail", 13, UI.TEXT))
-	_detail = _number(_details, "Pixel detail", 1, 512, 96, "The number of small squares across the longest side before resizing the picture.")
-	_detail.prefix = ""
-	_detail.custom_minimum_size.x = 63
-	_palette = _choice(_details, ["Keep colors", "8 colors", "16 colors", "32 colors", "64 colors"], "AssistColors", func(_value: int) -> void: pass)
-	_palette.select(2)
-	_local = UI.button("Preview local pixel conversion", "Reduce pixel detail and optionally simplify colors on this computer.", _convert, "primary")
+	_conversion = ConversionOptions.new()
+	column.add_child(_conversion)
+	_conversion.changed.connect(_conversion_changed)
+	_conversion.reset_requested.connect(_reset_conversion)
+	_conversion.sample_requested.connect(_start_sample)
+	_conversion.area_requested.connect(_start_protection)
+	_local = UI.button("Preview local conversion", "Process this picture on your computer at the chosen detail and size.", _convert, "primary")
 	_local.name = "AssistConvert"
-	column.add_child(_local)
-	_convert_advanced = UI.button("More conversion controls", "Preview contrast, custom palettes, cleanup, an outline, or alternating pixels without uploading a picture.", func() -> void:
-		if not pictures.is_empty():
-			advanced_conversion_requested.emit(pictures[0], names[0], source_path)
-	)
-	column.add_child(_convert_advanced)
-	column.add_child(HSeparator.new())
-	column.add_child(UI.label("Create with AI", 16, UI.TEXT, "heading"))
-	_provider_menu = _choice(column, [], "AssistProvider", _pick_provider)
-	_format = UI.row(column, 5)
+	side.add_child(_local)
+	_ai_reinterpret = CheckButton.new()
+	_ai_reinterpret.text = "Show AI reinterpretation tools"
+	_ai_reinterpret.tooltip_text = "Use an available AI provider to make a new artistic interpretation of this picture."
+	_ai_reinterpret.toggled.connect(func(_enabled: bool) -> void: _show_creation_controls())
+	column.add_child(_ai_reinterpret)
+	_ai_choices = UI.column(column, 5)
+	_ai_choices.add_child(HSeparator.new())
+	_ai_choices.add_child(UI.label("Create with AI", 16, UI.TEXT, "heading"))
+	_provider_menu = _choice(_ai_choices, [], "AssistProvider", _pick_provider)
+	_format = UI.row(_ai_choices, 5)
 	_size = _choice(_format, [], "AssistGenerationSize", _update_price_for_choice)
 	_quality = _choice(_format, [], "AssistQuality", _update_price_for_choice)
 	_source_info = UI.wrapped("", 12)
-	column.add_child(_source_info)
+	_ai_choices.add_child(_source_info)
 	_price = UI.wrapped("", 12, UI.ACCENT)
-	column.add_child(_price)
+	_ai_choices.add_child(_price)
 	_ask = UI.button("Review AI request", "Review the description, uploaded artwork, and any estimated cost before sending.", _confirm_request, "primary")
 	_ask.name = "AssistRequest"
 	side.add_child(_ask)
@@ -264,13 +281,37 @@ func _build_review(body: Node) -> void:
 	_before = _preview(pictures_row, "Original", true)
 	_after = _preview(pictures_row, "Result", false)
 	_before.selection_changed.connect(_select_area)
+	_before.pixel_picked.connect(_picked_conversion_color)
+	_before.camera_moved.connect(_move_inspection)
+	_after.camera_moved.connect(_move_inspection)
+	_before.resized.connect(_update_inspection)
+	_after.resized.connect(_update_inspection)
+	_inspection = HFlowContainer.new()
+	column.add_child(_inspection)
+	_inspection.add_child(UI.button("Fit both", "Fit both pictures at the same viewing scale.", _reset_inspection))
+	_inspection.add_child(UI.button("100%", "Show one drawing pixel as one screen pixel.", _zoom_inspection.bind(0.0, 1.0)))
+	_inspection.add_child(UI.button("−", "Zoom both pictures out.", _zoom_inspection.bind(0.8, 0.0)))
+	_inspection.add_child(UI.button("+", "Zoom both pictures in.", _zoom_inspection.bind(1.25, 0.0)))
+	_inspect_area = UI.button("Inspect area", "Enlarge the marked area in both pictures.", _inspect_selection)
+	_inspection.add_child(_inspect_area)
+	_compare = UI.button("Show original in result", "Switch between the original and converted picture in the same pane.", _flip_comparison)
+	_inspection.add_child(_compare)
+	_inspection_note = UI.wrapped("", 12)
+	column.add_child(_inspection_note)
 	var size_row := UI.row(column, 6)
-	size_row.add_child(UI.label("Drawing size", 13, UI.MUTED))
+	size_row.add_child(UI.label("Finished drawing size", 13, UI.MUTED))
 	_width = _number(size_row, "Width", 1, Artwork.MAX_SIDE, 1024, "Width of the editable drawing in pixels.")
 	_height = _number(size_row, "Height", 1, Artwork.MAX_SIDE, 1024, "Height of the editable drawing in pixels.")
+	_width.value_changed.connect(_conversion_size_changed)
+	_height.value_changed.connect(_conversion_size_changed)
 	var fit_row := UI.row(column, 5)
-	_fit = _choice(fit_row, Art.FIT, "AssistFit", func(_value: int) -> void: pass)
-	fit_row.add_child(UI.button("Update size preview", "Preview how the result fits into the editable drawing size.", _refresh_result))
+	_fit = _choice(fit_row, Art.FIT, "AssistFit", func(_value: int) -> void:
+		if mode == 1 or result_job.get("provider") == "pixels":
+			_conversion_changed()
+	)
+	_fit.tooltip_text = "Choose how the picture fits when detail or finished dimensions change proportions."
+	_update_size = UI.button("Update size preview", "Preview how the result fits into the editable drawing size.", _refresh_result)
+	fit_row.add_child(_update_size)
 	var actions := UI.row(column, 5)
 	_accept_new = UI.button("Open as new drawing", "Paint and save the accepted result as an editable drawing.", _open_new, "primary")
 	_accept_new.name = "AssistAccept"
@@ -280,7 +321,13 @@ func _build_review(body: Node) -> void:
 	actions.add_child(_accept_layer)
 	_reject = UI.button("Reject", "Dismiss this preview and keep your drawing. History keeps the result until you delete it there.", _reject_result, "ghost")
 	actions.add_child(_reject)
+	_extra_result_actions = CheckButton.new()
+	_extra_result_actions.text = "More actions"
+	_extra_result_actions.tooltip_text = "Show placement, reuse, animation, and variation actions."
+	_extra_result_actions.toggled.connect(func(_visible: bool) -> void: _show_result_actions())
+	actions.add_child(_extra_result_actions)
 	var reuse := UI.row(column, 5)
+	_extra_result_rows.append(reuse)
 	_make_reusable = UI.button("Edit as a reusable piece", "Open a generated or converted picture for isolation, editing, and saving in your artwork library.", _edit_reusable)
 	_make_reusable.name = "AssistReusablePiece"
 	reuse.add_child(_make_reusable)
@@ -290,6 +337,7 @@ func _build_review(body: Node) -> void:
 	)
 	reuse.add_child(_animate)
 	var next := UI.row(column, 5)
+	_extra_result_rows.append(next)
 	_place_result = UI.button("Preview placement", "Position and refine this result before adding it to your drawing.", _preview_placement, "primary")
 	_place_result.name = "AssistPlacePiece"
 	reuse.add_child(_place_result)
@@ -344,18 +392,57 @@ func _choice(parent: Node, choices: Array, node_name: String, callback: Callable
 
 
 func _set_mode(index: int) -> void:
+	if index != mode and (index == 3 or mode == 3):
+		area = Rect2i()
 	mode = index
 	_method.select(index)
 	_mode_help.text = MODE_HELP[index]
-	_before.allow_selection = mode == 3
+	_before.allow_selection = mode == 3 or (mode == 1 and _conversion.area_marking)
 	_before.mouse_default_cursor_shape = Control.CURSOR_CROSS if mode == 3 else Control.CURSOR_ARROW
-	if mode != 3:
+	if mode == 1:
+		_before.selection = _conversion_area
+		_before.queue_redraw()
+	elif mode == 3:
+		_before.selection = area
+		_before.queue_redraw()
+	else:
 		_before.clear_selection()
-	_details.visible = mode == 1
+	_before.pick_color = false
+	_before.inspectable = mode == 1
+	_after.inspectable = mode == 1
+	_after.mouse_filter = Control.MOUSE_FILTER_STOP if mode == 1 else Control.MOUSE_FILTER_IGNORE
+	_conversion.visible = mode == 1
+	_inspection.visible = mode == 1
+	_inspection_note.visible = mode == 1
+	_before_label.custom_minimum_size.y = 51 if mode == 1 else 0
+	_after_label.custom_minimum_size.y = 51 if mode == 1 else 0
+	_update_size.visible = mode != 1
 	_local.visible = mode == 1
-	_convert_advanced.visible = mode == 1
+	_show_creation_controls()
+	if mode != 1 and _compare_original:
+		_compare_original = false
+		_after.show_picture(prepared)
+	_update_inspection()
 	_refresh_actions()
 	_update_price()
+
+
+func _show_creation_controls() -> void:
+	var show_ai := mode != 1 or _ai_reinterpret.button_pressed
+	_ai_reinterpret.visible = mode == 1
+	_ai_choices.visible = show_ai
+	_prompt.visible = show_ai
+	_prompt_tools.visible = show_ai
+	_ask.visible = show_ai
+	_build_layers_button.visible = mode != 1
+	_choose_more.visible = mode != 1
+	_show_result_actions()
+
+
+func _show_result_actions() -> void:
+	_extra_result_actions.visible = mode == 1 and result != null
+	for row in _extra_result_rows:
+		row.visible = mode != 1 or _extra_result_actions.button_pressed
 
 
 func _pick_provider(index: int) -> void:
@@ -384,23 +471,28 @@ func _pick_provider(index: int) -> void:
 
 func _refresh_actions() -> void:
 	var busy := not active.is_empty() or _work != null
-	_stop.visible = not active.is_empty() and not active.get("local", false)
+	_stop.visible = not active.is_empty()
+	_stop.text = "Cancel conversion" if _conversion_task else "Cancel request"
+	_stop.tooltip_text = "Stop this local conversion without changing the drawing." if _conversion_task else "Stop waiting. An online request may still be charged."
 	_ask.disabled = busy or provider == null or _size.item_count == 0 or _quality.item_count == 0
 	_local.disabled = busy or pictures.is_empty()
-	_convert_advanced.disabled = busy or pictures.is_empty()
 	_choose_more.disabled = pictures.size() >= 3 or mode in [1, 3]
 	_history_button.disabled = _work != null
-	_accept_new.disabled = prepared == null
-	_accept_layer.disabled = prepared == null or (_protected_result() and int(result_job.get("source_id", 0)) == 0)
+	var ready := prepared != null and not _stale_conversion()
+	_accept_new.disabled = not ready
+	_accept_layer.disabled = not ready or (_protected_result() and int(result_job.get("source_id", 0)) == 0)
 	_accept_layer.visible = not result_job.has("layer_context")
-	_place_result.visible = result != null
-	_make_reusable.visible = result != null
-	_animate.visible = prepared != null
+	_place_result.visible = ready
+	_make_reusable.visible = ready
+	_animate.visible = ready
 	_reject.disabled = result == null
-	_variation.disabled = result == null
+	_variation.disabled = not ready
 	_variation.visible = result != null
 	_pixelate_result.visible = result != null and result_job.get("provider") != "pixels"
 	_protect.visible = mode == 3 or (not result_job.is_empty() and result_job.get("mode") == 3)
+	_compare.disabled = prepared == null or pictures.is_empty()
+	_inspect_area.disabled = not _conversion_area.has_area()
+	_show_result_actions()
 
 
 func _clear_pictures() -> void:
@@ -410,6 +502,9 @@ func _clear_pictures() -> void:
 	source_id = 0
 	source_revision = 0
 	drawing_target = {}
+	_conversion.reset(Vector2i.ONE)
+	_conversion_area = Rect2i()
+	_conversion_changed()
 	show_sources()
 
 
@@ -437,8 +532,16 @@ func set_source(image: Image, title: String, protected_path := "", drawing_id :=
 	source_id = drawing_id
 	source_revision = revision
 	drawing_target = {}
-	_width.value = image.get_width()
-	_height.value = image.get_height()
+	_width.set_value_no_signal(image.get_width())
+	_height.set_value_no_signal(image.get_height())
+	_conversion.reset(image.get_size())
+	_conversion_area = Rect2i()
+	area = Rect2i()
+	_before.pick_color = false
+	if mode == 1:
+		_fit.select(0)
+	_conversion_changed()
+	_reset_inspection()
 	if provider and not provider.sizes.is_empty():
 		var ratio := float(image.get_width()) / image.get_height()
 		var closest := 0
@@ -481,8 +584,11 @@ func leave_layer_request() -> void:
 func show_sources(clear_area := true) -> void:
 	_before.show_picture(pictures[0] if not pictures.is_empty() else null)
 	_before_label.text = "Original · %d × %d" % [pictures[0].get_width(), pictures[0].get_height()] if not pictures.is_empty() else "Original"
-	_before.allow_selection = mode == 3
-	if clear_area:
+	_before.allow_selection = mode == 3 or (mode == 1 and _conversion.area_marking)
+	if mode == 1:
+		_before.selection = _conversion_area
+		_before.queue_redraw()
+	elif clear_area:
 		_before.clear_selection()
 	else:
 		_before.selection = area
@@ -490,9 +596,15 @@ func show_sources(clear_area := true) -> void:
 	_source_names.text = "No pictures selected." if names.is_empty() else ", ".join(names)
 	_refresh_actions()
 	_update_price()
+	_update_inspection()
 
 
 func _select_area(marked: Rect2i) -> void:
+	if mode == 1:
+		if marked != _conversion_area:
+			_conversion_area = marked
+			_conversion_changed()
+		return
 	area = marked
 	if area.has_area():
 		_set_status("Marked area is %d × %d pixels. The original stays safe until you accept a result." % [area.size.x, area.size.y])
@@ -501,6 +613,122 @@ func _select_area(marked: Rect2i) -> void:
 
 func _drawing_size() -> Vector2i:
 	return Vector2i(int(_width.value), int(_height.value))
+
+
+func _stale_conversion() -> bool:
+	return result_job.get("provider") == "pixels" and result_job.get("conversion_revision", -1) != _conversion_revision
+
+
+func _conversion_size_changed(_size_value: float) -> void:
+	if mode == 1 or result_job.get("provider") == "pixels":
+		_conversion_changed()
+
+
+func _conversion_changed() -> void:
+	_conversion_revision += 1
+	if _stale_conversion():
+		_compare_original = false
+		_after.show_picture(prepared)
+		_after_label.text = "Earlier preview · Update to apply these settings"
+		_conversion.show_palette([])
+		if not _conversion_task:
+			_set_status("Settings changed. Preview local conversion again before using the result.")
+	_refresh_actions()
+
+
+func _reset_conversion() -> void:
+	_width.set_value_no_signal(_conversion.source_size.x)
+	_height.set_value_no_signal(_conversion.source_size.y)
+	_fit.select(0)
+	_conversion_area = Rect2i()
+	_before.clear_selection()
+	_before.allow_selection = false
+	_before.pick_color = false
+	_conversion_changed()
+
+
+func _start_sample(background: bool) -> void:
+	if pictures.is_empty():
+		_set_status("Open a picture before picking its colors.")
+		return
+	_sample_background = background
+	_before.pick_color = true
+	_before.mouse_default_cursor_shape = Control.CURSOR_CROSS
+	_set_status("Click a color in the original picture.")
+
+
+func _picked_conversion_color(color: Color) -> void:
+	_before.pick_color = false
+	_before.mouse_default_cursor_shape = Control.CURSOR_CROSS if _before.allow_selection else Control.CURSOR_ARROW
+	if color.a == 0.0:
+		_set_status("That pixel is clear. Pick a painted color in the original.")
+		return
+	if _sample_background:
+		_conversion.background_color(color)
+	else:
+		_conversion.lock_color(color)
+	_set_status("Picked #%s from the original. Preview again to see the change." % color.to_html(false))
+
+
+func _start_protection(enabled: bool) -> void:
+	_before.pick_color = false
+	_before.allow_selection = enabled
+	_before.mouse_default_cursor_shape = Control.CURSOR_CROSS if enabled else Control.CURSOR_ARROW
+	if enabled:
+		_set_status("Drag over the original to keep that area's colors. Drag with the middle or right button to move the view.")
+	else:
+		_before.clear_selection()
+
+
+func _reset_inspection() -> void:
+	_inspection_scale = 0.0
+	_inspection_center = Vector2(0.5, 0.5)
+	_update_inspection()
+
+
+func _zoom_inspection(factor: float, fixed: float) -> void:
+	var current := _inspection_scale if _inspection_scale > 0.0 else _shared_fit()
+	_move_inspection(fixed if fixed > 0.0 else current * factor, _inspection_center)
+
+
+func _move_inspection(scale: float, center: Vector2) -> void:
+	_inspection_scale = clampf(scale, 0.025, 24.0)
+	_inspection_center = center.clamp(Vector2.ZERO, Vector2.ONE)
+	_update_inspection()
+
+
+func _shared_fit() -> float:
+	var fit := minf(_before.fit_scale(), _after.fit_scale())
+	return fit if is_finite(fit) else 1.0
+
+
+func _update_inspection() -> void:
+	if not is_instance_valid(_inspection_note) or mode != 1:
+		return
+	var scale := _inspection_scale if _inspection_scale > 0.0 else _shared_fit()
+	_before.camera(scale, _inspection_center)
+	_after.camera(scale, _inspection_center)
+	_inspection_note.text = "View %.0f%% · Scroll to zoom, drag to move both pictures." % (scale * 100.0)
+	if _before.reduced_view() or _after.reduced_view():
+		_inspection_note.text += " The fitted preview is reduced. Zoom in to see the actual pixels."
+
+
+func _inspect_selection() -> void:
+	if not _conversion_area.has_area() or pictures.is_empty():
+		return
+	var fraction := Vector2(_conversion_area.get_center()) / Vector2(pictures[0].get_size())
+	var scale := (Vector2(_before.size) - Vector2(20, 20)) / Vector2(_conversion_area.size)
+	_move_inspection(minf(scale.x, scale.y), fraction)
+
+
+func _flip_comparison() -> void:
+	if pictures.is_empty() or not prepared:
+		return
+	_compare_original = not _compare_original
+	_compare.text = "Show converted picture" if _compare_original else "Show original in result"
+	_after.show_picture(pictures[0] if _compare_original else prepared)
+	_after_label.text = "Original shown for comparison" if _compare_original else _conversion_caption()
+	_update_inspection()
 
 
 func _job() -> Dictionary:
@@ -644,25 +872,47 @@ func _receive(reply: Dictionary, chosen: Provider) -> void:
 func _convert() -> void:
 	if pictures.is_empty() or not active.is_empty() or _work != null:
 		return
+	var settings := _conversion.settings(_drawing_size(), _fit.selected, _conversion_area)
+	if settings.has("error"):
+		_set_status(settings.error)
+		return
 	var job := _job()
 	job.local = true
 	job.provider = "pixels"
 	job.provider_label = "On this computer · Pixel conversion"
 	job.model = ""
 	job.size = job.drawing_size
-	job.detail = int(_detail.value)
-	job.colors = [0, 8, 16, 32, 64][_palette.selected]
+	job.area = _conversion_area
+	job.conversion_revision = _conversion_revision
+	job.conversion_settings = settings
+	job.detail = maxi(settings.detail.x, settings.detail.y)
+	job.colors = settings.colors
 	active = job
-	_set_status("Converting on this computer. No picture is uploaded.")
-	_run_work(Art.local_pixels.bind(job.images[0], job.size, job.detail, job.colors, job.fit), _converted.bind(job))
+	_conversion_task = ConversionTask.new()
+	_set_status("Preparing a local conversion at the selected detail…")
+	_run_work(Convert.convert.bind(job.images[0], settings, _conversion_task), _converted.bind(job))
+	if not _work:
+		_conversion_task = null
+		_refresh_actions()
 
 
-func _converted(picture: Image, job: Dictionary) -> void:
+func _converted(outcome: Dictionary, job: Dictionary) -> void:
+	var cancelled := _conversion_task != null and not _conversion_task.update()
+	_conversion_task = null
 	active = {}
-	if picture == null:
-		_set_status("The studio could not convert at that size. Try a smaller drawing or close another app.")
+	if cancelled or outcome.get("cancelled", false):
+		_set_status("Local conversion stopped. Your drawing stays available.")
 		return
-	_record_result(picture, job, "Local conversion ready. Compare it with the original before keeping it.")
+	if job.conversion_revision != _conversion_revision:
+		_set_status("Settings or source changed during conversion. Preview again to see the current choices.")
+		return
+	if outcome.has("error") or not outcome.get("picture"):
+		_set_status(outcome.get("error", Convert.SIZE_ERROR))
+		return
+	job.conversion_count = outcome.count
+	job.conversion_palette = outcome.palette
+	job.conversion_detail = [outcome.detail_size.x, outcome.detail_size.y]
+	_record_result(outcome.picture, job, "Local conversion ready. Compare the detail and colors before keeping it.")
 
 
 func _record_result(picture: Image, job: Dictionary, notice: String) -> void:
@@ -673,11 +923,17 @@ func _record_result(picture: Image, job: Dictionary, notice: String) -> void:
 		"names": job.names, "quality": job.quality, "fit": job.fit, "drawing_size": [job.drawing_size.x, job.drawing_size.y],
 		"area": [rectangle.position.x, rectangle.position.y, rectangle.size.x, rectangle.size.y], "options": job.options,
 		"protect": job.protect, "simulated": job.get("simulated", false), "device": job.get("device", ""), "detail": job.get("detail", 96), "colors": job.get("colors", 16)}
+	if job.has("conversion_settings"):
+		metadata.conversion_settings = _stored_conversion(job.conversion_settings)
+		metadata.conversion_detail = job.conversion_detail
+		metadata.conversion_count = job.conversion_count
+		metadata.conversion_palette = job.conversion_palette
+		metadata.original_picture = job.source_path
 	_run_work(store.add_result.bind(picture, job.images, metadata), _history_saved)
 
 
 func _history_saved(issue: String) -> void:
-	if not issue.is_empty():
+	if not issue.is_empty() and not _stale_conversion():
 		_set_status(issue)
 
 
@@ -694,7 +950,13 @@ func _run_work(work: Callable, done: Callable) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _work == null or _work.is_alive():
+	if not _work:
+		return
+	if _work.is_alive():
+		if _conversion_task:
+			var progress := _conversion_task.status()
+			if not progress.is_empty() and progress != _status.text:
+				_set_status(progress)
 		return
 	var outcome: Variant = _work.wait_to_finish()
 	var done := _work_done
@@ -706,6 +968,8 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	if _conversion_task:
+		_conversion_task.cancel()
 	if _work:
 		_work.wait_to_finish()
 
@@ -714,8 +978,8 @@ func _show_result(picture: Image, job: Dictionary) -> void:
 	result = picture
 	result_job = job
 	_protect.set_pressed_no_signal(job.protect)
-	_width.value = job.drawing_size.x
-	_height.value = job.drawing_size.y
+	_width.set_value_no_signal(job.drawing_size.x)
+	_height.set_value_no_signal(job.drawing_size.y)
 	_fit.select(job.fit)
 	if not job.images.is_empty():
 		var source: Image = job.images[0]
@@ -724,7 +988,7 @@ func _show_result(picture: Image, job: Dictionary) -> void:
 	else:
 		_before.show_picture(null)
 		_before_label.text = "Original"
-	_before.selection = job.area
+	_before.selection = _conversion_area if job.provider == "pixels" else job.area
 	_refresh_result()
 
 
@@ -734,6 +998,17 @@ func _protected_result() -> bool:
 
 func _refresh_result() -> void:
 	if result == null:
+		return
+	if result_job.get("provider") == "pixels":
+		prepared = result
+		_compare_original = false
+		_compare.text = "Show original in result"
+		_after.show_picture(prepared)
+		_after_label.text = "Earlier preview · Update to apply these settings" if _stale_conversion() else _conversion_caption()
+		if not _stale_conversion():
+			_conversion.show_palette(result_job.get("conversion_palette", []))
+		_update_inspection()
+		_refresh_actions()
 		return
 	if _protected_result():
 		var original: Image = result_job.images[0]
@@ -748,16 +1023,33 @@ func _refresh_result() -> void:
 		_after_label.text += " → %d × %d drawing" % [prepared.get_width(), prepared.get_height()]
 	if prepared == null:
 		_set_status("This picture needs more room in memory. Try a smaller drawing size.")
+	_update_inspection()
 	_refresh_actions()
 
 
+func _conversion_caption() -> String:
+	if _stale_conversion():
+		return "Earlier preview · Update to apply these settings"
+	var size := prepared.get_size()
+	var caption := "Finished · %d × %d" % [size.x, size.y]
+	var used: Array = result_job.get("conversion_detail", [])
+	if used.size() == 2:
+		caption += "  |  Detail %d × %d" % [int(used[0]), int(used[1])]
+	if result_job.has("conversion_count"):
+		var count: int = int(result_job.conversion_count)
+		caption += "  |  %s colors" % (str(count) if count <= Convert.COUNT_LIMIT else "Over " + str(Convert.COUNT_LIMIT))
+	if not result_job.get("conversion_settings", {}).is_empty() and result_job.get("area", Rect2i()).has_area():
+		caption += " · Marked colors kept"
+	return caption
+
+
 func _open_new() -> void:
-	if prepared:
+	if prepared and not _stale_conversion():
 		open_drawing_requested.emit(prepared, result_job.get("source_path", ""))
 
 
 func _add_layer() -> void:
-	if prepared == null:
+	if prepared == null or _stale_conversion():
 		return
 	if _protected_result():
 		var region: Rect2i = result_job.area
@@ -767,12 +1059,12 @@ func _add_layer() -> void:
 
 
 func _preview_placement() -> void:
-	if result:
+	if result and not _stale_conversion():
 		placement_requested.emit(result, result_job)
 
 
 func _edit_reusable() -> void:
-	if result:
+	if result and not _stale_conversion():
 		reusable_requested.emit(result, result_job)
 
 
@@ -780,6 +1072,9 @@ func _reject_result() -> void:
 	result = null
 	prepared = null
 	result_job = {}
+	_compare_original = false
+	_compare.text = "Show original in result"
+	_conversion.show_palette([])
 	_after.show_picture(null)
 	_after_label.text = "Result"
 	show_sources(false)
@@ -795,17 +1090,23 @@ func _convert_result() -> void:
 
 
 func _use_result_as_source(next_mode: int, notice: String) -> void:
+	if _stale_conversion():
+		return
 	var next := prepared if prepared else result
 	if next == null:
 		return
+	var original_path := str(result_job.get("source_path", ""))
 	_prompt.text = result_job.draft
 	_reject_result()
-	set_source(next, "Previous result")
+	set_source(next, "Previous result", original_path)
 	_set_mode(next_mode)
 	_set_status(notice)
 
 
 func _cancel() -> void:
+	if _conversion_task:
+		_conversion_task.cancel()
+		return
 	for item in _providers:
 		if item.provider_id == active.get("provider", ""):
 			item.cancel()
@@ -896,19 +1197,69 @@ func _restore_result(entry: Dictionary) -> void:
 	job.area = Rect2i(int(rectangle[0]), int(rectangle[1]), int(rectangle[2]), int(rectangle[3]))
 	job.source_id = 0
 	job.source_revision = 0
-	job.source_path = ""
+	var original_path: String = str(entry.get("original_picture", ""))
+	job.source_path = original_path if original_path.is_absolute_path() and original_path.length() <= 4096 else ""
 	_prompt.text = entry.draft
 	options = entry.get("options", {})
 	pictures = sources
 	names.assign(entry.get("names", []))
-	source_path = ""
+	source_path = job.source_path
 	source_id = 0
 	source_revision = 0
 	_set_mode(int(entry.mode))
+	if job.get("provider") == "pixels":
+		var extent := sources[0].get_size() if not sources.is_empty() else picture.get_size()
+		var settings := _read_conversion(entry.get("conversion_settings", {}), extent)
+		_conversion.apply_history(settings, extent)
+		_conversion_area = job.area
+		_conversion.area_marking = _conversion_area.has_area()
+		job.conversion_revision = _conversion_revision
 	show_sources()
 	area = job.area
 	_show_result(picture, job)
 	_set_status("Opened from local history. No request was sent.")
+
+
+func _stored_conversion(settings: Dictionary) -> Dictionary:
+	var stored := settings.duplicate()
+	var size: Vector2i = settings.detail
+	stored.detail = [size.x, size.y]
+	stored.erase("size")
+	stored.erase("area")
+	for key in ["outline_color", "background_color"]:
+		stored[key] = settings[key].to_html()
+	return stored
+
+
+func _read_conversion(data: Dictionary, source: Vector2i) -> Dictionary:
+	if data.is_empty():
+		return {}
+	var recovered := Convert.defaults(source)
+	for key in ["fit", "method", "colors", "thickness", "families", "background"]:
+		if data.get(key) is float or data.get(key) is int:
+			recovered[key] = int(data[key])
+	for key in ["accuracy", "brightness", "contrast", "intensity", "hue", "edges", "texture", "tolerance"]:
+		if (data.get(key) is float or data.get(key) is int) and is_finite(float(data[key])):
+			recovered[key] = clampf(float(data[key]), -2.0, 2.5)
+	for key in ["dither", "cleanup", "outline"]:
+		recovered[key] = data.get(key) == true
+	for key in ["outline_color", "background_color"]:
+		if data.get(key) is String and Color.html_is_valid(data[key]):
+			recovered[key] = Color.html(data[key])
+	for key in ["custom", "locked"]:
+		if data.get(key) is Array and data[key].size() <= 1024:
+			for value: Variant in data[key]:
+				if (value is int or value is float) and value >= 0 and value <= 16777215:
+					recovered[key].append(int(value))
+	if data.get("detail") is Array and data.detail.size() == 2 and (data.detail[0] is float or data.detail[0] is int) and (data.detail[1] is float or data.detail[1] is int):
+		var dimensions := Vector2i(int(data.detail[0]), int(data.detail[1]))
+		if Artwork.valid_size(dimensions):
+			recovered.detail = dimensions
+	recovered.fit = clampi(recovered.fit, 0, 2)
+	recovered.method = clampi(recovered.method, 0, 1)
+	recovered.colors = clampi(recovered.colors, 0, 1024)
+	recovered.background = clampi(recovered.background, 0, 2)
+	return recovered
 
 
 func _compare_history(entry: Dictionary) -> void:
