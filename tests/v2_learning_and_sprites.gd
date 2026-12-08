@@ -327,7 +327,7 @@ func _online() -> void:
 	var initial: int = project.sequence().frames.size()
 	var first: PackedByteArray = Render.picture(project.sequence(), 0, project.dimensions).get_data()
 	workflow.view.go(0)
-	workflow.guide_pose("Turn the decorative compass clockwise and light the center.", true)
+	workflow.guide_pose("Turn the decorative compass clockwise and light the center.", true, true)
 	view.cloud.simulated_transport = _reply
 	view.cloud.connect_key("studio-test-placeholder-never-sent")
 	view._pick_provider(0)
@@ -356,7 +356,7 @@ func _online() -> void:
 	_check(project.sequence().frames.size() == initial + 1 and studio.document == art_before, "An accepted result adds one editable pose and returns the original drawing")
 	_check(layer_count > project.sequence().frames[0].art.layers.size(), "The accepted simulated pose has a generated artwork layer")
 	_check(Render.picture(project.sequence(), 0, project.dimensions).get_data() == first, "Adding a pose preserves the source frame")
-	workflow.guide_pose("Try a brighter new version of this pose.", true)
+	workflow.guide_pose("Try a brighter new version of this pose.", true, true)
 	await _approve_request()
 	var stale: Dictionary = view.result_job.duplicate()
 	var image: Image = view.result
@@ -385,7 +385,7 @@ func _offline(models: String) -> void:
 	view.offline_install.backend = "vulkan"
 	view._select_offline_model("sd15")
 	view.provider.working_directory = folder.path_join("offline-work")
-	workflow.guide_pose("Pixel art glowing brass compass, isolated object, contrasting single color background, crisp face", false)
+	workflow.guide_pose("Pixel art glowing brass compass, isolated object, contrasting single color background, crisp face", false, true)
 	view._confirm_request()
 	_check(not view.active.is_empty() and view._status.text.contains("OpenAI") == false, "The user starts a genuine local-only pose request")
 	studio._show_workspace("Draw Artwork")

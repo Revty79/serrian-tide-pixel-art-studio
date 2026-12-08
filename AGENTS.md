@@ -36,6 +36,7 @@
 
 - Keep the generation and editing interface provider-independent. Share the editor, reference and selection tools, previews, history, and save and export behavior. Show each provider's verified capabilities and limitations.
 - Keep ordinary drawing available offline. Give users an explicit online or offline choice. Obtain confirmation before any upload or chargeable request. Keep API keys out of saved artwork, history, logs, and Git. Respect the local spending allowance and ask again before any chargeable retry. Offline generation never switches to a paid provider automatically.
+- Keep returned paid artwork, including an original animation file, independently recoverable when a preview or edit fails. Record available usage data and the intended destination locally. Reopening a result or choosing a new destination uses the existing artwork.
 - Use verified runtime and model sources, validate downloads, document licensing, and store runtimes and weights outside Git. Test offline models with external network access disabled before advertising them. Label simulated responses in tests and reports.
 - Check hardware and storage on the computer running the studio. Keep artwork files portable across installations, keep machine-specific model settings separate, and report accelerator support according to actual tests.
 
@@ -45,6 +46,7 @@
 - The supported drawing range is 1 through 4,096 pixels per side, with independent width and height and 2,048 and 4,096 square presets alongside the existing choices. Keep artwork dimensions and available operations aligned with verified resource limits.
 - Preserve clear pixel edges, transparency, and editable layers. Manage memory for layered artwork and undo history while keeping ordinary projects responsive.
 - Keep changing the view, scaling drawn pixels, changing the space around artwork, and choosing the size of an exported copy distinct. Keep both actual artistic detail and intended size inside a game independent of those settings. See the [development roadmap](docs/development-roadmap.md).
+- Give artistic detail, rendering quality, AI generation dimensions, and finished editable dimensions separate controls and explanations. Explain when a smaller finished sprite is made from the provider output by local processing.
 - Local picture conversion starts at the source detail and colors. Keep working detail, finished dimensions, and viewing scale explicit. Compare at matching scale and block outdated previews from being accepted. Preserve the imported picture through conversion, history, placement, and variation.
 
 ## Verification and publication
@@ -52,4 +54,5 @@
 - Use the verification commands in [README.md](README.md). For user-facing changes, smoke-test the actual desktop workflow where the environment permits. Report the commands run and their observed results.
 - Keep source, Godot project files, demonstration artwork sources, tests, documentation, and completion reports in the repository. Keep credentials, API keys, engine downloads, caches, build output, and test-generated artwork out of Git.
 - Keep the Windows program files separate from personal artwork, local libraries, recovery files, preferences, and optional AI models. Verify updates and destructive or network-dependent workflows using isolated test data.
+- After completing a refinement, put the verified portable Windows ZIP on the owner's Desktop as `Pixel Art Studio <version> - Portable.zip`. Verify the file and the extracted application, and record the exact location, size, and SHA-256.
 - Keep the [V1 requirements inventory](docs/v1-requirements.md) and [beginner guide](docs/beginner-guide.md) aligned with verified workflows.

@@ -14,6 +14,7 @@ var supports_references := false
 var supports_style_reference := false
 var supports_selection := false
 var supports_transparency := false
+var supports_animation := false
 var max_references := 0
 var sizes: Array[Vector2i] = []
 var qualities: Array[String] = []
@@ -30,6 +31,14 @@ func output_estimate(_size: Vector2i, _quality: int) -> int:
 
 func allowance_estimate(_request: Dictionary) -> int:
 	return 0
+
+
+func request_problem(_request: Dictionary) -> String:
+	return ""
+
+
+func request_output(request: Dictionary) -> int:
+	return output_estimate(request.size, request.quality)
 
 
 func is_simulated() -> bool:

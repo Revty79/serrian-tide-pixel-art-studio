@@ -148,6 +148,9 @@ func _ready() -> void:
 	_animation.studio = self
 	add_child(_animation)
 	_animation.install(content)
+	_assisted.pose_requested.connect(_animation.preview_pose)
+	_assisted.gif_requested.connect(_animation.preview_ai_gif)
+	_assisted.save_gif_requested.connect(_animation.save_original_gif)
 	_assisted.animate_requested.connect(_animate_picture)
 	_specialty = Specialty.new()
 	_specialty.studio = self
@@ -366,6 +369,7 @@ func _build_welcome(parent: Node) -> void:
 	intro.add_child(picture_actions)
 	picture_actions.add_child(UI.button("Turn a picture into pixel art", "Open the converter. Choose local tools or an AI request.", _show_conversion, "ghost", "import"))
 	picture_actions.add_child(UI.button("Turn a picture into an animated sprite", "Prepare parts and make real editable movement.", _open_sprite))
+	picture_actions.add_child(UI.button("Create an animation with AI", "Start from a picture or a description and review the online request.", _open_ai_animation))
 	picture_actions.add_child(UI.button("Browse reusable artwork", "Use artwork you saved earlier.", _components_browse, "ghost"))
 	UI.spacer(intro, 1, 9)
 	var preview := UI.panel(UI.INSET, 9, UI.LINE)
@@ -475,6 +479,11 @@ func _open_sprite() -> void:
 	_sprite.show_step()
 
 
+func _open_ai_animation() -> void:
+	_show_workspace("Create Artwork")
+	_assisted.start_animation()
+
+
 func _open_sprite_picture(image: Image, path: String) -> void:
 	_open_sprite()
 	_sprite.use_picture(image, path.get_file().get_basename() if not path.is_empty() else "Created artwork", path)
@@ -540,6 +549,9 @@ func _request(action: String) -> void:
 	_editor.canvas.finish_gesture()
 	match action:
 		"animate": _animation.from_drawing(document)
+		"ai_animation":
+			_open_ai_animation()
+			_share_current_drawing()
 		"sprite_use": _open_sprite_drawing(document)
 		"sprite_return": _return_sprite_copy()
 		"keep_frame": _animation.keep_frame()
@@ -598,6 +610,7 @@ func _share_current_drawing() -> void:
 
 
 func _open_assisted_drawing(picture: Image, original_path: String) -> void:
+	var creation := _assisted.result_job.duplicate()
 	_protect_changes(func() -> void:
 		if not Artwork.memory_available(Artwork.pixel_bytes(picture.get_size())):
 			_assisted._set_status("There is not enough room to copy this picture into a new drawing. Try a smaller size.")
@@ -607,6 +620,8 @@ func _open_assisted_drawing(picture: Image, original_path: String) -> void:
 		editable.protected_path = original_path
 		editable.layers[0] = Artwork.make_layer("Created picture", picture.duplicate())
 		_install_document(editable)
+		if document == editable:
+			_assisted.mark_accepted(creation, editable.title)
 		if _specialty.ai_started:
 			_specialty._topic_opened()
 		_editor.set_notice("Picture opened as one editable layer. Save it as a drawing to keep your work.")

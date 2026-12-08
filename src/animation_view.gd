@@ -22,6 +22,7 @@ var loop := true
 var reverse := false
 var speed := 1.0
 var elapsed := 0.0
+var _plays_left := 0
 var selected_anchor := 0
 var preview: Preview
 var tabs: TabContainer
@@ -91,6 +92,7 @@ func _build_header() -> void:
 	_menu(row, "Export", [["Sprite sheet", "sheet_export"], ["Selected pictures as PNG", "export_frames"], ["Current movement as PNG pictures", "export_sequence"], ["Animated PNG", "export_animated"], ["Save a separate animation file", "save_as"]])
 	_button(row, "Guide", "guide", "Get help choosing which pieces and poses to start with.")
 	_button(row, "Sprite guide", "sprite_guide", "Start with a picture and prepare actual editable motion.")
+	_menu(row, "AI and GIF", [["Create an animation with AI", "generate_animation"], ["Open an animated GIF", "import_gif"], ["Make a smaller sprite copy", "reduce_detail"]])
 
 
 func _build_empty() -> void:
@@ -104,9 +106,11 @@ func _build_empty() -> void:
 	box.custom_minimum_size = Vector2(465, 260)
 	box.add_child(UI.label("Bring a picture to life", 29, UI.TEXT, "heading"))
 	box.add_child(UI.wrapped("Draw several pictures by hand or move pieces of a picture you already made. Try a door, a flickering light, a character, or your own subject.", 16))
-	_button(box, "Start a blank animation", "new", "Choose the size of your pictures.", true)
+	_button(box, "Create an animation with AI", "generate_animation", "Describe the full movement, optionally add a reference, and review the request.", true)
+	_button(box, "Draw animation pictures manually", "new", "Choose a drawing size and paint any sequence you want.")
 	_button(box, "Animate the current artwork", "drawing", "Keep the original drawing and work on an independent animation.")
-	_button(box, "Turn a picture into an animated sprite", "sprite_guide", "Prepare artwork and preview actual movement.")
+	_button(box, "Animate existing artwork pieces", "sprite_guide", "Mark moving parts and preview local motion without AI.")
+	_button(box, "Open an animated GIF", "import_gif", "Bring actual GIF pictures and timing into an editable animation.")
 	_button(box, "Open a saved animation", "open", "Work on an editable animation file.")
 	_button(box, "Import a sprite sheet", "sheet_import", "Turn the separate pictures on a sheet into editable animation frames.")
 
@@ -336,6 +340,8 @@ func _button(parent: Node, caption: String, action: String, help: String, accent
 func _menu(parent: Node, caption: String, choices: Array) -> void:
 	var menu := MenuButton.new()
 	menu.text = caption
+	if caption == "AI and GIF":
+		menu.name = "AnimationAiMenu"
 	parent.add_child(menu)
 	var popup := menu.get_popup()
 	for option in choices:
@@ -598,6 +604,7 @@ func toggle_play() -> void:
 	if not project:
 		return
 	if not playing:
+		_plays_left = int(project.sequence().get("plays", 0 if loop else 1))
 		_clear_draft()
 		if not loop and not reverse and project.current == project.sequence().frames.size() - 1:
 			project.select_frame(0)
@@ -688,7 +695,8 @@ func _process(delta: float) -> void:
 		return
 	if playing:
 		elapsed += delta * 1000.0 * speed
-		var next := Project.playback(project.sequence().frames, project.current, elapsed, -1 if reverse else 1, loop)
+		var next := Project.playback(project.sequence().frames, project.current, elapsed, -1 if reverse else 1, loop, _plays_left)
+		_plays_left = next.plays_left
 		elapsed = next.elapsed
 		if project.current != next.index:
 			project.select_frame(next.index)

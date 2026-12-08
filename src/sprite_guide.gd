@@ -9,13 +9,13 @@ const Preview = preload("res://src/assisted_preview.gd")
 const Motion = preload("res://src/animation_project.gd")
 const Render = preload("res://src/animation_render.gd")
 const Dialogs = preload("res://src/assisted_dialogs.gd")
+const Details = preload("res://src/component_details.gd")
 const Builder = preload("res://src/sprite_motion.gd")
 const STAGES := ["Choose artwork", "Prepare artwork", "Choose movement", "Separate and connect", "Review and animate"]
 
 var studio: Control
 var drawing: Artwork
 var original: Artwork
-var previous: Artwork
 var animation: Motion
 var stage := 0
 var source_path := ""
@@ -27,6 +27,12 @@ var main_piece := 0
 var second_piece := 0
 var pivots := {}
 var links := {}
+var _undo_preparation: Array[Dictionary] = []
+var _redo_preparation: Array[Dictionary] = []
+var _new_part: LineEdit
+var _camera_scale := 0.0
+var _camera_center := Vector2(0.5, 0.5)
+var _show_links := true
 var frames := 9
 var duration := 110
 var extent := 25.0
@@ -107,6 +113,11 @@ func _save_preparation(proceed: Callable) -> void:
 		if path.get_extension().to_lower() != "pixelstudio" or studio._same_path(path, source_path) or drawing.protected_images.any(func(file: String) -> bool: return studio._same_path(file, path)):
 			studio._report_problem("Choose a new file name", "Save the prepared drawing as a separate editable artwork file.")
 			return
+		drawing.sprite_preparation = {}
+		for index in drawing.layers.size():
+			var parent: int = links.get(index, -1)
+			if pivots.has(index) or parent >= 0:
+				drawing.sprite_preparation[drawing.layers[index].prep_id] = {"pivot": Details.packed(pivots[index]) if pivots.has(index) else [], "parent": drawing.layers[parent].prep_id if parent >= 0 else ""}
 		if drawing.save_project(path) != OK:
 			studio._report_problem("Could not save prepared artwork", "Check available space and choose a writable folder.")
 			return
@@ -125,13 +136,26 @@ func _install_source(source: Artwork) -> void:
 	copy.mark_clean()
 	drawing = copy
 	original = source
-	previous = null
+	Builder.identify_layers(drawing)
+	_undo_preparation.clear()
+	_redo_preparation.clear()
+	_camera_scale = 0.0
+	_camera_center = Vector2(0.5, 0.5)
 	animation = null
 	source_path = source.path if not source.path.is_empty() else source.protected_path
 	main_piece = drawing.selected
 	second_piece = mini(main_piece + 1, drawing.layers.size() - 1)
 	pivots.clear()
 	links.clear()
+	var ids := {}
+	for index in drawing.layers.size():
+		ids[drawing.layers[index].prep_id] = index
+	for id in drawing.sprite_preparation:
+		var note: Dictionary = drawing.sprite_preparation[id]
+		if ids.has(id) and Details.valid_pair(note.get("pivot")):
+			pivots[ids[id]] = Details.pair(note.pivot)
+		if ids.has(id) and ids.has(note.get("parent", "")) and note.parent != id:
+			links[ids[id]] = ids[note.parent]
 	ground = drawing.dimensions.y - 1
 	stage = 1
 	draft_changed = false
@@ -229,13 +253,8 @@ func _open_editor() -> void:
 
 
 func take_edits(value: Artwork) -> void:
-	previous = drawing
-	drawing = value
+	_keep_preparation(value)
 	ground = mini(ground, value.dimensions.y - 1)
-	main_piece = mini(main_piece, value.layers.size() - 1)
-	second_piece = mini(second_piece, value.layers.size() - 1)
-	pivots.clear()
-	links.clear()
 	draft_changed = draft_changed or value.is_dirty()
 	show_step()
 
@@ -253,54 +272,102 @@ func _movement() -> void:
 	_body.add_child(idea)
 	_body.add_child(UI.wrapped("Ideas to try include walking, breathing, jumping, flying, swimming, turning, changing shape, or moving in a way you invent.", 13))
 	_choice(_body, "Starting motion", Builder.PATTERNS, pattern, func(value: int) -> void: pattern = value)
-	_body.add_child(UI.wrapped("Starter motions move artwork you already have. Build your own poses for a new viewpoint, shape change, or movement that needs pixels you cannot see yet.", 13))
+	_body.add_child(UI.wrapped("The starting motion moves the parts you choose. Your description names and explains the idea. To have AI interpret it, choose Create an animation with AI.", 13))
+	_body.add_child(UI.button("Create an animation with AI", "Use the source artwork and ask a compatible provider for the whole movement.", func() -> void:
+		if Artwork.memory_available(Artwork.pixel_bytes(drawing.dimensions) * 3):
+			studio._open_ai_animation()
+			studio._assisted.set_source(drawing.composite(), drawing.title, source_path)
+			studio._assisted._prompt.text = description
+			studio._assisted._creation.direction.text = direction
+	))
 
 
 func _parts() -> void:
-	_body.add_child(UI.wrapped("Choose an existing layer, or mark some pixels in a flat picture and put them on their own layer. Separate a chest lid from its body, or give each leg its own layer. A moving piece reveals whatever you draw underneath it.", 15))
+	_body.add_child(UI.wrapped("Choose a layer, mark the part, then separate it. Choose where it turns. Use the mouse wheel or the zoom buttons to inspect small parts.", 14))
 	var layers: Array[String] = []
 	for layer in drawing.layers:
 		layers.append(layer.name)
-	var row := UI.row(_body, 7)
-	_choice(row, "Moving piece", layers, main_piece, _choose_main)
+	var work := UI.row(_body, 9)
+	var canvas := UI.column(work, 4)
+	canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var zoom := UI.row(canvas, 4)
+	for item in [["−", 0.8, 0.0], ["+", 1.25, 0.0], ["Fit", 0.0, 0.0], ["Actual pixels", 0.0, 1.0]]:
+		zoom.add_child(UI.button(item[0], "Change the view without resizing the artwork.", _zoom_piece.bind(item[1], item[2])))
+	zoom.add_child(UI.button("Pan", "Drag the picture to move the view.", _mode.bind("pan")))
+	var lines := CheckButton.new()
+	lines.text = "Connections"
+	lines.button_pressed = _show_links
+	lines.toggled.connect(func(value: bool) -> void:
+		_show_links = value
+		_mark_parts()
+	)
+	zoom.add_child(lines)
+	var sidebar := ScrollContainer.new()
+	sidebar.custom_minimum_size.x = 240
+	sidebar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	work.add_child(sidebar)
+	var controls := UI.column(sidebar, 4)
+	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_choice(controls, "Selected artwork part", layers, main_piece, _choose_main)
 	if pattern == 1:
-		_choice(row, "Other moving piece", layers, second_piece, func(index: int) -> void: second_piece = index)
+		_choice(controls, "Other moving piece", layers, second_piece, func(index: int) -> void: second_piece = index)
 	var can_preview := Artwork.memory_available(Artwork.pixel_bytes(drawing.dimensions) * 5)
-	_make_preview(drawing.composite() if can_preview else null)
+	_preview = Preview.new()
+	_preview.name = "SpritePicture"
+	_preview.custom_minimum_size.y = maxf(310.0, studio.size.y * 0.58)
+	canvas.add_child(_preview)
+	_preview.show_picture(drawing.composite() if can_preview else null)
 	if not can_preview:
 		_note.text = "The full picture needs too much memory here. Use the drawing editor to separate pixels, then return."
 	_preview.inspectable = true
 	_preview.allow_selection = true
-	_preview.camera_moved.connect(_preview.camera)
+	_preview.camera(_camera_scale, _camera_center)
+	_preview.camera_moved.connect(func(scale: float, center: Vector2) -> void:
+		_camera_scale = scale
+		_camera_center = center.clamp(Vector2.ZERO, Vector2.ONE)
+		_preview.camera(scale, _camera_center)
+	)
 	_preview.point_picked.connect(_point)
 	_selection = null
 	_preview.selection_changed.connect(func(area: Rect2i) -> void: _selection = Select.rectangle(area))
-	var controls := UI.row(_body, 6)
-	controls.add_child(UI.button("Mark a box", "Drag around the pixels to separate.", func() -> void: _mode("box")))
-	controls.add_child(UI.button("Pick touching color", "Click connected pixels of the same color on the chosen layer.", func() -> void: _mode("color")))
-	controls.add_child(UI.button("Set turning point", "Click a hinge, joint, or center in the picture.", func() -> void: _mode("pivot")))
-	controls.add_child(UI.button("Set second turning point", "Click where the other moving part turns.", func() -> void: _mode("second")))
+	_preview.contour_changed.connect(func(points: PackedVector2Array) -> void: _selection = Select.polygon(points, Rect2i(Vector2i.ZERO, drawing.dimensions)))
+	var tools := HFlowContainer.new()
+	controls.add_child(tools)
+	tools.add_child(UI.button("Box", "Drag a rectangle around the part.", _mode.bind("box")))
+	tools.add_child(UI.button("Freehand", "Drag a closed shape around the part.", _mode.bind("freehand")))
+	tools.add_child(UI.button("Touching color", "Click connected pixels of the same color on the chosen layer.", _mode.bind("color")))
+	_new_part = LineEdit.new()
+	_new_part.name = "SpritePartName"
+	_new_part.placeholder_text = "Part name, for example Near boot"
+	_new_part.max_length = 80
+	controls.add_child(_new_part)
 	controls.add_child(UI.button("Separate marked pixels", "Cut the marked pixels into an independent editable layer in this copy.", _split, "primary"))
-	var edit := UI.row(_body, 6)
-	edit.add_child(UI.button("Paint or refine pieces", "Open an editable copy with the drawing tools.", _open_editor))
-	if previous:
-		edit.add_child(UI.button("Undo last preparation", "Restore the previous working copy.", func() -> void:
-			drawing = previous
-			previous = null
-			main_piece = 0
-			second_piece = 0
-			pivots.clear()
-			links.clear()
-			show_step()
-		))
+	var part := HFlowContainer.new()
+	controls.add_child(part)
+	part.add_child(UI.button("Set turning point", "Click a hinge, joint, or center in the picture. Click again to move it.", _mode.bind("pivot")))
+	part.add_child(UI.button("Rename part", "Use the typed name for the selected part.", _edit_part.bind(false)))
+	part.add_child(UI.button("Hide part" if drawing.layers[main_piece].visible else "Show part", "Change the selected part's visibility.", _edit_part.bind(true)))
+	if pattern == 1:
+		part.add_child(UI.button("Set second turning point", "Click where the other moving part turns.", _mode.bind("second")))
 	var attach := ["Move separately"] + layers
-	_choice(edit, "Moving piece follows", attach, int(links.get(main_piece, -1)) + 1, func(index: int) -> void:
+	_choice(controls, "Selected part follows", attach, int(links.get(main_piece, -1)) + 1, func(index: int) -> void:
 		if index - 1 != main_piece:
+			_remember_preparation()
 			links[main_piece] = index - 1
+			draft_changed = true
+			_mark_parts()
 		else:
 			_note.text = "Choose a different piece to follow."
 	)
-	_count(_body, "Ground line from the top", 0, drawing.dimensions.y - 1, ground, func(value: float) -> void: ground = int(value))
+	_count(controls, "Ground line from the top", 0, drawing.dimensions.y - 1, ground, func(value: float) -> void: ground = int(value))
+	var edit := HFlowContainer.new()
+	controls.add_child(edit)
+	edit.add_child(UI.button("Paint or refine", "Open an editable copy with the drawing tools.", _open_editor))
+	edit.add_child(UI.button("Undo", "Undo the last preparation change.", _restore_preparation.bind(false)))
+	edit.add_child(UI.button("Redo", "Restore an undone preparation change.", _restore_preparation.bind(true)))
+	_mode("box")
+	_note.text = ""
+	_mark_parts()
 
 
 func _choose_main(index: int) -> void:
@@ -310,15 +377,23 @@ func _choose_main(index: int) -> void:
 
 func _mode(mode: String) -> void:
 	_pick_mode = mode
-	_preview.pick_color = mode != "box"
+	_preview.allow_selection = mode != "pan"
+	_preview.freehand = mode == "freehand"
+	_preview.pick_color = mode in ["color", "pivot", "second"]
 	_preview.clear_selection()
-	_note.text = "Drag a box around the part." if mode == "box" else "Click the picture to mark the point."
+	match mode:
+		"box": _note.text = "Drag a box around the part."
+		"freehand": _note.text = "Draw an outline around the part."
+		"pan": _note.text = "Drag to move the view."
+		_: _note.text = "Click the picture to mark the point."
 
 
 func _point(point: Vector2i) -> void:
 	if _pick_mode == "pivot" or _pick_mode == "second":
+		_remember_preparation()
 		pivots[main_piece if _pick_mode == "pivot" else second_piece] = point
-		_preview.selection = Rect2i(point, Vector2i.ONE)
+		draft_changed = true
+		_mark_parts()
 		_note.text = "Turning point set at %d, %d." % [point.x + 1, point.y + 1]
 	elif _pick_mode == "color":
 		if not Artwork.memory_available(Artwork.pixel_bytes(drawing.dimensions) * 4):
@@ -332,18 +407,119 @@ func _point(point: Vector2i) -> void:
 
 
 func _split() -> void:
-	var result := Builder.separate(drawing, main_piece, _selection, "Moving piece %d" % drawing.layers.size())
+	var name := _new_part.text.strip_edges()
+	if name.is_empty():
+		name = ("Part from " + str(drawing.layers[main_piece].name)).left(80)
+	var result := Builder.separate(drawing, main_piece, _selection, name)
 	if result.has("error"):
 		_note.text = result.error
 		return
-	previous = drawing
-	drawing = result.drawing
+	_keep_preparation(result.drawing)
 	draft_changed = true
-	pivots.clear()
-	links.clear()
 	main_piece = drawing.selected
 	show_step()
 	_note.text = "The marked pixels are on their own layer. You can set a turning point or move them separately."
+
+
+func _zoom_piece(factor: float, fixed: float) -> void:
+	var relative := _camera_scale if _camera_scale > 0.0 else _preview.fit_scale()
+	_camera_scale = fixed if factor == 0.0 else clampf(relative * factor, 0.025, 36.0)
+	if factor == 0.0:
+		_camera_center = Vector2(0.5, 0.5)
+	_preview.camera(_camera_scale, _camera_center)
+
+
+func _mark_parts() -> void:
+	_preview.marks.clear()
+	_preview.lines.clear()
+	for index in pivots:
+		_preview.marks[pivots[index]] = drawing.layers[index].name
+	if _show_links:
+		for child in links:
+			var parent: int = links[child]
+			if pivots.has(child) and pivots.has(parent):
+				_preview.lines.append(pivots[child])
+				_preview.lines.append(pivots[parent])
+	_preview.queue_redraw()
+
+
+func _edit_part(visibility_only: bool) -> void:
+	var title := _new_part.text.strip_edges()
+	if title.is_empty() and not visibility_only:
+		_note.text = "Enter a name for the selected part first."
+		return
+	var copy: Artwork = drawing.copy_for_variation(true)
+	if not copy:
+		_note.text = "There is not enough memory to change the copy."
+		return
+	if visibility_only:
+		copy.layers[main_piece].visible = not copy.layers[main_piece].visible
+	else:
+		copy.layers[main_piece].name = title
+	_keep_preparation(copy)
+	draft_changed = true
+	show_step()
+
+
+func _snapshot_preparation() -> Dictionary:
+	return {"drawing": drawing, "pivots": pivots.duplicate(), "links": links.duplicate(), "main": main_piece, "second": second_piece, "ground": ground}
+
+
+func _remember_preparation() -> void:
+	_undo_preparation.append(_snapshot_preparation())
+	_redo_preparation.clear()
+	var seen := {}
+	var bytes := 0
+	for index in range(_undo_preparation.size() - 1, -1, -1):
+		var item: Artwork = _undo_preparation[index].drawing
+		if not seen.has(item):
+			bytes += item.allocated_bytes()
+			seen[item] = true
+		if bytes > Artwork.HISTORY_BYTES_LIMIT or index < _undo_preparation.size() - 40:
+			_undo_preparation.assign(_undo_preparation.slice(index + 1))
+			break
+
+
+func _restore_preparation(redo: bool) -> void:
+	var from := _redo_preparation if redo else _undo_preparation
+	var to := _undo_preparation if redo else _redo_preparation
+	if from.is_empty():
+		return
+	to.append(_snapshot_preparation())
+	var state: Dictionary = from.pop_back()
+	drawing = state.drawing
+	pivots = state.pivots
+	links = state.links
+	main_piece = state.main
+	second_piece = state.second
+	ground = state.ground
+	draft_changed = true
+	show_step()
+
+
+func _keep_preparation(value: Artwork) -> void:
+	_remember_preparation()
+	Builder.identify_layers(value)
+	var identities := {}
+	for index in value.layers.size():
+		identities[value.layers[index].prep_id] = index
+	var displaced := {}
+	for index in drawing.layers.size():
+		displaced[index] = identities.get(drawing.layers[index].prep_id, -1)
+	var next_pivots := {}
+	var next_links := {}
+	for index in pivots:
+		if displaced[index] >= 0:
+			next_pivots[displaced[index]] = pivots[index].clamp(Vector2i.ZERO, value.dimensions - Vector2i.ONE)
+	for child in links:
+		var parent: int = links[child]
+		if displaced[child] >= 0 and parent >= 0 and displaced[parent] >= 0:
+			next_links[displaced[child]] = displaced[parent]
+	main_piece = maxi(0, displaced.get(main_piece, 0))
+	second_piece = maxi(0, displaced.get(second_piece, 0))
+	drawing = value
+	pivots = next_pivots
+	links = next_links
 
 
 func _review() -> void:
@@ -459,6 +635,7 @@ func _recipe() -> Dictionary:
 		options.second_pivot = pivots[second_piece]
 	options.drawing = drawing.get_instance_id()
 	options.links = links.duplicate()
+	options.pivots = pivots.duplicate()
 	return options
 
 

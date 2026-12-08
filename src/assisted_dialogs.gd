@@ -35,7 +35,10 @@ func confirm_online(job: Dictionary, destination: String, output: int, hold: int
 	var ui := _panel("Review your %s request" % destination, 548, 295, "Send to %s" % destination, true)
 	var dialog: AcceptDialog = ui[0]
 	var column: VBoxContainer = ui[1]
-	column.add_child(UI.label("One picture · %d × %d" % [job.size.x, job.size.y], 19, UI.TEXT, "heading"))
+	var gif: bool = job.get("format") == "gif"
+	var dimensions := "Provider chooses frame size" if job.size == Vector2i.ZERO else "%d × %d" % [job.size.x, job.size.y]
+	column.add_child(UI.label(("%d GIF pictures · %s" % [job.frame_count, dimensions]) if gif else "One picture · " + dimensions, 18, UI.TEXT, "heading"))
+	column.add_child(UI.wrapped(str(job.get("model", destination)) + (" · %d ms per picture requested" % job.frame_duration_ms if gif else ""), 13))
 	var preview := TextEdit.new()
 	preview.text = job.prompt
 	preview.editable = false
@@ -47,7 +50,17 @@ func confirm_online(job: Dictionary, destination: String, output: int, hold: int
 	else:
 		column.add_child(UI.wrapped("%s will receive %d selected picture(s) along with the description and settings. Large pictures may be resized before sending." % [destination, job.images.size()]))
 		column.add_child(UI.wrapped(", ".join(job.names), 13, UI.TEXT))
-	column.add_child(UI.wrapped("Estimated image output %s. Local allowance reservation %s, including inputs. Actual billing can differ." % [money(output), money(hold)]))
+	var text_estimate := ceili(str(job.prompt).to_utf8_buffer().size() / 4.0) * 5
+	if gif:
+		column.add_child(UI.wrapped("Planning estimate for output %s across %d pictures. This uses a still-image estimate per picture. OpenAI does not publish an exact GIF estimate here." % [money(output), job.frame_count]))
+	else:
+		column.add_child(UI.wrapped("Estimated image output %s." % money(output)))
+	var mask: Rect2i = job.get("area", Rect2i())
+	if job.images.is_empty() and not mask.has_area():
+		column.add_child(UI.wrapped("Estimated description input %s. %s total %s." % [money(text_estimate), "Planning" if gif else "Estimated", money(output + text_estimate)]))
+	else:
+		column.add_child(UI.wrapped("Estimated description input %s. Picture input and the exact total are unknown until OpenAI reports usage." % money(text_estimate)))
+	column.add_child(UI.wrapped("Local allowance reservation %s. The studio sets aside extra room for each reference picture or mask before sending. This is a safety amount. OpenAI Usage shows the account's actual charges." % money(hold), 13))
 	if (store.monthly_estimate() + hold) >= store.allowance * 0.8:
 		column.add_child(UI.wrapped("This request brings the studio close to its local monthly allowance.", 14, UI.ACCENT))
 	if not job.get("simulated", false):
@@ -207,7 +220,7 @@ func show_history(store: History, open: Callable, compare: Callable) -> void:
 			if description.is_empty():
 				description = "Picture conversion"
 			var title := "Simulated · " if record.get("simulated", false) else ""
-			results.add_item(title + description.left(64) + " · " + str(record.get("provider_label", "")))
+			results.add_item(title + ("Animation · " if record.has("gif") else "") + description.left(64) + " · " + str(record.get("provider_label", "")) + (" · Kept" if not str(record.get("accepted", "")).is_empty() else ""))
 		if results.item_count > 0:
 			results.select(0)
 	fill.call()

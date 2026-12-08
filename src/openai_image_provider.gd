@@ -4,6 +4,9 @@ const Artwork = preload("res://src/artwork.gd")
 const Art = preload("res://src/assisted_art.gd")
 const BASE := "https://api.openai.com/v1/images/"
 const MODEL := "gpt-image-2.6-sunburst"
+const FLARE := "gpt-image-2.6-flare"
+const MODEL_NAMES := ["GPT Image 2.6 Sunburst", "GPT Image 2.6 Flare"]
+const MAX_GIF_PIXELS := 24 * 1024 * 1024
 const QUALITY_IDS := ["low", "medium", "high"]
 const MAX_REFERENCE_SIDE := 1536
 const MAX_REFERENCES := 3
@@ -18,6 +21,7 @@ var _http: HTTPRequest
 var _worker: Thread
 var _phase := ""
 var _cancelled := false
+var _wants_gif := false
 
 
 func _init() -> void:
@@ -30,8 +34,9 @@ func _init() -> void:
 	supports_style_reference = true
 	supports_selection = true
 	supports_transparency = true
+	supports_animation = true
 	max_references = MAX_REFERENCES
-	sizes.assign([Vector2i(1024, 1024), Vector2i(1536, 1024), Vector2i(1024, 1536)])
+	sizes.assign([Vector2i(1024, 1024), Vector2i(1536, 1024), Vector2i(1024, 1536), Vector2i(816, 816), Vector2i(640, 1024), Vector2i(1024, 640), Vector2i(768, 864), Vector2i(864, 768), Vector2i(2048, 2048), Vector2i(3840, 2160), Vector2i(2160, 3840)])
 	qualities.assign(["Draft", "Standard", "Fine"])
 
 
@@ -84,7 +89,40 @@ func allowance_estimate(request: Dictionary) -> int:
 	# Image input totals are known only when OpenAI returns usage. Reserve an
 	# allowance of 20,000 input tokens for each uploaded picture or mask.
 	var inputs: int = request.images.size() + int(request.area.has_area())
-	return output_estimate(request.size, request.quality) + prompt.to_utf8_buffer().size() * RATE_TEXT + inputs * 20000 * RATE_INPUT_IMAGE
+	return request_output(request) + prompt.to_utf8_buffer().size() * RATE_TEXT + inputs * 20000 * RATE_INPUT_IMAGE
+
+
+func request_output(request: Dictionary) -> int:
+	var size: Vector2i = request.size
+	var count := int(request.get("frame_count", 1))
+	if size == Vector2i.ZERO:
+		# The preview does not publish a GIF-specific pricing function. Use
+		# the studio's per-request decode envelope as a planning reservation.
+		var side := 16 * ceili(sqrt(float(MAX_GIF_PIXELS) / maxi(count, 1)) / 16.0)
+		size = Vector2i(side, side)
+	return output_estimate(size, request.quality) * count
+
+
+func request_problem(request: Dictionary) -> String:
+	var size: Vector2i = request.size
+	var gif: bool = request.get("format", "png") == "gif"
+	if request.get("model_id", MODEL) not in [MODEL, FLARE] or request.quality < 0 or request.quality >= QUALITY_IDS.size() or request.images.size() > MAX_REFERENCES:
+		return "Choose a supported model, rendering quality, and up to three reference pictures."
+	if gif:
+		var count := int(request.get("frame_count", 0))
+		if count < 2 or count > 16 or int(request.get("frame_duration_ms", 0)) not in range(20, 2001, 10):
+			return "Choose 2 to 16 pictures and 20 to 2,000 milliseconds per picture in steps of ten."
+		if request.area.has_area() or request.background == "transparent":
+			return "GIF requests use whole pictures and a solid or automatic background. Use local cleanup to clear a background."
+		if size != Vector2i.ZERO and (not _valid_grid(size) or size.x * size.y * count > MAX_GIF_PIXELS):
+			return "Choose Auto sizing, or use sides divisible by 16 and a smaller size or fewer pictures. OpenAI also applies its GIF preview limits."
+	elif not _valid_grid(size) or size.x * size.y < 655360 or size.x * size.y > 8294400:
+		return "AI still sizes use sides divisible by 16, at most 3,840 pixels per side, a 1:3 to 3:1 shape, and 655,360 to 8,294,400 total pixels. Use Finished size for a small sprite."
+	return ""
+
+
+static func _valid_grid(size: Vector2i) -> bool:
+	return mini(size.x, size.y) > 0 and maxi(size.x, size.y) <= 3840 and size.x % 16 == 0 and size.y % 16 == 0 and maxi(size.x, size.y) <= 3 * mini(size.x, size.y)
 
 
 func start(request: Dictionary) -> String:
@@ -92,8 +130,10 @@ func start(request: Dictionary) -> String:
 		return "A request is already in progress."
 	if not ready_to_create():
 		return "Connect an OpenAI API key before requesting a picture."
-	if request.size not in sizes or request.quality < 0 or request.quality >= QUALITY_IDS.size() or request.images.size() > MAX_REFERENCES or request.prompt.is_empty():
-		return "Check the description, picture size, quality, and reference choices."
+	var problem := request_problem(request)
+	if not problem.is_empty() or request.prompt.is_empty():
+		return problem if not problem.is_empty() else "Describe what you want to create."
+	_wants_gif = request.get("format", "png") == "gif"
 	busy = true
 	_cancelled = false
 	status_changed.emit("Preparing artwork for OpenAI…")
@@ -119,7 +159,7 @@ func _process(_elapsed: float) -> void:
 	var result: Dictionary = _worker.wait_to_finish()
 	_worker = null
 	set_process(false)
-	if _cancelled:
+	if _cancelled and not (_phase == "decode" and (result.has("image") or result.has("gif"))):
 		_finish({"error": "Stopped waiting for the picture.", "unsent": _phase == "prepare"})
 	elif _phase == "decode" or result.has("error"):
 		_finish(result)
@@ -153,7 +193,7 @@ func _response(result: int, code: int, _headers: PackedStringArray, body: Packed
 			explanation = "OpenAI took too long to answer. Check OpenAI usage before trying again."
 		_finish({"error": explanation})
 		return
-	if not _run_worker("decode", _read_reply.bind(code, body)):
+	if not _run_worker("decode", _read_reply.bind(code, body, _wants_gif)):
 		_finish({"error": "The reply arrived, but the studio could not open it. Check OpenAI usage before trying again."})
 
 
@@ -176,8 +216,14 @@ func _finish(result: Dictionary) -> void:
 
 static func _make_request(job: Dictionary) -> Dictionary:
 	var size: Vector2i = job.size
-	var data := {"model": MODEL, "prompt": job.prompt, "n": 1, "size": "%dx%d" % [size.x, size.y],
-		"quality": QUALITY_IDS[job.quality], "background": job.background, "output_format": "png"}
+	var format: String = job.get("format", "png")
+	var data := {"model": job.get("model_id", MODEL), "prompt": job.prompt, "n": 1, "size": "auto" if size == Vector2i.ZERO else "%dx%d" % [size.x, size.y],
+		"quality": QUALITY_IDS[job.quality], "background": job.background, "output_format": format}
+	if format == "gif":
+		data.frame_count = job.frame_count
+		data.frame_duration_ms = job.frame_duration_ms
+	if job.get("complexity") in ["low", "medium", "high"]:
+		data.complexity = job.complexity
 	var endpoint := "generations"
 	if not job.images.is_empty():
 		endpoint = "edits"
@@ -227,7 +273,7 @@ static func _png_url(image: Image) -> String:
 	return "data:image/png;base64," + Marshalls.raw_to_base64(png)
 
 
-static func _read_reply(code: int, body: PackedByteArray) -> Dictionary:
+static func _read_reply(code: int, body: PackedByteArray, wants_gif := false) -> Dictionary:
 	if code != 200:
 		var explanations := {
 			400: "OpenAI did not accept this request. Review the description, picture size, and references.",
@@ -238,7 +284,10 @@ static func _read_reply(code: int, body: PackedByteArray) -> Dictionary:
 			413: "OpenAI reported that the pictures are too large. Try fewer or smaller references.",
 			429: "OpenAI reported a rate limit or insufficient API quota. Check usage, billing, and project limits.",
 		}
-		return {"error": explanations.get(code, "OpenAI could not complete this request. Check service status and usage before trying again."),
+		var message: String = explanations.get(code, "OpenAI could not complete this request. Check service status and usage before trying again.")
+		if wants_gif and code in [400, 403, 404]:
+			message += " This animation needs GIF preview access for the selected model. Check access and size choices, or choose an individual pose yourself."
+		return {"error": message,
 			"rejected": code in [400, 401, 402, 403, 404, 413, 429]}
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if not parsed is Dictionary:
@@ -248,9 +297,13 @@ static func _read_reply(code: int, body: PackedByteArray) -> Dictionary:
 	if data is Array and not data.is_empty() and data[0] is Dictionary:
 		var payload: Variant = data[0].get("b64_json")
 		if payload is String and not payload.is_empty():
-			var image := Artwork.decode_png(Marshalls.base64_to_raw(payload))
+			var bytes := Marshalls.base64_to_raw(payload)
+			var usage: Dictionary = parsed.usage if parsed.get("usage") is Dictionary else {}
+			if wants_gif and not bytes.is_empty():
+				return {"gif": bytes, "cost": cost, "usage": usage}
+			var image := Artwork.decode_png(bytes)
 			if image:
-				return {"image": image, "cost": cost}
+				return {"image": image, "cost": cost, "usage": usage}
 	return {"error": "OpenAI did not return a readable picture. Check OpenAI usage before trying again.", "cost": cost}
 
 

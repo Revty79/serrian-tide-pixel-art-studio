@@ -4,7 +4,7 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract the **Pixel Art Studio Windows x64** ZIP and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.2.0 Windows package receipt](docs/v2-learning-and-sprites.md).
+Extract **Pixel Art Studio 1.3.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.3.0 completion and package receipt](docs/v2-animation-workflows.md).
 
 ## Learn or plan an artwork project
 
@@ -14,9 +14,13 @@ Extract the **Pixel Art Studio Windows x64** ZIP and double-click **Pixel Art St
 
 ## Turn a picture into an animated sprite
 
+In **Animation Studio**, choose **Create an animation with AI**, **Animate existing artwork pieces**, or **Draw animation pictures manually**. A whole AI movement uses the selected provider's GIF preview access. Describe the movement, choose a view and timing, and review each online request before sending. Open a returned animation from **History** to preview it again, make a smaller editable copy, or save the original GIF.
+
 Choose **Turn a picture into an animated sprite** from Welcome. Use a photo, drawing, or saved reusable artwork. Prepare a copy, name the movement and viewing direction, and separate the layers or marked pixels you want to move. Choose where each part turns or which other part it follows. Try a starter movement, or open the timeline to create your own poses. The timeline is where you edit individual pictures, save the editable animation, or export an animated PNG or sprite sheet.
 
-You can prepare one additional pose at a time in the same AI workspace. A compatible provider can use a picture from the animation as a reference. Choose the description option for a model that creates solely from words. You review each online request and decide which results to keep.
+You can prepare one additional pose at a time in the same AI workspace. Choose whether to insert a full animation picture, replace a picture, or add a layer. Compare it with the prior artwork to line up the pose. A compatible provider can use a picture from the animation as a reference. Choose the description option for a model that creates from words.
+
+In **Create Artwork**, art style and artistic detail guide the appearance. Rendering quality and AI generation dimensions control the provider request. Choose **Finished size** for a small editable sprite and **Actual pixels** to compare how it reads. Local sizing and color changes reuse the received artwork.
 
 Select **Quick start** in the app or read the [beginner guide](docs/beginner-guide.md) and [eight optional exercises](docs/learning-exercises.md). The [V1 release notes](docs/v1-release-notes.md) and [requirements inventory](docs/v1-requirements.md) list supported workflows and limits.
 
@@ -153,6 +157,9 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_learning_and_sprites.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/v2_learning_and_sprites.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/v2_learning_and_sprites.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_animation_workflows.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/v2_animation_workflows.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/v2_animation_workflows.gd
 ```
 
 See the [Pass 9 completion report and desktop captures](docs/pass-9-completion.md), [Pass 8 report](docs/pass-8-completion.md), [Pass 7 report](docs/pass-7-completion.md), [Pass 6 report](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).

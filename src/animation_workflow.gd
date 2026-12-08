@@ -12,7 +12,12 @@ const PictureFiles = preload("res://src/assisted_art.gd")
 const View = preload("res://src/animation_view.gd")
 const Sheet = preload("res://src/animation_sheet_dialog.gd")
 const UI = preload("res://src/studio_style.gd")
+const PieceDialog = preload("res://src/piece_dialog.gd")
+const PosePixels = preload("res://src/assisted_art.gd")
+const Animated = preload("res://src/animated_sprite.gd")
+const AnimationReview = preload("res://src/animation_import_dialog.gd")
 const FILTER := "*.pixelmotion ; Editable animation"
+const POSE_ACTIONS := ["Use as the next animation picture", "Replace the current animation picture", "Insert before the current picture", "Insert after the current picture", "Add as an independent artwork layer", "Save as separate artwork"]
 
 var studio: Control
 var view: View
@@ -61,6 +66,10 @@ func action(value: String) -> void:
 				studio._choose_assisted_picture(_read_picture.bind(true))
 		"guide": _guide()
 		"sprite_guide": studio._open_sprite()
+		"generate_animation": studio._open_ai_animation()
+		"import_gif":
+			studio._choose_file("Choose an animated GIF", "*.gif ; Animated GIF", FileDialog.FILE_MODE_OPEN_FILE, _read_gif)
+		"reduce_detail": _reduce_detail()
 		"sheet_import": protect(func() -> void: studio._choose_assisted_picture(_sheet_import))
 		"sheet_companion": protect(func() -> void: studio._choose_file("Open sprite sheet timing and layout", "*.json ; Sprite sheet companion", FileDialog.FILE_MODE_OPEN_FILE, _companion))
 		_:
@@ -557,24 +566,24 @@ func _ai(action_name: String) -> void:
 		var picker := _pick(form.body, "Viewing direction for the new movement", view.project.directions)
 		form.body.add_child(UI.wrapped("The AI may change details or proportions. Compare the result and correct the pose before keeping it.", 13))
 		_finish_form(form, func() -> void:
-			if edit_frame("direction/" + view.project.directions[picker.selected]):
-				studio._layer_work.action("ai_variation")
+			guide_pose("", true, false, 0, view.project.directions[picker.selected])
 		)
+		return
+	if action_name in ["ai_pose", "ai_variation", "ai_frame"]:
+		guide_pose("", studio._assisted.provider.supports_references, false, int(action_name == "ai_frame"))
 		return
 	var kind := "insert" if action_name in ["ai_pose", "ai_variation"] else "replace"
 	if not edit_frame(kind):
 		return
 	match action_name:
-		"ai_pose", "ai_variation": studio._layer_work.action("ai_variation")
-		"ai_frame": studio._layer_work.action("ai_layer")
 		"ai_piece": studio._layer_work.action("ai_new")
 		"ai_selection":
 			studio._editor.set_notice("Select the pixels to change, then choose AI for selected area in the frame bar.")
 
 
-func guide_pose(description: String, reference: bool) -> void:
-	if not view.project or view.project.sequence().frames.size() >= Project.MAX_FRAMES:
-		view.notice("There is no room for another picture in this movement. Choose another movement or remove an unused picture.")
+func guide_pose(description: String, reference: bool, legacy_layer := false, default_action := 0, direction := "") -> void:
+	if not view.project or draft:
+		view.notice("Finish the open picture edits before preparing a pose.")
 		return
 	if not studio._assisted.active.is_empty():
 		view.notice("Wait for the open request before preparing another pose.")
@@ -589,11 +598,214 @@ func guide_pose(description: String, reference: bool) -> void:
 		if not image:
 			view.notice("The current pose could not be pictured. Try a smaller drawing.")
 			return
-	if not edit_frame("insert"):
-		return
-	var context := {"target": studio._layer_work.target(), "name": "New pose", "action": "ai_variation", "reference": 2 if reference else 0}
+	var context := {"pose_target": view.project.token(), "destination": "%s · %s · picture %d" % [view.project.name, view.project.sequence().name, view.project.current + 1], "default_action": default_action, "new_direction": direction}
+	if legacy_layer:
+		if not edit_frame("insert"):
+			return
+		context = {"target": studio._layer_work.target(), "name": "New pose", "action": "ai_variation", "reference": 2 if reference else 0}
 	studio._show_workspace("Create Artwork")
-	studio._assisted.begin_layer_request(context, description, image, "Current animation picture", "", view.project.dimensions)
+	if legacy_layer:
+		studio._assisted.begin_layer_request(context, description, image, "Current animation picture", "", view.project.dimensions)
+	else:
+		studio._assisted.begin_pose_request(context, description, image, view.project.dimensions)
+
+
+func preview_pose(image: Image, job: Dictionary, rebound := false) -> void:
+	var project := view.project
+	var context: Dictionary = job.get("pose_context", {})
+	var target: Dictionary = context.get("pose_target", {})
+	var at := project.locate_target(target) if project and not draft else Vector2i(-1, -1)
+	if at.x < 0 and project and not draft and not rebound:
+		var dialog := ConfirmationDialog.new()
+		dialog.title = "Choose a new destination"
+		dialog.dialog_text = "The original destination is unavailable. Use this existing result in %s, %s, picture %d?" % [project.name, project.sequence().name, project.current + 1]
+		dialog.ok_button_text = "Use this destination"
+		dialog.add_button("Save separately", false, "separate")
+		var selected := project.token()
+		dialog.confirmed.connect(func() -> void:
+			var redirected := job.duplicate()
+			redirected.pose_context = {"pose_target": selected, "default_action": 0}
+			dialog.hide()
+			preview_pose.call_deferred(image, redirected, true)
+			dialog.queue_free()
+		)
+		dialog.custom_action.connect(func(_action: StringName) -> void:
+			dialog.hide()
+			dialog.queue_free()
+			_save_pose_drawing.call_deferred(image)
+		)
+		dialog.canceled.connect(func() -> void:
+			dialog.hide()
+			dialog.queue_free()
+		)
+		studio.add_child(dialog)
+		dialog.popup_centered()
+		return
+	if at.x < 0:
+		_save_pose_drawing(image)
+		return
+	var movement := project.sequences[at.x]
+	var older := Render.picture(movement, at.y, project.dimensions, 500)
+	var fitted := PosePixels.fit_picture(image, project.dimensions, 0)
+	if not fitted:
+		_problem("Could not prepare the pose", "Open this result from History and choose a smaller destination or save it separately.")
+		return
+	var place := PieceDialog.new()
+	place.kind = "place"
+	place.source = fitted
+	place.overview = older
+	place.extent = project.dimensions
+	place.suggested_name = "AI animation pose"
+	place.replacement_help = "Replace all artwork in this picture with the new pose? Other pictures stay unchanged. You can undo this change."
+	place.extra_controls = func(picker: PieceDialog, controls: Node) -> void:
+		if older:
+			var overlay := CheckButton.new()
+			overlay.text = "Compare with previous artwork"
+			overlay.tooltip_text = "Show the destination picture faded over this pose to line up its feet and proportions."
+			overlay.toggled.connect(func(value: bool) -> void:
+				picker._result_preview.alignment_guide = ImageTexture.create_from_image(older) if value else null
+				picker._result_preview.queue_redraw()
+			)
+			controls.add_child(overlay)
+	var direction: String = context.get("new_direction", "")
+	place.choices.assign(POSE_ACTIONS)
+	if not direction.is_empty():
+		place.choices.push_front("Create a new movement for " + direction)
+	place.accept_piece = _accept_pose.bind(target, job, direction)
+	studio.add_child(place)
+	place.title = "Choose where to keep this AI pose"
+	place.ok_button_text = "Keep AI pose"
+	place.add_button("Reject result", false, "reject")
+	place.custom_action.connect(func(_action: StringName) -> void:
+		if studio._assisted.result_job.get("history_id", "") == job.get("history_id", ""):
+			studio._assisted._reject_result()
+		place.hide()
+		place.queue_free()
+	)
+	place._action.item_selected.connect(func(index: int) -> void:
+		place.set_drawing_layers(older if place.choices[index] == POSE_ACTIONS[4] else null, null, null, 1.0)
+	)
+	place._action.select(clampi(int(context.get("default_action", 0)), 0, place.choices.size() - 1))
+	place._action.item_selected.emit(place._action.selected)
+	place.popup_centered_clamped(Vector2i(880, 580))
+
+
+func _accept_pose(action_name: String, image: Image, position: Vector2i, layer_name: String, opacity: float, target: Dictionary, job: Dictionary, direction: String) -> String:
+	if action_name == POSE_ACTIONS[5]:
+		_save_pose_drawing.call_deferred(image)
+		return ""
+	var project := view.project
+	var at := project.locate_target(target) if project and not draft else Vector2i(-1, -1)
+	if at.x < 0:
+		return "The animation changed. Reopen this result from History to choose a new destination."
+	var movement := project.sequences[at.x]
+	var picture: Dictionary = movement.frames[at.y]
+	var drawing: Artwork = picture.art.restore(project.dimensions) if action_name == POSE_ACTIONS[4] else Artwork.new(project.dimensions)
+	if not drawing:
+		return "Could not open the picture for editing. The result remains in History."
+	if action_name == POSE_ACTIONS[4]:
+		drawing.selected = drawing.layers.size() - 1
+	else:
+		drawing.layers[0].name = layer_name
+	var issue := drawing.add_piece(image, position, layer_name, opacity, true)
+	if not issue.is_empty():
+		return issue
+	if action_name != POSE_ACTIONS[4]:
+		drawing.layers.remove_at(0)
+	var captured := Art.capture(drawing)
+	if captured.has("error"):
+		return captured.error
+	var old_movement := project.active
+	var old_frame := project.current
+	project.select_sequence(at.x)
+	project.select_frame(at.y)
+	var accepted := false
+	if action_name.begins_with("Create a new movement"):
+		accepted = project.add_sequence("AI pose", direction, "", false, captured.art)
+	elif action_name in [POSE_ACTIONS[1], POSE_ACTIONS[4]]:
+		accepted = project.update_art({at.y: captured.art}, action_name == POSE_ACTIONS[1])
+	else:
+		accepted = project.insert_frames([{"art": captured.art, "ms": picture.ms}], at.y + int(action_name != POSE_ACTIONS[2]))
+	if not accepted:
+		project.select_sequence(old_movement)
+		project.select_frame(old_frame)
+		return project.edit_problem
+	studio._assisted.mark_accepted(job, project.name)
+	studio._show_workspace("Animation Studio", true)
+	view.changed()
+	view.notice("AI picture kept in the animation. You can edit its layers or undo the change.")
+	return ""
+
+
+func _save_pose_drawing(image: Image) -> void:
+	studio._choose_file("Save the AI picture as separate editable artwork", studio.ART_FILTER, FileDialog.FILE_MODE_SAVE_FILE, func(path: String) -> void:
+		var drawing := Artwork.new(image.get_size())
+		drawing.layers[0] = Artwork.make_layer("AI picture", image)
+		if path.get_extension().to_lower() != "pixelstudio" or drawing.save_project(path) != OK:
+			_problem("Could not save the AI picture", "Choose a writable folder. The existing result can be reopened from History.")
+			return
+		studio._remember(path, path.get_file().get_basename(), "Drawing")
+	, "AI-picture.pixelstudio")
+
+
+func preview_ai_gif(bytes: PackedByteArray, job: Dictionary) -> void:
+	_work("Opening the returned animation…", Animated.Decoder.decode.bind(bytes), func(result: Dictionary) -> void:
+		var target: Vector2i = job.get("drawing_size", Vector2i.ZERO)
+		var title := str(job.get("draft", "")).split("\n")[0].left(70)
+		if title.is_empty():
+			title = "AI animation"
+		_show_import_review(result, target, title, job.get("direction", ""), [], job, save_original_gif.bind(bytes))
+	)
+
+
+func _read_gif(path: String) -> void:
+	_work("Opening the GIF…", Animated.decode_file.bind(path), func(result: Dictionary) -> void:
+		_show_import_review(result, Vector2i.ZERO, path.get_file().get_basename(), "", [path])
+	)
+
+
+func _reduce_detail() -> void:
+	if not view.project or draft:
+		return
+	var project := view.project
+	var source := project.sequence().duplicate(true)
+	_work("Preparing the current movement…", Animated.movement_frames.bind(source, project.dimensions), func(result: Dictionary) -> void:
+		var paths: Array[String] = []
+		if not project.path.is_empty():
+			paths.append(project.path)
+		_show_import_review(result, Vector2i(128, 128), project.name + " sprite copy", source.direction, paths)
+	)
+
+
+func _show_import_review(result: Dictionary, target: Vector2i, heading: String, direction: String, paths: Array[String], job := {}, save_original := Callable()) -> void:
+	if result.has("error"):
+		_problem("Could not open the animation", result.error + (" The returned file remains available under Save original GIF and in History." if job.has("history_id") else ""))
+		return
+	var dialog := AnimationReview.new()
+	dialog.source = result
+	dialog.target_size = target
+	dialog.title_text = heading
+	dialog.direction = direction
+	dialog.save_original = save_original
+	dialog.keep = func(project: Project) -> void:
+		if draft:
+			_problem("Finish the open picture first", "You can reopen this animation from its original file or History afterward.")
+			return
+		if not paths.is_empty() and paths[0].get_extension().to_lower() == Project.EXTENSION:
+			project.protected_path = paths[0]
+		protect(func() -> void:
+			_show_project(project, paths)
+			studio._assisted.mark_accepted(job, project.name)
+		)
+	studio.add_child(dialog)
+	dialog.popup_centered_clamped(Vector2i(840, 545))
+
+
+func save_original_gif(bytes: PackedByteArray) -> void:
+	studio._choose_file("Save original GIF", "*.gif ; Animated GIF", FileDialog.FILE_MODE_SAVE_FILE, func(path: String) -> void:
+		if path.get_extension().to_lower() != "gif" or Artwork.write_local(path, bytes) != OK:
+			_problem("Could not save original GIF", "Keep the .gif extension and choose a writable folder.")
+	, "original-animation.gif")
 
 
 func ai_for_draft_selection() -> void:

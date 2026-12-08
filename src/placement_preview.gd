@@ -8,6 +8,7 @@ signal resized_by(delta: Vector2i)
 var extent := Vector2i.ONE
 var original: Texture2D
 var foreground: Texture2D
+var alignment_guide: Texture2D
 var picture: Texture2D
 var proposal_size := Vector2i.ZERO
 var position_in_drawing := Vector2i.ZERO
@@ -75,6 +76,8 @@ func _draw() -> void:
 				draw_rect(Rect2(placed.end - Vector2.ONE * 5, Vector2.ONE * 10), Color("#7be4e9"))
 	if foreground:
 		draw_texture_rect(foreground, frame, false)
+	if alignment_guide:
+		draw_texture_rect(alignment_guide, frame, false, Color(0.65, 0.85, 1.0, 0.40))
 	for mark in marks:
 		var area: Rect2i = mark.area
 		draw_rect(Rect2(frame.position + Vector2(area.position) * _scale(), Vector2(area.size) * _scale()), mark.ink, false, 1.5)

@@ -122,14 +122,29 @@ func _write(name: String, data: Dictionary) -> bool:
 	return bytes.size() <= MAX_INDEX and DirAccess.make_dir_recursive_absolute(directory) == OK and Artwork.write_local(directory.path_join(name), bytes) == OK
 
 
-func add_result(picture: Image, sources: Array, metadata: Dictionary) -> String:
+func storage_issue() -> String:
+	if not _results_ok or results.size() >= MAX_RESULTS or bytes_used() >= MAX_IMAGES:
+		return "Make room in local Creation history before sending a paid request. The studio needs to keep the returned artwork."
+	if DirAccess.make_dir_recursive_absolute(directory) != OK:
+		return "The local Creation history folder is unavailable. Choose a writable location before sending a paid request."
+	return ""
+
+
+func add_result(picture: Image, sources: Array, metadata: Dictionary, raw_gif := PackedByteArray()) -> String:
+	var original := ""
+	if not raw_gif.is_empty():
+		original = str(metadata.get("id", ""))
+		if original.length() != 24 or not original.is_valid_hex_number(false) or Artwork.write_local(directory.path_join(original + ".gif"), raw_gif) != OK:
+			return "This animation could not be stored. Use Save original GIF before leaving the result."
 	if not _results_ok:
 		return "The saved results list could not be read. Your new picture is still available to open in Draw Artwork."
 	if results.size() >= MAX_RESULTS:
 		return "The results list is full. Remove an old result to make room. This picture can still be opened in Draw Artwork."
 	if DirAccess.make_dir_recursive_absolute(directory) != OK:
 		return "The results folder could not be opened. Save the picture from Draw Artwork to keep it."
-	var items: Array[Image] = [picture]
+	var items: Array[Image] = []
+	if picture:
+		items.append(picture)
 	items.append_array(sources)
 	var written: Array[String] = []
 	var keys: Array[String] = []
@@ -152,9 +167,11 @@ func add_result(picture: Image, sources: Array, metadata: Dictionary) -> String:
 		keys.append(key)
 	var entry := metadata.duplicate(true)
 	entry.date = Time.get_datetime_string_from_system()
-	entry.id = Crypto.new().generate_random_bytes(12).hex_encode()
-	entry.picture = keys.pop_front()
+	entry.id = metadata.get("id", Crypto.new().generate_random_bytes(12).hex_encode())
+	entry.picture = keys.pop_front() if picture else ""
 	entry.sources = keys
+	if not original.is_empty():
+		entry.gif = original
 	results.push_front(entry)
 	if not _write("results.json", {"version": 1, "results": results}):
 		results.pop_front()
@@ -163,11 +180,30 @@ func add_result(picture: Image, sources: Array, metadata: Dictionary) -> String:
 	return ""
 
 
+func open_gif(key: String) -> PackedByteArray:
+	if key.length() != 24 or not key.is_valid_hex_number(false):
+		return PackedByteArray()
+	var read := Artwork.read_local(directory.path_join(key + ".gif"), 40 * 1024 * 1024)
+	return read.get("bytes", PackedByteArray())
+
+
 func open_image(key: String) -> Image:
 	if not _hash_name(key):
 		return null
 	var read := Artwork.read_local(_image_path(key), Artwork.MAX_PNG_BYTES)
 	return Artwork.decode_png(read.bytes) if read.has("bytes") else null
+
+
+func accept_result(id: String, destination: String) -> bool:
+	for entry in results:
+		if entry.get("id") == id:
+			var prior: String = entry.get("accepted", "")
+			entry.accepted = destination.left(200)
+			if _write("results.json", {"version": 1, "results": results}):
+				return true
+			entry.accepted = prior
+			break
+	return false
 
 
 func delete_result(id: String) -> bool:
@@ -182,6 +218,9 @@ func delete_result(id: String) -> bool:
 			for kept: Dictionary in results:
 				unused = unused.filter(func(key: String) -> bool: return key != kept.get("picture") and key not in kept.get("sources", []))
 			_rollback(unused)
+			var original: String = str(entry.get("gif", ""))
+			if original.length() == 24 and original.is_valid_hex_number(false):
+				DirAccess.remove_absolute(directory.path_join(original + ".gif"))
 			return true
 	return false
 
@@ -191,7 +230,7 @@ func bytes_used() -> int:
 		return 0
 	var total := 0
 	for name in DirAccess.get_files_at(directory):
-		if name.ends_with(".png") and _hash_name(name.get_basename()):
+		if (name.ends_with(".png") and _hash_name(name.get_basename())) or (name.ends_with(".gif") and name.get_basename().length() == 24 and name.get_basename().is_valid_hex_number(false)):
 			var file := FileAccess.open(directory.path_join(name), FileAccess.READ)
 			if file:
 				total += file.get_length()

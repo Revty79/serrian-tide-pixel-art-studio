@@ -11,8 +11,8 @@ const MAX_TOTAL_FRAMES := 720
 const MAX_MEMORY := 128 * 1024 * 1024
 const MAX_UNDO := 96 * 1024 * 1024
 const MAX_HEADER := 8 * 1024 * 1024
-const MIN_MS := 20
-const MAX_MS := 10000
+const MIN_MS := 10
+const MAX_MS := 655350
 const DEFAULT_MS := 120
 const STARTERS := ["Front", "Right", "Back", "Left"]
 const EIGHT := ["Front", "Front right", "Right", "Back right", "Back", "Back left", "Left", "Front left"]
@@ -60,7 +60,15 @@ func set_loop(value: bool) -> void:
 	if sequence().get("loop", true) != value:
 		var before := _capture()
 		sequence().loop = value
+		sequence().erase("plays")
 		_apply(before)
+
+
+func set_play_count(plays: int) -> void:
+	var before := _capture()
+	sequence().loop = plays != 1
+	sequence().plays = clampi(plays, 0, 65536)
+	_apply(before)
 
 
 func set_checklists(value: Array) -> bool:
@@ -92,6 +100,19 @@ func token() -> Dictionary:
 
 func matches(value: Dictionary) -> bool:
 	return token() == value
+
+
+func locate_target(value: Dictionary) -> Vector2i:
+	if value.get("project") != get_instance_id() or value.get("revision") != revision:
+		return Vector2i(-1, -1)
+	for movement_index in sequences.size():
+		var movement := sequences[movement_index]
+		if movement.id != value.get("sequence"):
+			continue
+		for picture_index in movement.frames.size():
+			if movement.frames[picture_index].id == value.get("frame"):
+				return Vector2i(movement_index, picture_index)
+	return Vector2i(-1, -1)
 
 
 func select_sequence(index: int) -> void:
@@ -391,20 +412,23 @@ static func _clean_guides(values: Dictionary, extent: Vector2i) -> Dictionary:
 	}
 
 
-static func playback(frames: Array, index: int, elapsed: float, direction: int, loop: bool) -> Dictionary:
+static func playback(frames: Array, index: int, elapsed: float, direction: int, loop: bool, plays_left := 0) -> Dictionary:
 	while elapsed >= float(frames[index].ms):
 		elapsed -= frames[index].ms
 		var next := index + direction
 		if next < 0 or next >= frames.size():
-			if not loop:
-				return {"index": index, "elapsed": 0.0, "playing": false}
+			if not loop or plays_left == 1:
+				return {"index": index, "elapsed": 0.0, "playing": false, "plays_left": plays_left}
+			if plays_left > 1:
+				plays_left -= 1
 			next = posmod(next, frames.size())
-			var total := 0
-			for item in frames:
-				total += item.ms
-			elapsed = fmod(elapsed, total)
+			if plays_left == 0:
+				var total := 0
+				for item in frames:
+					total += item.ms
+				elapsed = fmod(elapsed, total)
 		index = next
-	return {"index": index, "elapsed": elapsed, "playing": true}
+	return {"index": index, "elapsed": elapsed, "playing": true, "plays_left": plays_left}
 
 
 func _capture() -> Dictionary:
@@ -615,6 +639,9 @@ static func load_file(file_path: String) -> Dictionary:
 		if total_frames > MAX_TOTAL_FRAMES or item.links.size() > Artwork.MAX_LAYERS:
 			return problem
 		var next := {"id": item.id, "name": Details.label(item.name), "direction": item.direction, "description": Details.label(item.get("description"), 500), "links": {}, "frames": [], "loop": item.get("loop", true) != false}
+		if Details.whole(item.get("plays")) and item.plays >= 0 and item.plays <= 65536:
+			next.plays = int(item.plays)
+			next.loop = item.plays != 1
 		for child in item.links:
 			var parent: Variant = item.links[child]
 			if not Details.valid_id(child) or not Details.valid_id(parent) or not _safe_parent(next.links, child, parent):

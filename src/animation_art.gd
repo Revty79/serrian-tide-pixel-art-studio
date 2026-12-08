@@ -37,7 +37,7 @@ static func capture(drawing: Artwork, indices: Array[int] = []) -> Dictionary:
 			pixels = Artwork.layer_region(layer, area).save_png_to_buffer()
 			if pixels.is_empty() or pixels.size() > MAX_BLOB:
 				return {"error": "One frame layer is too large to store. Try a smaller region."}
-		var id: String = layer.group
+		var id: String = layer.group if not str(layer.group).is_empty() else layer.get("prep_id", "")
 		if id.is_empty():
 			id = Details.new_id()
 		if not result.pieces.has(id):

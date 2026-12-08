@@ -37,6 +37,7 @@ var asset := {}
 var placements := {}
 var checklists: Array[Dictionary] = []
 var palette: Array[Color] = []
+var sprite_preparation := {}
 var _undo: Array[Dictionary] = []
 var _redo: Array[Dictionary] = []
 var _pending: Dictionary = {}
@@ -135,6 +136,7 @@ func copy_for_variation(preserve_identity := false):
 	copy.placements = placements.duplicate(true)
 	copy.checklists.assign(checklists.duplicate(true))
 	copy.palette.assign(palette)
+	copy.sprite_preparation = sprite_preparation.duplicate(true)
 	copy.selected = selected
 	copy.title = title if preserve_identity else title + " copy"
 	copy.protected_path = path if not path.is_empty() else protected_path
@@ -964,6 +966,8 @@ func _project_header(entries: Array, version: int) -> Dictionary:
 		header.checklists = checklists
 	if not palette.is_empty():
 		header.palette = palette.map(func(color: Color) -> String: return color.to_html())
+	if not sprite_preparation.is_empty():
+		header.sprite_preparation = sprite_preparation
 	if not plan.is_empty():
 		header.plan = plan
 	if not reference.is_empty():
@@ -980,6 +984,8 @@ func _project_header(entries: Array, version: int) -> Dictionary:
 
 static func _layer_metadata(layer: Dictionary, portable := false) -> Dictionary:
 	var metadata := {"name": layer.name, "visible": layer.visible, "opacity": layer.opacity, "locked": layer.locked}
+	if Details.valid_id(layer.get("prep_id")):
+		metadata.prep_id = layer.prep_id
 	if portable:
 		metadata.offset = Details.packed(layer.offset)
 		metadata.size = Details.packed(layer.image.get_size() if layer.image else Vector2i.ZERO)
@@ -1084,6 +1090,13 @@ static func load_project(file_path: String) -> Dictionary:
 		return {"error": "This project must have between 1 and %d layers." % MAX_LAYERS}
 	var doc = new(size)
 	doc.layers.clear()
+	if data.get("sprite_preparation") is Dictionary and data.sprite_preparation.size() <= MAX_LAYERS:
+		for id in data.sprite_preparation:
+			var note: Variant = data.sprite_preparation[id]
+			if Details.valid_id(id) and note is Dictionary:
+				var pivot: Variant = note.get("pivot")
+				var parent: String = str(note.get("parent", ""))
+				doc.sprite_preparation[id] = {"pivot": Details.packed(Details.pair(pivot).clamp(Vector2i.ZERO, size - Vector2i.ONE)) if Details.valid_pair(pivot) else [], "parent": parent if Details.valid_id(parent) else ""}
 	doc.checklists = Checklists.clean(data.get("checklists", []))
 	if data.get("palette") is Array:
 		for color in data.palette.slice(0, 24):
@@ -1128,6 +1141,8 @@ static func load_project(file_path: String) -> Dictionary:
 				if portable and expected != Vector2i.ZERO:
 					return {"error": "A reusable artwork layer is missing its pixels."}
 				doc.layers.append(make_layer(layer_name, null, entry.visible, opacity, locked, Vector2i.ZERO, group))
+				if Details.valid_id(entry.get("prep_id")):
+					doc.layers[-1].prep_id = entry.prep_id
 				continue
 			encoded = file.get_buffer(png_size)
 		else:
@@ -1143,6 +1158,8 @@ static func load_project(file_path: String) -> Dictionary:
 		if pixels == null:
 			return {"error": "A project layer has an unreadable image or the wrong dimensions."}
 		doc.layers.append(make_layer(layer_name, pixels, entry.visible, opacity, locked, offset, group))
+		if Details.valid_id(entry.get("prep_id")):
+			doc.layers[-1].prep_id = entry.prep_id
 	if data.get("plan") is Array:
 		for step in data.plan.slice(0, 20):
 			if step is Dictionary and step.get("name") is String and step.get("description") is String:

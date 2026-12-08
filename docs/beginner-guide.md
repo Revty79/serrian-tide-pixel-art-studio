@@ -65,7 +65,15 @@ Use **Learn and plan → Guidance settings** to choose the amount of help that a
 4. Choose a starting movement, number of pictures, and duration. **Build and preview movement** makes actual poses. Use **Play preview** to check the motion, then **Open timeline** to adjust any picture.
 5. Save the editable animation as a `.pixelmotion` file. Choose **Export** in Animation Studio for a sprite sheet, individual pictures, or an animated PNG.
 
-To add a new pose from an AI result, write one pose description and choose whether to use the current picture as a reference. Prepare and approve each request individually. Review the position and clear areas in the placement preview, then use **Keep frame edits**. Use the normal drawing tools to correct inconsistent colors, outlines, or alignment. SD1.5 can create a new picture from a description on your computer. Choose a compatible reference-capable setup for an edit based on your picture.
+To add a new AI pose, write one pose description and choose whether to use the current picture as a reference. At the result choose **Review animation pose**. The default adds one complete picture after the reference. **Compare with previous artwork** helps you line it up. You can instead replace a picture after confirmation or keep a separate layer. If the original destination has changed, reopen the result in **History** and choose a new destination. You can use SD1.5 to create a pose from a description on your computer.
+
+### Ask for a complete movement
+
+1. Choose **Create an animation with AI** from Welcome or Animation Studio. Add a picture if you want the provider to follow that subject. An approved picture in Create Artwork also has an **Animate with AI** action.
+2. Describe the movement. Choose the direction, how many pictures the provider should try to make, and how long each should stay visible. **Keep the camera still** asks the provider to preserve framing and scale.
+3. Choose a style and level of artistic detail. Try **Simple retro pixel art** with simple details for a small sprite. Set rendering quality and generation size separately. GIF creation needs preview access for the selected online model.
+4. Review the request, the artwork being sent, and the amount the studio will set aside from your allowance. You decide whether to send it.
+5. Preview the returned animation. Use the finished-size presets or type your own dimensions. **Update local preview** processes all the pictures together. You can reduce colors or clear a chosen background color. Choose **Open editable animation** and use Save or Export.
 
 ### Track your own artwork goals
 

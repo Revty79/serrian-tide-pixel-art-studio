@@ -481,11 +481,13 @@ func reveal() -> void:
 	if lesson.is_empty():
 		return
 	var entry: Array = Catalog.LESSONS[lesson]
-	var name_value: String = entry[6][step][0]
+	var current: Array = entry[6][step]
+	var name_value: String = current[0]
+	var workspace: String = current[4] if current.size() > 4 else entry[2]
 	_target = studio.find_child(name_value, true, false) as Control
 	if not _target or not _target.is_visible_in_tree():
-		if studio._workspace != entry[2]:
-			studio._show_workspace(entry[2])
+		if studio._workspace != workspace:
+			studio._show_workspace(workspace)
 		_target = studio.find_child(name_value, true, false) as Control
 	if not _target or not _target.is_visible_in_tree():
 		return

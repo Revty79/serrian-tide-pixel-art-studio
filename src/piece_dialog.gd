@@ -19,6 +19,7 @@ var extra_controls: Callable
 var placement_changed: Callable
 var initial_transform := {}
 var snap_step := 1
+var replacement_help := ""
 var picture: Image
 var offset := Vector2i.ZERO
 var inputs := {}
@@ -550,7 +551,7 @@ func _review_apply() -> void:
 	var change := "This replaces pixels on the selected layer. You can undo the change." if action.begins_with("Replace") else "Move the piece inward to keep all of it."
 	if action.begins_with("Update"):
 		change = "This replaces the artwork in this placed copy with the current library version. You can undo the change."
-	_confirm.dialog_text = ("Pixels outside the drawing will be trimmed. " if clipped else "") + change
+	_confirm.dialog_text = ("Pixels outside the drawing will be trimmed. " if clipped else "") + (replacement_help if action.begins_with("Replace") and not replacement_help.is_empty() else change)
 	_confirm.ok_button_text = "Apply change"
 	_confirm.confirmed.connect(func() -> void: _confirm.queue_free(); _apply(action))
 	_confirm.canceled.connect(_confirm.queue_free)

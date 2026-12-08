@@ -120,7 +120,7 @@ func _build_header() -> void:
 		var button := UI.button(item[0], item[2], func() -> void: file_action.emit(action), "primary" if action == "export" else "", item[3])
 		button.name = "Editor_" + action
 		row.add_child(button)
-	_make_menu(row, "Animate", [["Turn this drawing into an animated sprite", "sprite_use"], ["Open Animation Studio", "animate"]])
+	_make_menu(row, "Animate", [["Create an animation with AI", "ai_animation"], ["Turn this drawing into an animated sprite", "sprite_use"], ["Open Animation Studio", "animate"]])
 	_sprite_strip = UI.row(self, 6)
 	_sprite_strip.add_child(UI.label("Working on a separate sprite copy", 13, UI.MUTED))
 	_sprite_strip.add_child(UI.button("Return to sprite guide", "Keep this copy in the guide and bring back your original drawing.", func() -> void: file_action.emit("sprite_return"), "primary"))

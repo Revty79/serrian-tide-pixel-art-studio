@@ -347,7 +347,7 @@ static func save_animated(path: String, extent: Vector2i, pictures: Array[Dictio
 				_chunk(file, "IHDR", [header], table)
 				var animation := _numbers()
 				animation.put_u32(pictures.size())
-				animation.put_u32(0 if loop else 1)
+				animation.put_u32(int(item.movement.get("plays", 0)) if loop else 1)
 				_chunk(file, "acTL", [animation.data_array], table)
 			elif parts.header != header:
 				return ERR_INVALID_DATA
@@ -356,8 +356,9 @@ static func save_animated(path: String, extent: Vector2i, pictures: Array[Dictio
 			order += 1
 			for number in [target.x, target.y, 0, 0]:
 				control.put_u32(number)
-			control.put_u16(item.ms)
-			control.put_u16(1000)
+			var long_delay: bool = item.ms > 65535
+			control.put_u16(roundi(item.ms / 10.0) if long_delay else item.ms)
+			control.put_u16(100 if long_delay else 1000)
 			control.put_u8(0)
 			control.put_u8(0)
 			_chunk(file, "fcTL", [control.data_array], table)

@@ -51,3 +51,5 @@ Open **Welcome → Explore the Academy** to try these exercises in the actual st
 | Environments and world artwork | Repeat a handmade surface, check a join, and compare a neighboring tile or section. |
 | AI-assisted artwork | Draft a description and compare reference choices. Finish the lesson without sending a request. |
 | Game and website artwork | Choose an export profile, organize related artwork, and preview a portable package. |
+
+For the additional AI lessons, start with **Turn a reference photo into a small sprite** and **Plan, keep, and recover an AI movement**. Use the included [original animation example](../examples/v1.3-animation/) in **Animation Studio → AI and GIF → Open an animated GIF**. Compare the original with a 32 × 32 result, keep the editable version, and export it as an animated PNG. You can also practice without an online account by using local moving parts or the separate practice window.

@@ -343,6 +343,9 @@ func _preview_destination(dialog: PieceDialog, artwork: Artwork, token: Dictiona
 
 func _accept_placement(action_name: String, picture: Image, position: Vector2i, name: String, opacity: float, token: Dictionary, protected_path := "") -> String:
 	if action_name == SEPARATE:
+		if studio._animation.draft:
+			studio._animation._save_pose_drawing.call_deferred(picture)
+			return ""
 		return _separate(picture, opacity, protected_path)
 	if not current(token):
 		return "The drawing, selected layer, or selected pixels changed. Start a fresh preview or open this result on its own."

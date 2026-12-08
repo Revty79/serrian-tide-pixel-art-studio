@@ -4,10 +4,15 @@ signal selection_changed(area: Rect2i)
 signal pixel_picked(color: Color)
 signal point_picked(point: Vector2i)
 signal camera_moved(scale: float, center: Vector2)
+signal contour_changed(points: PackedVector2Array)
 
 var allow_selection := false
 var pick_color := false
 var inspectable := false
+var freehand := false
+var marks := {}
+var lines: Array[Vector2i] = []
+var _contour := PackedVector2Array()
 var selection := Rect2i()
 var _dimensions := Vector2i.ZERO
 var _source: Image
@@ -78,6 +83,7 @@ func reduced_view() -> bool:
 func clear_selection() -> void:
 	_dragging = false
 	selection = Rect2i()
+	_contour.clear()
 	selection_changed.emit(selection)
 	queue_redraw()
 
@@ -124,6 +130,19 @@ func _draw() -> void:
 		draw_rect(marked, Color(0.96, 0.71, 0.47, 0.18))
 		draw_rect(marked, Color("#16131a"), false, 4)
 		draw_rect(marked, Color("#ffca92"), false, 2)
+	var factor := detail.size / Vector2(_dimensions)
+	if freehand and _contour.size() > 1:
+		var outline := PackedVector2Array()
+		for point in _contour:
+			outline.append(detail.position + point * factor)
+		draw_polyline(outline, Color("#ffca92"), 2.0, true)
+	for index in range(0, lines.size(), 2):
+		draw_line(detail.position + (Vector2(lines[index]) + Vector2(0.5, 0.5)) * factor, detail.position + (Vector2(lines[index + 1]) + Vector2(0.5, 0.5)) * factor, Color("#82cddc"), 2.0, true)
+	for pixel in marks:
+		var point := detail.position + (Vector2(pixel) + Vector2(0.5, 0.5)) * factor
+		draw_circle(point, 6.0, Color("#18151e"))
+		draw_arc(point, 4.0, 0, TAU, 16, Color("#ffca92"), 2.0, true)
+		draw_string(get_theme_default_font(), point + Vector2(8, -5), str(marks[pixel]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -139,14 +158,18 @@ func _gui_input(event: InputEvent) -> void:
 		if event.pressed and detail.has_point(event.position):
 			_first = _pixel(event.position, detail)
 			_dragging = true
+			_contour = PackedVector2Array([Vector2(_first) + Vector2(0.5, 0.5)])
 		if _dragging:
-			_mark(_pixel(event.position, detail))
+			_track(_pixel(event.position, detail))
 			_dragging = event.pressed
 			if not _dragging:
-				selection_changed.emit(selection)
+				if freehand:
+					contour_changed.emit(_contour.duplicate())
+				else:
+					selection_changed.emit(selection)
 			accept_event()
 	elif event is InputEventMouseMotion and _dragging:
-		_mark(_pixel(event.position, detail))
+		_track(_pixel(event.position, detail))
 		accept_event()
 
 
@@ -181,3 +204,13 @@ func _mark(last: Vector2i) -> void:
 	var first := _first.min(last)
 	selection = Rect2i(first, _first.max(last) - first + Vector2i.ONE)
 	queue_redraw()
+
+
+func _track(pixel: Vector2i) -> void:
+	if freehand:
+		var point := Vector2(pixel) + Vector2(0.5, 0.5)
+		if _contour.size() < 8192 and (_contour.is_empty() or _contour[-1] != point):
+			_contour.append(point)
+		queue_redraw()
+	else:
+		_mark(pixel)

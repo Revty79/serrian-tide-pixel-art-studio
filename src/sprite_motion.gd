@@ -10,6 +10,12 @@ const Motion = preload("res://src/animation_project.gd")
 const PATTERNS := ["Build my own poses", "Swing two parts like legs", "Open on a hinge", "Turn around a point", "Grow and shrink", "Rise and fall", "Fade in and out", "Move across the drawing"]
 
 
+static func identify_layers(drawing: Artwork) -> void:
+	for layer in drawing.layers:
+		if not layer.has("prep_id"):
+			layer.prep_id = Details.new_id()
+
+
 static func separate(source: Artwork, layer: int, area: Selection, title: String) -> Dictionary:
 	if not area or layer < 0 or layer >= source.layers.size():
 		return {"error": "Choose a layer and mark the pixels to separate first."}
@@ -33,6 +39,9 @@ static func separate(source: Artwork, layer: int, area: Selection, title: String
 	if not problem.is_empty():
 		return {"error": problem}
 	draft.layers[draft.selected].visible = piece.visible
+	identify_layers(draft)
+	draft._undo.clear()
+	draft._redo.clear()
 	return {"drawing": draft}
 
 
@@ -45,6 +54,10 @@ static func build(drawing: Artwork, settings: Dictionary) -> Dictionary:
 	if captured.has("error"):
 		return captured
 	var art: Art = captured.art
+	var pivots: Dictionary = settings.get("pivots", {})
+	for index in pivots:
+		if index >= 0 and index < art.layers.size():
+			art.pieces[art.layers[index].group].pivot = Details.packed(pivots[index])
 	var main: int = settings.main
 	var alternate: int = settings.alternate
 	if pattern != 0 and (main < 0 or main >= art.layers.size() or not art.layers[main].visible or art.layers[main].png.is_empty()):
