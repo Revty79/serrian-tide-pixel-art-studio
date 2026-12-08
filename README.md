@@ -4,9 +4,13 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-On the development computer, double-click **Launch Pixel Art Studio.cmd** in this folder. The launcher uses the standard Godot 4.5.2 executable already set up in `.tools`.
+Extract the **Pixel Art Studio V1 Windows x64** ZIP and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [release receipt for the local package and checksum](docs/pass-10-completion.md).
 
-On another computer, download and extract the **standard** Windows x86-64 build. Place `Godot_v4.5.2-stable_win64.exe` in a `.tools` folder next to the launcher. [Godot 4.5.2 downloads](https://godotengine.org/download/archive/4.5.2-stable/)
+Select **Quick start** in the app or read the [beginner guide](docs/beginner-guide.md) and [eight optional exercises](docs/learning-exercises.md). The [V1 release notes](docs/v1-release-notes.md) and [requirements inventory](docs/v1-requirements.md) list supported workflows and limits.
+
+## Run the source project
+
+Double-click **Launch Pixel Art Studio.cmd** in the repository. On a new development computer, extract the standard Godot 4.5.2 Windows x86-64 build into `.tools`, including its console executable for the verification commands. [Godot 4.5.2 downloads](https://godotengine.org/download/archive/4.5.2-stable/)
 
 From the repository folder on any Windows computer, you can also launch the project from PowerShell.
 
@@ -131,6 +135,8 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_8.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_9.gd -- --desktop --large
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_9.gd -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_10.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_10.gd -- --desktop
 ```
 
 See the [Pass 9 completion report and desktop captures](docs/pass-9-completion.md), [Pass 8 report](docs/pass-8-completion.md), [Pass 7 report](docs/pass-7-completion.md), [Pass 6 report](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).

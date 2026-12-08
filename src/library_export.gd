@@ -370,7 +370,7 @@ static func write(plan_data: Dictionary, task: Task) -> Dictionary:
 			continue
 		var okay := false
 		match item.kind:
-			"godot": okay = Source.copy_file("res://tools/godot_artwork_import.gd", write_to) == OK
+			"godot": okay = Source.copy_file("res://tools/godot_artwork_import.gd.txt", write_to) == OK
 			"website": okay = Artwork.write_local(write_to, _css(root, finished).to_utf8_buffer()) == OK
 			"atlas": okay = Specialty.write_json(write_to, _atlas_manifest(root, finished))
 		if okay:

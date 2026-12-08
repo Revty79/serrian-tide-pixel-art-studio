@@ -269,7 +269,7 @@ func _test_file_commands(studio: Node) -> void:
 	var original := FileAccess.get_file_as_bytes(png)
 	studio._request("import")
 	await process_frame
-	await _choose_dialog_file(studio, "Import a PNG image", png)
+	await _choose_dialog_file(studio, "Import a picture", png)
 	check(studio.document != doc and studio.document.layers[0].name == "Imported image" and studio.document.is_dirty(), "Import opens the PNG as unsaved editable artwork")
 	check(FileAccess.get_file_as_bytes(png) == original, "Import preserves the original PNG")
 	studio._request("open")

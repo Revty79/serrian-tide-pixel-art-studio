@@ -4,6 +4,7 @@ extends RefCounted
 # inside their bounds, including any holes between selected pixels.
 var bounds := Rect2i()
 var bits: BitMap
+var _rectangular_hole := Rect2i()
 
 
 static func rectangle(area: Rect2i):
@@ -147,7 +148,11 @@ func _stamp(map: BitMap, region: Rect2i, value: bool) -> void:
 
 
 func reverse(size: Vector2i):
-	return rectangle(Rect2i(Vector2i.ZERO, size)).combine(self, 2)
+	var full := Rect2i(Vector2i.ZERO, size)
+	var result = rectangle(full).combine(self, 2)
+	if bits == null and result.bits:
+		result._rectangular_hole = bounds.intersection(full)
+	return result
 
 
 func alpha_mask(invert := false) -> Image:
@@ -169,6 +174,8 @@ func alpha_mask(invert := false) -> Image:
 func outline_image() -> Image:
 	if not bits:
 		return null
+	if _rectangular_hole.has_area():
+		return _outline_with_rectangular_hole()
 	var coverage := bits.convert_to_image().get_data()
 	var outline := PackedByteArray()
 	outline.resize(coverage.size() * 2)
@@ -181,6 +188,25 @@ func outline_image() -> Image:
 		outline[index * 2] = 255
 		outline[index * 2 + 1] = 192 if edge else 42
 	return Image.create_from_data(width, bounds.size.y, false, Image.FORMAT_LA8, outline)
+
+
+func _outline_with_rectangular_hole() -> Image:
+	var picture := Image.create_empty(bounds.size.x, bounds.size.y, false, Image.FORMAT_LA8)
+	var extent := Rect2i(Vector2i.ZERO, bounds.size)
+	var hole := _rectangular_hole
+	var edge := Color8(255, 255, 255, 192)
+	picture.fill(Color8(255, 255, 255, 42))
+	for strip in [
+		Rect2i(0, 0, extent.size.x, 1), Rect2i(0, extent.end.y - 1, extent.size.x, 1),
+		Rect2i(0, 0, 1, extent.size.y), Rect2i(extent.end.x - 1, 0, 1, extent.size.y),
+		Rect2i(hole.position.x, hole.position.y - 1, hole.size.x, 1), Rect2i(hole.position.x, hole.end.y, hole.size.x, 1),
+		Rect2i(hole.position.x - 1, hole.position.y, 1, hole.size.y), Rect2i(hole.end.x, hole.position.y, 1, hole.size.y),
+	]:
+		var covered: Rect2i = strip.intersection(extent)
+		if covered.has_area():
+			picture.fill_rect(covered, edge)
+	picture.fill_rect(hole, Color(0, 0, 0, 0))
+	return picture
 
 
 func extract(image: Image) -> Image:

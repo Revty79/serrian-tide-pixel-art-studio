@@ -26,6 +26,8 @@ Pass 8 adds Terrain, Tileset, Connected Sections, Building, Character, Creature,
 
 Pass 9 adds a unified local catalog with named projects, nested collections, searchable notes, favorites, archives, named revisions, and independent variations. Export profiles prepare finished artwork for general use, Godot, Phaser, websites, and a versioned Atlas-ready interchange folder. Verified backup and transfer packages contain editable files and catalog organization. See the [Pass 9 completion report](pass-9-completion.md).
 
+Pass 10 integrates automatic recovery, direct component placement from the larger catalog, direct JPEG import, and a faster preview for large reversed rectangular selections. It prepares the Windows x64 V1 prototype, with its portable launch and update procedure, optional learning resources, and repeated compatibility checks. See the [pass inventory](v1-requirements.md) and the [Pass 10 verification report](pass-10-completion.md).
+
 ## Drawing engine delivered in Pass 3
 
 Each side can range independently from 1 through 4,096 pixels. The drawing presets include 2,048 and 4,096 pixels. The controls keep the following operations separate.
@@ -37,7 +39,7 @@ Each side can range independently from 1 through 4,096 pixels. The drawing prese
 | Change the amount of drawing space | Adds transparent room or crops the edges. The placement control determines how the artwork sits in the new space. |
 | Choose the size of the finished picture | Saves a separate picture at the chosen size. The editable drawing keeps its original dimensions and layers. |
 
-Adding a new artistic detail is an artwork operation. Setting the physical size of an object inside a game is a separate future setting.
+Adding a new artistic detail uses the drawing tools. Optional physical size notes travel with reusable pieces and play the intended role when a game reads and uses them.
 
 ### Resource model
 
@@ -56,3 +58,5 @@ The [Pass 3 completion report](pass-3-completion.md) records measured Windows ex
 ## Future artwork tools
 
 Production refinement and owner usability review follow the authorized prototype passes. Connected artwork sections use user-chosen positions and footprints. The standalone studio keeps each drawing editable and uses local files.
+
+The [V2 backlog](v2-refinement-backlog.md) is available for review after practical use of V1.

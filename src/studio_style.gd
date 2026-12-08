@@ -61,7 +61,11 @@ static func make_theme() -> Theme:
 	theme.set_color("font_color", "PopupMenu", TEXT)
 	theme.set_constant("v_separation", "PopupMenu", 8)
 	theme.set_stylebox("panel", "AcceptDialog", style(PANEL, LINE, 9, 16))
-	theme.set_stylebox("embedded_border", "Window", style(PANEL, LINE, 8, 9))
+	var window_frame := style(PANEL, LINE, 8, 9)
+	window_frame.expand_margin_top = 26
+	theme.set_constant("title_height", "Window", 26)
+	theme.set_stylebox("embedded_border", "Window", window_frame)
+	theme.set_stylebox("embedded_unfocused_border", "Window", window_frame)
 	theme.set_color("title_color", "Window", TEXT)
 	theme.set_stylebox("panel", "Tree", style(INSET, LINE))
 	theme.set_color("font_color", "Tree", TEXT)

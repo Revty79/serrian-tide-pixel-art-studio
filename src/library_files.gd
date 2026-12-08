@@ -28,6 +28,10 @@ static func extension(path: String) -> String:
 	return path.get_extension().to_lower()
 
 
+static func is_reusable(row: Dictionary) -> bool:
+	return not str(row.get("identity", "")).is_empty() and extension(row.get("path", "")) in ["pixelpiece", "pixelassembly"]
+
+
 static func _header(path: String, signatures: Array, limit: int) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if not file or file.get_length() < 4:

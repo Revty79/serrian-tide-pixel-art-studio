@@ -1,5 +1,7 @@
 # Artwork export formats
 
+The [beginner guide](beginner-guide.md) walks through saving your editable work and exporting a finished copy. See the [V1 release notes](v1-release-notes.md) for actual limits and [Windows install and update](windows-install-and-update.md) for moving your work and backing it up. PNG and JPEG also open directly in Draw Artwork for editing. Local conversion previews are available in Create Artwork.
+
 Choose **Artwork Library → Export selected** or open **File → Prepare artwork for export** in the drawing, character, animation, and specialized studios. Select a group or individual items. Review the proposed output names before saving. File names may use `{name}`, `{index}`, `{type}`, or `{project}`. The export subfolder may use `{project}`. **Keep both** adds a numbered ending to a conflicting group. **Skip** keeps the group already present. **Review which files to replace** lists existing destinations for confirmation. Known source, revision, and companion files are protected in every mode.
 
 ## Pictures, layers, and animation

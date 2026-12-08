@@ -18,6 +18,8 @@ const Specialty = preload("res://src/specialty_workflow.gd")
 const SpecialtyView = preload("res://src/specialty_view.gd")
 const Collection = preload("res://src/specialty_project.gd")
 const ArtworkManager = preload("res://src/library_workflow.gd")
+const Recovery = preload("res://src/recovery_workflow.gd")
+const PictureFiles = preload("res://src/assisted_art.gd")
 
 const PRESETS := [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const PROJECT_EXTENSION := "pixelstudio"
@@ -34,6 +36,8 @@ var creation_history_path := "user://creation-history"
 var offline_ai_path := "user://offline-ai"
 var component_library_path := "user://reusable-artwork"
 var artwork_library_path := "user://artwork-index"
+var recovery_path := "user://recovery"
+var personal_folder := ""
 var _editor: Editor
 var _character: Character
 var _construction: ConstructionView
@@ -43,6 +47,8 @@ var _components: Components
 var _animation: AnimationWorkflow
 var _specialty: Specialty
 var _library: ArtworkManager
+var _recovery: Recovery
+var _recover_button: Button
 var _studios_menu: MenuButton
 var _fashion_custom := false
 var _welcome: ScrollContainer
@@ -57,12 +63,13 @@ var _file_actions: Array[String] = []
 
 
 func _ready() -> void:
+	_configure_data_home()
 	theme = UI.make_theme()
 	get_tree().auto_accept_quit = false
 	get_window().min_size = Vector2i(980, 685)
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.set_icon(UI.icon("brand").get_image())
-	_folder = OS.get_user_data_dir().path_join("Artwork")
+	_folder = (personal_folder if not personal_folder.is_empty() else OS.get_user_data_dir()).path_join("Artwork")
 	if DirAccess.make_dir_recursive_absolute(_folder) != OK:
 		_folder = OS.get_user_data_dir()
 	_load_preferences()
@@ -132,7 +139,26 @@ func _ready() -> void:
 	_library.studio = self
 	add_child(_library)
 	_library.install(content, artwork_library_path)
+	_recovery = Recovery.new()
+	_recovery.studio = self
+	add_child(_recovery)
 	_show_workspace("Welcome")
+	_recovery.configure("" if preferences_path.is_empty() and recovery_path == "user://recovery" else recovery_path, _recover_button)
+
+
+func _configure_data_home() -> void:
+	var args := OS.get_cmdline_user_args()
+	var index := args.find("--artwork-home")
+	var folder := args[index + 1] if index >= 0 and index + 1 < args.size() else personal_folder
+	if not folder.is_absolute_path() or DirAccess.make_dir_recursive_absolute(folder) != OK:
+		return
+	personal_folder = folder.simplify_path()
+	preferences_path = personal_folder.path_join("workspace.cfg")
+	creation_history_path = personal_folder.path_join("creation-history")
+	offline_ai_path = personal_folder.path_join("offline-ai")
+	component_library_path = personal_folder.path_join("reusable-artwork")
+	artwork_library_path = personal_folder.path_join("artwork-index")
+	recovery_path = personal_folder.path_join("recovery")
 
 
 func _build_top_bar(parent: Node) -> void:
@@ -156,6 +182,9 @@ func _build_top_bar(parent: Node) -> void:
 	_file_menu.about_to_popup.connect(_populate_file_menu)
 	_file_menu.index_pressed.connect(_file_menu_action)
 	header.add_child(UI.button("Welcome", "Return to the welcome screen.", _show_workspace.bind("Welcome"), "ghost"))
+	_recover_button = UI.button("Recover artwork", "Review automatic copies of unsaved work.", func() -> void: _recovery.offer())
+	_recover_button.hide()
+	header.add_child(_recover_button)
 	header.add_child(UI.button("Quick start", "Open the optional guide to drawing, saving, and exporting.", _quick_start))
 
 
@@ -245,7 +274,7 @@ func _build_welcome(parent: Node) -> void:
 	_welcome.name = "Welcome"
 	_welcome.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	parent.add_child(_welcome)
-	var outer := UI.margin(_welcome, 34, 30, 34, 24)
+	var outer := UI.margin(_welcome, 25, 30, 25, 24)
 	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var welcome := UI.column(outer, 14)
 	var hero := UI.panel(UI.PANEL, 13, UI.LINE)
@@ -270,7 +299,9 @@ func _build_welcome(parent: Node) -> void:
 	animate.name = "WelcomeAnimation"
 	actions.add_child(animate)
 	actions.add_child(UI.button("Find my artwork", "Organize saved artwork and prepare finished exports.", _show_workspace.bind("Artwork Library"), "ghost"))
-	var files := UI.row(intro, 6)
+	var files := HFlowContainer.new()
+	files.add_theme_constant_override("h_separation", 6)
+	intro.add_child(files)
 	var character_button := UI.button("Create an original character", "Start from an empty page and build an editable body shape.", _show_workspace.bind("Original Character"), "ghost")
 	character_button.name = "WelcomeOriginal"
 	files.add_child(character_button)
@@ -278,16 +309,18 @@ func _build_welcome(parent: Node) -> void:
 	fashion.name = "WelcomeCharacter"
 	files.add_child(fashion)
 	files.add_child(UI.button("Open saved work", "Open a saved drawing or character.", _request.bind("open_any"), "ghost", "folder"))
-	var picture_actions := UI.row(intro, 6)
+	var picture_actions := HFlowContainer.new()
+	picture_actions.add_theme_constant_override("h_separation", 6)
+	intro.add_child(picture_actions)
 	picture_actions.add_child(UI.button("Turn a picture into pixel art", "Open the converter. Choose local tools or an AI request.", _show_conversion, "ghost", "import"))
 	picture_actions.add_child(UI.button("Browse reusable artwork", "Use artwork you saved earlier.", _components_browse, "ghost"))
 	UI.spacer(intro, 1, 9)
 	var preview := UI.panel(UI.INSET, 9, UI.LINE)
-	preview.custom_minimum_size.x = 420
+	preview.custom_minimum_size.x = 350
 	preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_row.add_child(preview)
 	var example := UI.column(UI.margin(preview, 8, 8, 8, 8), 6)
-	var art := UI.art_preview(Demo.landscape().composite(), Vector2(392, 260))
+	var art := UI.art_preview(Demo.landscape().composite(), Vector2(320, 215))
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	example.add_child(art)
 	var footer := UI.row(UI.margin(example, 5, 0, 2, 0), 6)
@@ -337,6 +370,8 @@ func _show_workspace(workspace: String, animation_resume := false) -> void:
 		_character.flush_name()
 	elif _workspace == "Original Character":
 		_construction.flush_name()
+	if _workspace == "Artwork Library" and workspace != _workspace:
+		_library.leave_piece_picker()
 	_workspace = workspace
 	if workspace == "Draw Artwork" and document == null:
 		_install_document(Demo.landscape())
@@ -768,31 +803,26 @@ func _open_saved_path(file_path: String) -> void:
 		PROJECT_EXTENSION, Library.PIECE_EXT, Library.ASSEMBLY_EXT: _protect_changes(_open_drawing.bind(file_path))
 		CharacterProfile.EXTENSION: _protect_character(_open_character.bind(file_path))
 		Construction.EXTENSION: _protect_original(_open_original.bind(file_path))
-		_: _report_problem("Could not open this file", "Choose saved work from Draw Artwork, Original Character, or Fashion Studio. To open a PNG, use Import a picture.")
+		"png", "jpg", "jpeg": _protect_changes(_import_picture.bind(file_path))
+		_: _report_problem("Could not open this file", "Choose an editable artwork file. To open a picture, use Import a picture.")
 
 
 func _import_dialog() -> void:
-	_choose_file("Import a PNG image", PNG_FILTER, FileDialog.FILE_MODE_OPEN_FILE,
-		func(file_path: String) -> void:
-			var result := Artwork.read_local(file_path, Artwork.MAX_PNG_BYTES)
-			if result.has("error"):
-				_report_problem("Could not import picture", "The picture could not be read. Make sure it is available on this computer and try again.", result.error)
-				return
-			var picture_size := Artwork.png_dimensions(result.bytes)
-			if picture_size != Vector2i.ZERO and not Artwork.memory_available(Artwork.pixel_bytes(picture_size) * 2):
-				_report_problem("Could not import picture", "There is not enough memory to open this picture. Close another app or try a smaller picture.")
-				return
-			var picture := Artwork.decode_png(result.bytes)
-			if picture == null:
-				_report_problem("Could not import picture", "Choose a readable PNG picture between 1 and 4,096 pixels wide and tall.")
-				return
-			var imported := Artwork.new(picture.get_size())
-			imported.title = file_path.get_file().get_basename()
-			imported.protected_path = file_path
-			imported.layers[0] = Artwork.make_layer("Imported image", picture)
-			_install_document(imported)
-			_editor.set_notice("PNG imported. Save an editable project to keep your changes.")
-	)
+	_choose_file("Import a picture", "*.png, *.jpg, *.jpeg ; PNG or JPEG picture", FileDialog.FILE_MODE_OPEN_FILE, _import_picture)
+
+
+func _import_picture(file_path: String) -> void:
+	var result := PictureFiles.open_picture(file_path)
+	if result.has("error"):
+		_report_problem("Could not import picture", result.error)
+		return
+	var picture: Image = result.image
+	var imported := Artwork.new(picture.get_size())
+	imported.title = file_path.get_file().get_basename()
+	imported.protected_path = file_path
+	imported.layers[0] = Artwork.make_layer("Imported image", picture)
+	_install_document(imported)
+	_editor.set_notice("Picture imported. Save an editable project to keep your changes.")
 
 
 func _save(force_picker := false, proceed := Callable()) -> void:
@@ -1162,25 +1192,28 @@ func _quick_start() -> void:
 	dialog.add_child(scroll)
 	var sections := UI.column(scroll, 6)
 	sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for item in [
-		["Create an original character", "Start with a blank drawing. Add body shapes, move them, then add colors and light.\nUse Fashion Studio to dress a character with available artwork."],
-		["Draw and choose colors", "Paint with Pencil. Use Eraser to clear. Fill colors a joined area.\nChoose from the color squares or pick a color from your drawing."],
-		["Build a picture in layers", "Imagine the sky, a building, and its lights on separate clear sheets. Plan your own sheets with Build in layers, or add a sheet and begin. Use the eye to show it, and Lock to protect it."],
-		["Change just one part", "Trace around the part with Freehand Selection. Draw inside it, or choose Adjust artwork to move the part, change colors, or add lighting. Clear the selection to draw anywhere again."],
-		["Place an imported or generated piece", "Use Preview placement to move, resize, or remove the background. Add as a new layer keeps the other layers intact. For online AI, review what will be sent and the estimated cost."],
-		["Save a piece for another picture", "Save for reuse keeps selected pixels or whole layers. In Reusable artwork, choose Add to my drawing. Mark a connection such as a door threshold or a hand grip to line two pieces up in the preview."],
-		["Move around your drawing", "Scroll to look closer. Hold Space and drag to move around.\nFit view centers the drawing. Grid shows the small squares."],
-		["Save your work", "Save keeps the parts you can change. Saving a finished image\nmakes a separate picture you can share."],
-	]:
-		sections.add_child(UI.label(item[0], 16, UI.TEXT, "heading"))
-		sections.add_child(UI.wrapped(item[1], 14, UI.MUTED))
-		UI.spacer(sections, 1, 2)
 	var tips := CheckBox.new()
 	tips.text = "Show extra guidance"
 	tips.button_pressed = _tips
 	tips.tooltip_text = "Show extra explanations beside drawing and character controls."
 	tips.toggled.connect(_change_tips)
 	sections.add_child(tips)
+	for item in [
+		["Make a small drawing", "A pixel is one square of color. Try a new 32 × 32 drawing for a tiny icon, or pick your own width and height. Set a main color, use Pencil for a shape, add a darker edge, then try a small bright highlight. The palette holds colors you can use again."],
+		["See the picture at different sizes", "Scroll to zoom. Hold Space and drag to move the view. Fit view puts the whole drawing on screen. Resize artwork scales the colored pixels. Change canvas size adds or removes space around them. Export size sets the size of a finished copy."],
+		["Draw on clear sheets", "The checker pattern shows clear space. Imagine the sky, buildings, and lights on separate sheets. Add a layer for each or choose Build in layers to make a plan. Use the eye to hide a layer and Lock to protect it."],
+		["Change only part of a picture", "Use Box Selection or trace with Freehand Selection. Try drawing inside the selection. Adjust artwork helps move, flip, turn, recolor, or add lighting. Clear the selection when you are ready to draw anywhere. Undo reverses a change."],
+		["Turn a photo into pixel artwork", "Open Create Artwork and choose Convert a picture. Pick a PNG or JPEG. Preview fewer pixels and colors, open an editable copy, and use a selection or Remove the background to keep one part. The source picture stays available."],
+		["Create with optional AI", "In Create Artwork, choose Offline AI to set up a compatible model. After installation you can describe a picture without internet access. Online AI sends the description and any chosen pictures to the service after you approve the request and see an estimated cost. Open a result as editable artwork or place it on a layer."],
+		["Reuse a piece or dress a character", "Save selected pixels or layers with Save for reuse. Open Reusable artwork and choose Add to my drawing. Search the full Artwork Library to find more saved pieces. Mark a hand grip or door threshold to help line pieces up. Start an original body or bring your own before adding clothes or gear."],
+		["Make a moving picture", "Send a drawing to Animation Studio. Give the movement a name, duplicate the first picture, and move or redraw one part. Play the preview and adjust the time for each picture. Save the editable animation and export a sprite sheet or animated PNG."],
+		["Build terrain and maps", "Terrain Studio shows copies of a texture next to each other so you can fix the joins. In Tileset Studio, name which edges will meet. In Connected Sections, start with an overview, assign a patch of space to a detailed drawing, and compare its edges with the next section."],
+		["Organize and share artwork", "Add saved work to a project or collection in Artwork Library. Save keeps layers and other editable parts. Export makes a finished picture. Use a portable project to move editable work to another computer. Make a backup and check the list of included files before restoring it."],
+		["Find an unsaved drawing after an interruption", "Choose Recover artwork when the button appears. Pick a work copy and give it a new name with Save. Open last saved takes you to the file you saved yourself."],
+	]:
+		sections.add_child(UI.label(item[0], 16, UI.TEXT, "heading"))
+		sections.add_child(UI.wrapped(item[1], 14, UI.MUTED))
+		UI.spacer(sections, 1, 2)
 	add_child(dialog)
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.canceled.connect(dialog.queue_free)
@@ -1293,8 +1326,13 @@ func _close_studio() -> void:
 			finish.call()
 		return
 	_protect_changes(func() -> void:
-		_protect_character(func() -> void: _protect_original(func() -> void: _animation.protect(_specialty.protect.bind(get_tree().quit))))
+		_protect_character(func() -> void: _protect_original(func() -> void: _animation.protect(_specialty.protect.bind(_finish_close))))
 	)
+
+
+func _finish_close() -> void:
+	_recovery.finish_session()
+	get_tree().quit()
 
 
 func _notification(what: int) -> void:

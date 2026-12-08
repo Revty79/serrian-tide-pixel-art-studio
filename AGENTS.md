@@ -47,3 +47,5 @@
 
 - Use the verification commands in [README.md](README.md). For user-facing changes, smoke-test the actual desktop workflow where the environment permits. Report the commands run and their observed results.
 - Keep source, Godot project files, demonstration artwork sources, tests, documentation, and completion reports in the repository. Keep credentials, API keys, engine downloads, caches, build output, and test-generated artwork out of Git.
+- Keep the Windows program files separate from personal artwork, local libraries, recovery files, preferences, and optional AI models. Verify updates and destructive or network-dependent workflows using isolated test data.
+- Keep the [V1 requirements inventory](docs/v1-requirements.md) and [beginner guide](docs/beginner-guide.md) aligned with verified workflows.

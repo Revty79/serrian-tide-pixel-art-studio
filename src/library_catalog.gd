@@ -238,6 +238,8 @@ func search(options: Dictionary) -> Array[Dictionary]:
 
 
 func _matches(row: Dictionary, options: Dictionary, tag: String, min_side: int, max_side: int) -> bool:
+	if options.get("pieces", false) and not Files.is_reusable(row):
+		return false
 	for field in ["type", "category", "source", "use"]:
 		var desired := str(options.get(field, ""))
 		if not desired.is_empty() and desired.nocasecmp_to(str(row.get(field, ""))) != 0:

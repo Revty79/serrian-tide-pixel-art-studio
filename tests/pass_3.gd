@@ -192,7 +192,7 @@ func _drawing_work(studio: Node) -> void:
 	big = null
 	layer = null
 	studio._import_dialog()
-	await _select_file(studio, "Import a PNG image", export_path)
+	await _select_file(studio, "Import a picture", export_path)
 	var imported: Artwork = studio.document
 	_check(imported.dimensions == Vector2i(4096, 4096) and imported.protected_path == export_path and imported.sample_color(Vector2i.ZERO).a == 0.0, "maximum PNG imports through the studio and protects the transparent original")
 	imported = null

@@ -102,11 +102,18 @@ func mark_clean() -> void:
 	_saved_revision = _revision
 
 
+func mark_recovered(recovered_title: String, original_path: String) -> void:
+	title = recovered_title
+	path = ""
+	protected_path = original_path
+	_saved_revision = -1
+
+
 func revision_number() -> int:
 	return _revision
 
 
-func copy_for_variation():
+func copy_for_variation(preserve_identity := false):
 	if not memory_available(allocated_bytes()):
 		return null
 	var copy = new(dimensions)
@@ -118,13 +125,13 @@ func copy_for_variation():
 	copy.reference = reference.duplicate()
 	copy.plan.assign(plan.duplicate(true))
 	copy.asset = asset.duplicate(true)
-	if not copy.asset.is_empty():
+	if not copy.asset.is_empty() and not preserve_identity:
 		copy.asset.id = Details.new_id()
 		copy.asset.revision = 1
 		copy.asset.name = (str(asset.name) + " copy").left(80)
 	copy.placements = placements.duplicate(true)
 	copy.selected = selected
-	copy.title = title + " copy"
+	copy.title = title if preserve_identity else title + " copy"
 	copy.protected_path = path if not path.is_empty() else protected_path
 	copy.protected_images = protected_images.duplicate()
 	return copy

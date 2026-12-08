@@ -58,6 +58,7 @@ func action(name: String) -> void:
 
 func _library_action(name: String, id: String) -> void:
 	match name:
+		"catalog": studio._library.browse_pieces(view.purpose, _return_workspace)
 		"new": studio._protect_changes(studio._new_artwork.bind(_prepare_blank))
 		"picture": studio._protect_changes(func() -> void: studio._choose_assisted_picture(_import_picture))
 		"ai":
@@ -352,6 +353,10 @@ func _start_character(id: String) -> void:
 		_report("Could not open the character body", loaded.error)
 		return
 	var body: Artwork = loaded.document
+	_dress_body(body)
+
+
+func _dress_body(body: Artwork) -> void:
 	var drawing := Artwork.new(body.dimensions)
 	drawing.title = body.asset.name + " outfit"
 	var values := _default_details(drawing, "character", "Original character assembly")
@@ -367,7 +372,7 @@ func _start_character(id: String) -> void:
 	if not issue.is_empty():
 		_report("Could not set up the character", issue)
 		return
-	library.mark_used(id)
+	library.mark_used(body.asset.id)
 	studio._install_document(drawing, "Fashion Studio")
 	studio._editor.set_notice("Add hair, clothes, or gear from Reusable pieces. Use connection points to help align them.")
 
@@ -382,6 +387,32 @@ func _choose_place(id: String) -> void:
 		return
 	var source: Artwork = loaded.document
 	studio._show_workspace(_return_workspace)
+	_place_on_drawing(source)
+
+
+func use_catalog_piece(path: String, purpose: String, workspace: String) -> void:
+	var source := _catalog_piece(path)
+	if not source:
+		_report("Could not open reusable artwork", "Choose a saved piece or assembly that is still available on this computer.")
+		return
+	match purpose:
+		"body":
+			studio._protect_changes(_dress_body.bind(source))
+		"test_object":
+			studio._show_workspace("Object Studio")
+			collection_piece_requested.emit(source)
+		_:
+			studio._show_workspace(workspace)
+			_place_on_drawing(source)
+
+
+func _catalog_piece(path: String) -> Artwork:
+	var loaded := Artwork.load_project(path)
+	var source: Artwork = loaded.get("document")
+	return source if source and not source.asset.is_empty() else null
+
+
+func _place_on_drawing(source: Artwork) -> void:
 	var suggested := Details.pair(source.asset.default_position)
 	if suggested == Vector2i.ZERO:
 		suggested = Artwork.placement(source.dimensions, studio.document.dimensions, Vector2i.ONE)
@@ -420,10 +451,14 @@ func _placed_action(action_name: String) -> void:
 
 func _update_group(group_id: String, group: Dictionary) -> void:
 	var loaded := library.open(group.source)
-	if loaded.has("error"):
-		_report("Library version unavailable", loaded.error)
+	var source: Artwork = loaded.get("document")
+	if not source:
+		var path: String = studio._library.placement_source(group.source)
+		if not path.is_empty():
+			source = _catalog_piece(path)
+	if not source or source.asset.id != group.source:
+		_report("Library version unavailable", "Add the saved piece to the Artwork Library. If several files share its identity, keep one active source.")
 		return
-	var source: Artwork = loaded.document
 	if source.asset.revision <= group.revision:
 		studio._editor.set_notice("This copy already uses the current library version.")
 		return

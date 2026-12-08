@@ -24,6 +24,8 @@ var _thumb_thread: Thread
 var _thumb_owner := ""
 var _next_thumb := false
 var export_folder := ""
+var _piece_purpose := ""
+var _piece_workspace := "Draw Artwork"
 
 
 func install(parent: Node, folder: String) -> void:
@@ -43,6 +45,34 @@ func visit() -> void:
 	if not _thread:
 		_sync()
 	refresh()
+
+
+func browse_pieces(purpose: String, workspace: String) -> void:
+	_piece_purpose = purpose
+	_piece_workspace = workspace
+	view.piece_picker = true
+	view.scope = ""
+	view.project = ""
+	view.advanced.clear()
+	view.search.text = ""
+	view.filter_mode.select(0)
+	view.page = 0
+	view.focus_ids.clear()
+	view.focus_id = ""
+	studio._show_workspace("Artwork Library")
+	view.status("Choose a reusable piece, then select Use this reusable piece.")
+
+
+func leave_piece_picker() -> void:
+	view.piece_picker = false
+
+
+func placement_source(identity: String) -> String:
+	_ensure_catalog()
+	var matches := catalog.items.values().filter(func(row: Dictionary) -> bool:
+		return row.get("identity", "") == identity and Files.is_reusable(row) and not row.get("archived", false) and FileAccess.file_exists(row.path)
+	)
+	return matches[0].path if matches.size() == 1 else ""
 
 
 func remember(path: String, title: String) -> void:
@@ -182,6 +212,12 @@ func action(name: String) -> void:
 	if not catalog:
 		visit()
 	match name:
+		"place_piece":
+			var row := _selected()
+			if view.piece_picker and Files.is_reusable(row):
+				studio._components.use_catalog_piece(row.path, _piece_purpose, _piece_workspace)
+		"leave_picker":
+			studio._show_workspace("Asset Library")
 		"legacy": studio._components_browse()
 		"add": _add_files()
 		"add_folder": _folder("Choose an artwork folder", _add_folder)

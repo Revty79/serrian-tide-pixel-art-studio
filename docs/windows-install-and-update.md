@@ -1,0 +1,28 @@
+# Install and update Pixel Art Studio on Windows
+
+## Start the studio
+
+1. Copy the **Pixel Art Studio V1 Windows x64** ZIP to the computer where you want to use it.
+2. In File Explorer, right-click the ZIP, choose **Extract All**, and choose a folder you can write to.
+3. Open the extracted folder and double-click **Pixel Art Studio.exe**. Keep the adjacent **Pixel Art Studio.pck** in the same folder. Pin or shortcut the EXE if you like.
+4. Select **Quick start** at the top of the studio for help. Start with a blank drawing and save it in a folder where you keep your artwork.
+
+The Windows x64 build uses the Compatibility renderer and requires a working OpenGL 3.3 graphics driver. You can use the drawing tools without Godot, an account, an API key, or an AI model. **Create Artwork → Offline AI** checks this computer and offers compatible downloads. Rerun the check on each computer you use. Expect CPU generation to take longer.
+
+The EXE is unsigned. Windows may show an unknown-publisher warning, especially after a download. Keep the warning in place if you cannot verify the supplier. If a checksum was provided with the release, you can verify it with PowerShell using `Get-FileHash -Algorithm SHA256 -LiteralPath '<path to the ZIP>'`.
+
+## Update without moving your artwork
+
+1. Save open drawings. In **Artwork Library**, use **Back up library** if you want a separate copy of the registered files and their organization.
+2. Close the studio. Extract the new ZIP into a new folder. Keep the previous folder until you have verified your work opens.
+3. Start the new EXE and review recent artwork or the Artwork Library. Open a saved drawing before removing the older program folder.
+
+The program folder contains the executable, its data file, and notices. The default studio data is under `%APPDATA%\Godot\app_userdata\Pixel Art Studio` on this Windows account. Keep that folder, any custom library/model folders, and the folders where you saved your artwork. Replacing the application folder preserves these locations and their preferences and recovery copies. Running a second program folder on the same account uses the same default studio data. To keep a test installation separate, a developer can launch with `-- --artwork-home "D:\path\to\test-data"`.
+
+## Move to another computer
+
+Use **Artwork Library → Portable project** for editable work and the selected project structure. Use **Back up library** for the contents listed in your backup preview. Keep your exported PNGs and any unregistered artwork separately. Copy color settings saved inside editable work and project palettes using the project or backup. Set up the model and any online settings separately on the destination computer. Standard artwork packages exclude locally installed AI models, application credentials, machine-specific preferences, and automatic recovery files.
+
+## Build from source
+
+Keep the developer launcher in the repository for source work. For a repeatable Windows export, install the Godot 4.5.2 stable Windows x64 release template, fetch the official engine MIT license and notices, and run `tools/build_windows.ps1`. Point `-Godot` to the console executable and `-NoticesDirectory` to a folder containing `Godot-LICENSE.txt` and `Godot-NOTICES.txt`. The script prints the ZIP location and SHA-256. [Godot release templates](https://godotengine.org/download/archive/4.5.2-stable/) · [Godot MIT license](https://github.com/godotengine/godot/blob/4.5.2-stable/LICENSE.txt) · [Godot engine notices](https://github.com/godotengine/godot/blob/4.5.2-stable/COPYRIGHT.txt)

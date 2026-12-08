@@ -1,3 +1,4 @@
 .godot/
 .tools/
 build/
+*.gd.uid

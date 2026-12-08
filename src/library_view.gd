@@ -7,6 +7,7 @@ signal selected
 const UI = preload("res://src/studio_style.gd")
 const Catalog = preload("res://src/library_catalog.gd")
 const Details = preload("res://src/component_details.gd")
+const Files = preload("res://src/library_files.gd")
 const PAGE := 30
 const SORT := ["name", "recent", "modified", "added", "pixels"]
 
@@ -30,6 +31,9 @@ var heading: Label
 var notice: Label
 var page_label: Label
 var progress: ProgressBar
+var piece_picker := false
+var use_piece: Button
+var leave_picker: Button
 var cancel: Button
 var summary: Label
 var cover: TextureRect
@@ -210,6 +214,10 @@ func _inspector(body: Node) -> void:
 	column.add_child(preview)
 	detail = UI.wrapped("Add files from this computer, or save artwork from any studio to find it here.", 13)
 	column.add_child(detail)
+	use_piece = _button("Use this reusable piece", "Preview an independent copy in your workspace.", "place_piece", "primary")
+	column.add_child(use_piece)
+	leave_picker = _button("Back to Reusable artwork", "Return to the reusable artwork shelf.", "leave_picker")
+	column.add_child(leave_picker)
 	column.add_child(_button("Open artwork", "Open the saved editable item in its workspace.", "open", "primary"))
 	column.add_child(_button("Compare selected", "Compare details, color, and proportions across pictures.", "compare"))
 	_make_menu(column, "Artwork actions", [
@@ -237,6 +245,7 @@ func _make_menu(parent: Node, caption: String, actions: Array) -> void:
 
 func options() -> Dictionary:
 	var data := advanced.duplicate()
+	data.pieces = piece_picker
 	data.merge({"words": search.text, "project": project, "collection": scope, "sort": SORT[sorting.selected], "favorite": filter_mode.selected == 1,
 		"recent": filter_mode.selected == 2, "archived": filter_mode.selected == 3}, true)
 	return data
@@ -330,6 +339,8 @@ func _caption(label: String) -> String:
 
 
 func update_detail(row: Dictionary, picture: Texture2D) -> void:
+	use_piece.visible = piece_picker and Files.is_reusable(row)
+	leave_picker.visible = piece_picker
 	preview.texture = picture
 	if row.is_empty():
 		heading.text = "Choose artwork"
