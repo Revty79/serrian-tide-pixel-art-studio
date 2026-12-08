@@ -35,6 +35,10 @@ Draw a tiny surface such as gravel or grass. In **Terrain Studio**, inspect the 
 Create a project in **Artwork Library** and add a drawing, a reusable piece, and an animation. Create collections to help you find them again. Export using the Godot, Phaser, or another suitable profile. Read the review, then make a portable project and a backup. Check the export folder contains the images and any companion files. If a source is missing, use **Locate a moved file** in the catalog before exporting or backing it up.
 ## Pixel Art Academy exercises
 
+Choose **Animation → Finish a sprite and check its loop**. Open a GIF or use a practice animation. Make a separate sprite copy with **AI and GIF → Finish a sprite copy**. Try clearing matching color from the outside edge. Raise the tolerance until the background clears, then compare over black and white. Use the halo control or mark an area to protect if a detail disappears. Check whether the visible sprite is the size you want inside the drawing. Use the same crop for every picture.
+
+Open **Export → Review movement and export readiness**. Look at the first and last pictures side by side and play the join at half speed. For a two-legged walk, check for one contact on each foot and natural arm movement. If one pose interrupts the action, edit, replace, or reorder that picture. Save the editable project and export a sprite sheet. The exercise can use existing artwork from start to finish and requires no online request.
+
 Open **Welcome → Explore the Academy** to try these exercises in the actual studio. Choose **Practice separately** for a private practice copy or start a lesson with your own work. Pause to keep your current step. **Notes and exercise** shows the independent project idea and records your notes locally.
 
 | Path | Practical work |

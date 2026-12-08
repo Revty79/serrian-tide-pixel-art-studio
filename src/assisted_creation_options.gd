@@ -2,11 +2,12 @@ extends VBoxContainer
 
 const UI = preload("res://src/studio_style.gd")
 const Online = preload("res://src/openai_image_provider.gd")
+const Plan = preload("res://src/movement_plan.gd")
 const STYLES := ["Describe my own style", "Simple retro pixel art", "Classic RPG pixel art", "Detailed pixel art", "High-resolution pixel art", "Painted 2D artwork", "Realistic game artwork"]
 const STYLE_WORDS := ["", "Use hard pixel edges, bold pixel clusters, a short palette and readable silhouettes.", "Use crisp RPG sprite clusters, selective outlines and a small ramp of colors per material.", "Use deliberate pixel clusters, selective outlines and textured details.", "Keep high-resolution shapes while using visibly placed pixel clusters and crisp edges.", "Use hand-painted shapes, intentional color transitions and distinct light direction.", "Use realistic materials, lighting and proportions in the requested game viewpoint."]
 const DETAILS := ["Describe my own detail", "Very simple", "Simple", "Moderate", "Detailed", "Highly detailed"]
 const DETAIL_WORDS := ["", "Use only broad shapes, two or three shades per surface, and the markings needed to recognize the subject.", "Use clear broad silhouettes, short color ramps and a few defining details. Avoid tiny textures.", "Keep key features and a few interior lines. Simplify small textures and gradients.", "Keep fine clothing, material and surface details with distinct outlines.", "Keep fine markings and detailed material changes that matter when viewed closely."]
-const IDEAS := ["Choose a movement idea", "Standing idle", "Walking", "Running", "Jumping", "Attacking", "Casting a spell", "Flying", "Swimming", "Opening and closing", "Rotating", "Glowing"]
+const IDEAS := Plan.IDEAS
 
 signal changed
 signal suggestion(text: String)
@@ -21,6 +22,15 @@ var count: SpinBox
 var delay: SpinBox
 var direction: LineEdit
 var fixed: CheckButton
+var movement_name: LineEdit
+var character_name: LineEdit
+var stages: TextEdit
+var loop: CheckButton
+var traveling: CheckButton
+var enlarge_reference: CheckButton
+var preserve: Array[CheckBox] = []
+var _preset_index := 0
+var _preset_stages := ""
 var animation_panel: VBoxContainer
 var custom_panel: VBoxContainer
 var advanced: VBoxContainer
@@ -51,9 +61,24 @@ func _ready() -> void:
 	animation_panel.add_child(UI.label("Movement", 15, UI.TEXT, "heading"))
 	var idea := _choice(animation_panel, "Optional starting idea", IDEAS, "AssistMovementExample")
 	idea.item_selected.connect(func(index: int) -> void:
+		_preset_index = index
 		if index > 0:
+			movement_name.text = IDEAS[index]
+			_preset_stages = Plan.stages(index, int(count.value))
+			stages.text = _preset_stages
+			loop.button_pressed = index not in Plan.PLAY_ONCE
+			delay.value = 130 if index == 2 else (90 if index == 3 else 200)
 			suggestion.emit(IDEAS[index])
 	)
+	character_name = LineEdit.new()
+	character_name.placeholder_text = "Approved character name (optional)"
+	character_name.max_length = 70
+	animation_panel.add_child(character_name)
+	movement_name = LineEdit.new()
+	movement_name.name = "AssistMovementName"
+	movement_name.placeholder_text = "Movement name, for example Walk"
+	movement_name.max_length = 70
+	animation_panel.add_child(movement_name)
 	direction = LineEdit.new()
 	direction.name = "AssistMovementDirection"
 	direction.placeholder_text = "Viewing direction, for example Side"
@@ -62,12 +87,52 @@ func _ready() -> void:
 	var numbers := UI.row(animation_panel, 4)
 	count = _number(numbers, "Pictures", 2, 16, 9, 1)
 	count.name = "AssistGifFrames"
+	count.value_changed.connect(func(value: float) -> void:
+		if _preset_index > 0 and stages.text == _preset_stages:
+			_preset_stages = Plan.stages(_preset_index, int(value))
+			stages.text = _preset_stages
+	)
 	delay = _number(numbers, "Time each, ms", 20, 2000, 200, 10)
 	delay.name = "AssistGifDelay"
 	fixed = CheckButton.new()
 	fixed.text = "Keep the camera still"
 	fixed.button_pressed = true
 	animation_panel.add_child(fixed)
+	loop = CheckButton.new()
+	loop.text = "Plan a continuous loop"
+	loop.button_pressed = true
+	animation_panel.add_child(loop)
+	traveling = CheckButton.new()
+	traveling.text = "Let the subject travel across the picture"
+	animation_panel.add_child(traveling)
+	var edit_plan := CheckButton.new()
+	edit_plan.text = "Review or edit movement stages"
+	animation_panel.add_child(edit_plan)
+	stages = TextEdit.new()
+	stages.name = "AssistMovementStages"
+	stages.placeholder_text = "Optional stages, one per line"
+	stages.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	stages.custom_minimum_size.y = 138
+	stages.hide()
+	animation_panel.add_child(stages)
+	edit_plan.toggled.connect(stages.set_visible)
+	animation_panel.add_child(UI.wrapped("The stage plan guides the request. Check which movement the provider actually returned.", 12))
+	var preserve_options := CheckButton.new()
+	preserve_options.text = "Choose what to preserve from the character"
+	animation_panel.add_child(preserve_options)
+	var identity := UI.column(animation_panel, 2)
+	for feature in Plan.PRESERVE:
+		var item := CheckBox.new()
+		item.text = feature
+		item.button_pressed = true
+		preserve.append(item)
+		identity.add_child(item)
+	enlarge_reference = CheckButton.new()
+	enlarge_reference.text = "Enlarge tiny reference pixels before upload"
+	enlarge_reference.tooltip_text = "Uses crisp whole pixels in the upload copy. The finished sprite size stays the same."
+	identity.add_child(enlarge_reference)
+	identity.hide()
+	preserve_options.toggled.connect(identity.set_visible)
 	animation_panel.add_child(UI.wrapped("OpenAI GIF preview access is required. GIF pixels are solid or clear. You can clear a solid background after creation.", 12))
 	animation_panel.hide()
 
@@ -96,13 +161,22 @@ func _number(parent: Node, label: String, minimum: int, maximum: int, initial: i
 	return input
 
 
-func prompt_instructions() -> String:
+func prompt_instructions(has_reference := false) -> String:
 	var parts := PackedStringArray()
 	for line in [STYLE_WORDS[style.selected], DETAIL_WORDS[detail.selected]]:
 		if not line.is_empty():
 			parts.append(line)
 	if timing:
-		parts.append("Create a coherent looping animation. Keep facial features, body proportions, colors, outfit, equipment, and lighting consistent in all pictures.")
+		parts.append(Plan.instructions(stages.text.left(3400), loop.button_pressed, traveling.button_pressed))
+		if has_reference:
+			var selected := PackedStringArray()
+			for item in preserve:
+				if item.button_pressed:
+					selected.append(item.text)
+			if not selected.is_empty():
+				parts.append("Treat the first approved picture as the primary identity reference. Match " + ", ".join(selected) + " in every picture. Keep asymmetrical details on their original sides.")
+			if style.selected in [0, 1, 2, 3, 4]:
+				parts.append("For pixel art references, preserve visible pixel clusters, crisp boundaries, comparable detail and short shading ramps. Avoid smoothing or repainting the design.")
 		if not direction.text.strip_edges().is_empty():
 			parts.append("Keep this viewing direction: " + direction.text)
 		if fixed.button_pressed:

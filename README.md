@@ -4,7 +4,7 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract **Pixel Art Studio 1.3.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.3.0 completion and package receipt](docs/v2-animation-workflows.md).
+Extract **Pixel Art Studio 1.4.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.4.0 completion and package receipt](docs/v2-game-ready-sprites.md).
 
 ## Learn or plan an artwork project
 
@@ -14,7 +14,9 @@ Extract **Pixel Art Studio 1.3.0 - Portable.zip** from the Windows Desktop and d
 
 ## Turn a picture into an animated sprite
 
-In **Animation Studio**, choose **Create an animation with AI**, **Animate existing artwork pieces**, or **Draw animation pictures manually**. A whole AI movement uses the selected provider's GIF preview access. Describe the movement, choose a view and timing, and review each online request before sending. Open a returned animation from **History** to preview it again, make a smaller editable copy, or save the original GIF.
+In **Animation Studio**, choose **Create an animation with AI**, **Animate existing artwork pieces**, or **Draw animation pictures manually**. A whole AI movement uses the selected provider's GIF preview access. Choose an editable movement plan, specify a view and timing, and review each online request before sending. A returned GIF shows its first picture and actual timing. Play or scrub the returned pictures, choose **Continue to finishing**, or save the original GIF. **History** brings back the GIF and reference locally.
+
+Save the approved character as an editable drawing. **Draw Artwork → Animate** starts a movement from that drawing at its finished size. In **Animation Studio → AI and GIF**, choose the approved drawing and **Create another movement** to add actions or directions to the same animation project. Use **Finish a sprite copy** to clear backgrounds, reduce halos, trim shared space, and align the sprites. **Export → Review movement and export readiness** provides a contact sheet and measured picture, timing, placement, and transparency details.
 
 Choose **Turn a picture into an animated sprite** from Welcome. Use a photo, drawing, or saved reusable artwork. Prepare a copy, name the movement and viewing direction, and separate the layers or marked pixels you want to move. Choose where each part turns or which other part it follows. Try a starter movement, or open the timeline to create your own poses. The timeline is where you edit individual pictures, save the editable animation, or export an animated PNG or sprite sheet.
 
@@ -160,6 +162,9 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_animation_workflows.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/v2_animation_workflows.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/v2_animation_workflows.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_game_sprites.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/v2_game_sprites.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/v2_game_sprites.gd
 ```
 
 See the [Pass 9 completion report and desktop captures](docs/pass-9-completion.md), [Pass 8 report](docs/pass-8-completion.md), [Pass 7 report](docs/pass-7-completion.md), [Pass 6 report](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).

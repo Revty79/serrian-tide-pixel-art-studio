@@ -194,14 +194,17 @@ func open_image(key: String) -> Image:
 	return Artwork.decode_png(read.bytes) if read.has("bytes") else null
 
 
-func accept_result(id: String, destination: String) -> bool:
-	for entry in results:
+func accept_result(id: String, destination: String, finished := Vector2i.ZERO) -> bool:
+	for index in results.size():
+		var entry: Dictionary = results[index]
 		if entry.get("id") == id:
-			var prior: String = entry.get("accepted", "")
+			var prior := entry.duplicate()
 			entry.accepted = destination.left(200)
+			if finished != Vector2i.ZERO:
+				entry.finished_size = [finished.x, finished.y]
 			if _write("results.json", {"version": 1, "results": results}):
 				return true
-			entry.accepted = prior
+			results[index] = prior
 			break
 	return false
 

@@ -25,6 +25,7 @@ var sequences: Array[Dictionary] = []
 var active := 0
 var current := 0
 var guides := {}
+var master := {}
 var checklists: Array[Dictionary] = []
 var path := ""
 var protected_path := ""
@@ -183,6 +184,69 @@ func describe_sequence(title: String, direction: String, description: String) ->
 	sequence().name = Details.label(title)
 	sequence().direction = direction
 	sequence().description = Details.label(description, 500)
+	return _apply(before)
+
+
+func set_master(picture: Image, title: String) -> bool:
+	if not picture or not Artwork.valid_size(picture.get_size()):
+		edit_problem = "Open an approved drawing or picture first."
+		return false
+	var png := picture.save_png_to_buffer()
+	if png.is_empty() or png.size() > Art.MAX_BLOB:
+		edit_problem = "This reference needs too much space. Keep a smaller reference copy."
+		return false
+	var before := _capture()
+	var caption := Details.label(title, 100)
+	master = {"name": caption if not caption.is_empty() else "Approved character", "size": picture.get_size(), "png": png}
+	return _apply(before)
+
+
+func master_picture() -> Image:
+	return Artwork.decode_png(master.png, master.size) if not master.is_empty() else null
+
+
+func append_movement(other) -> bool:
+	if other.dimensions != dimensions or sequences.size() >= MAX_SEQUENCES:
+		edit_problem = "Use the project's finished dimensions and keep fewer than 24 movements."
+		return false
+	var movement: Dictionary = other.sequence().duplicate(true)
+	if movement.direction not in directions and directions.size() >= 16:
+		edit_problem = "Choose a direction this project already uses."
+		return false
+	var before := _capture()
+	if movement.direction not in directions:
+		directions.append(movement.direction)
+	movement.id = Details.new_id()
+	for frame in movement.frames:
+		frame.id = Details.new_id()
+	sequences.insert(active + 1, movement)
+	active += 1
+	current = 0
+	return _apply(before)
+
+
+func set_movement_plan(plan: String) -> void:
+	var before := _capture()
+	sequence().plan = Details.label(plan, 3400)
+	_apply(before)
+
+
+func reverse_frames(indices: Array[int]) -> bool:
+	var frames: Array = sequence().frames
+	var positions: Array[int] = []
+	for index in indices:
+		if index >= 0 and index < frames.size() and index not in positions:
+			positions.append(index)
+	if positions.size() < 2:
+		edit_problem = "Select at least two pictures to reverse their order."
+		return false
+	positions.sort()
+	var before := _capture()
+	for low in positions.size() / 2:
+		var high := positions.size() - 1 - low
+		var first: Dictionary = frames[positions[low]]
+		frames[positions[low]] = frames[positions[high]]
+		frames[positions[high]] = first
 	return _apply(before)
 
 
@@ -432,7 +496,7 @@ static func playback(frames: Array, index: int, elapsed: float, direction: int, 
 
 
 func _capture() -> Dictionary:
-	return {"name": name, "active": active, "current": current, "sequences": sequences.duplicate(true), "directions": directions.duplicate(), "guides": guides.duplicate(), "revision": revision, "checklists": checklists}
+	return {"name": name, "active": active, "current": current, "sequences": sequences.duplicate(true), "directions": directions.duplicate(), "guides": guides.duplicate(), "revision": revision, "checklists": checklists, "master": master}
 
 
 func snapshot() -> Dictionary:
@@ -446,6 +510,7 @@ func _restore(state: Dictionary) -> void:
 	sequences = state.sequences
 	directions = state.directions
 	guides = state.guides
+	master = state.get("master", {})
 	checklists = state.checklists
 	revision = state.revision
 
@@ -459,7 +524,7 @@ static func _entries(movements: Array) -> Dictionary:
 
 
 func resident_bytes() -> int:
-	var bytes := 0
+	var bytes: int = master.get("png", PackedByteArray()).size()
 	for value in _entries(sequences).values():
 		bytes += value
 	return bytes
@@ -467,9 +532,14 @@ func resident_bytes() -> int:
 
 func _history_bytes() -> int:
 	var seen := _entries(sequences)
+	var masters: Array[Dictionary] = [master]
 	var bytes := 0
 	for stack in [_undo, _redo]:
 		for state in stack:
+			var reference: Dictionary = state.get("master", {})
+			if not reference.is_empty() and reference not in masters:
+				masters.append(reference)
+				bytes += reference.png.size()
 			var entries := _entries(state.sequences)
 			for id in entries:
 				if not seen.has(id):
@@ -556,12 +626,18 @@ func save(file_path: String) -> Error:
 			frames.append(next)
 		packed.frames = frames
 		entries.append(packed)
+	var master_record := {}
+	if not master.is_empty():
+		master_record = {"name": master.name, "size": Details.packed(master.size), "index": blobs.size()}
+		blobs.append(master.png)
 	var checksums: Array[String] = []
 	for image in blobs:
 		checksums.append(_checksum(image))
 	var metadata := {"version": 1, "name": name, "size": Details.packed(dimensions), "directions": directions, "sequences": entries, "art": drawings, "guides": guides, "active": active, "current": current, "blobs": blobs.size(), "checksums": checksums}
 	if not checklists.is_empty():
 		metadata.checklists = checklists
+	if not master_record.is_empty():
+		metadata.master = master_record
 	var header := JSON.stringify(metadata, "", true, true).to_utf8_buffer()
 	if header.size() > MAX_HEADER:
 		return ERR_INVALID_DATA
@@ -596,7 +672,7 @@ static func load_file(file_path: String) -> Dictionary:
 	var extent := Details.pair(data.size)
 	if not Artwork.valid_size(extent) or not data.get("art") is Array or data.art.size() > MAX_TOTAL_FRAMES or not data.get("sequences") is Array or data.sequences.is_empty() or data.sequences.size() > MAX_SEQUENCES:
 		return problem
-	if not Details.whole(data.get("blobs")) or data.blobs < 0 or data.blobs > MAX_TOTAL_FRAMES * (Artwork.MAX_LAYERS + 1) or not data.get("checksums") is Array or data.checksums.size() != int(data.blobs):
+	if not Details.whole(data.get("blobs")) or data.blobs < 0 or data.blobs > MAX_TOTAL_FRAMES * (Artwork.MAX_LAYERS + 1) + 1 or not data.get("checksums") is Array or data.checksums.size() != int(data.blobs):
 		return problem
 	var blobs: Array[PackedByteArray] = []
 	var total := 0
@@ -624,6 +700,16 @@ static func load_file(file_path: String) -> Dictionary:
 	project.name = Details.label(data.get("name"), 100)
 	project.directions = _read_directions(data.get("directions"))
 	project.guides = _clean_guides(data.guides if data.get("guides") is Dictionary else {}, extent)
+	if data.has("master"):
+		var reference: Variant = data.master
+		if not reference is Dictionary or not Details.valid_pair(reference.get("size")) or not Details.whole(reference.get("index")) or reference.index < 0 or reference.index >= blobs.size():
+			return problem
+		var reference_size := Details.pair(reference.size)
+		var reference_name := Details.label(reference.get("name"), 100)
+		var png := blobs[int(reference.index)]
+		if reference_name.is_empty() or not Artwork.decode_png(png, reference_size):
+			return problem
+		project.master = {"name": reference_name, "size": reference_size, "png": png}
 	if project.name.is_empty() or project.directions.is_empty():
 		return problem
 	project.sequences.clear()
@@ -639,6 +725,8 @@ static func load_file(file_path: String) -> Dictionary:
 		if total_frames > MAX_TOTAL_FRAMES or item.links.size() > Artwork.MAX_LAYERS:
 			return problem
 		var next := {"id": item.id, "name": Details.label(item.name), "direction": item.direction, "description": Details.label(item.get("description"), 500), "links": {}, "frames": [], "loop": item.get("loop", true) != false}
+		if item.get("plan") is String:
+			next.plan = Details.label(item.plan, 3400)
 		if Details.whole(item.get("plays")) and item.plays >= 0 and item.plays <= 65536:
 			next.plays = int(item.plays)
 			next.loop = item.plays != 1

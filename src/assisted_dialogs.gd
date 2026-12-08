@@ -31,7 +31,7 @@ func _panel(title: String, width: int, height: int, button: String, confirm := f
 	return [dialog, column]
 
 
-func confirm_online(job: Dictionary, destination: String, output: int, hold: int, store: History, send: Callable) -> void:
+func confirm_online(job: Dictionary, destination: String, output: int, hold: int, store: History, send: Callable, revise := Callable()) -> void:
 	var ui := _panel("Review your %s request" % destination, 548, 295, "Send to %s" % destination, true)
 	var dialog: AcceptDialog = ui[0]
 	var column: VBoxContainer = ui[1]
@@ -45,11 +45,19 @@ func confirm_online(job: Dictionary, destination: String, output: int, hold: int
 	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	preview.custom_minimum_size.y = 105
 	column.add_child(preview)
+	if revise.is_valid():
+		column.add_child(UI.button("Edit these instructions", "Change the full description, then review the updated request and estimate.", func() -> void:
+			dialog.hide()
+			dialog.queue_free()
+			_edit_request_text(job.prompt, revise)
+		))
 	if job.images.is_empty():
 		column.add_child(UI.wrapped("The description and settings will be sent to %s." % destination))
 	else:
 		column.add_child(UI.wrapped("%s will receive %d selected picture(s) along with the description and settings. Large pictures may be resized before sending." % [destination, job.images.size()]))
 		column.add_child(UI.wrapped(", ".join(job.names), 13, UI.TEXT))
+		if job.get("pixel_reference", false):
+			column.add_child(UI.wrapped("A small first reference can be enlarged in whole pixels for upload. Your drawing size stays the same.", 13))
 	var text_estimate := ceili(str(job.prompt).to_utf8_buffer().size() / 4.0) * 5
 	if gif:
 		column.add_child(UI.wrapped("Planning estimate for output %s across %d pictures. This uses a still-image estimate per picture. OpenAI does not publish an exact GIF estimate here." % [money(output), job.frame_count]))
@@ -68,6 +76,19 @@ func confirm_online(job: Dictionary, destination: String, output: int, hold: int
 	else:
 		column.add_child(UI.wrapped("Simulated response. The test makes no request to OpenAI and uses no credits.", 14, UI.ACCENT))
 	dialog.confirmed.connect(send, CONNECT_ONE_SHOT)
+	dialog.popup_centered()
+
+
+func _edit_request_text(instructions: String, revise: Callable) -> void:
+	var ui := _panel("Edit the instructions for this request", 548, 340, "Review updated request", true)
+	var dialog: AcceptDialog = ui[0]
+	var column: VBoxContainer = ui[1]
+	var editor := TextEdit.new()
+	editor.text = instructions
+	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	editor.custom_minimum_size.y = 260
+	column.add_child(editor)
+	dialog.confirmed.connect(func() -> void: revise.call(editor.text), CONNECT_ONE_SHOT)
 	dialog.popup_centered()
 
 

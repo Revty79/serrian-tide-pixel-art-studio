@@ -2,7 +2,7 @@
 
 ## Start the studio
 
-1. Locate **Pixel Art Studio 1.3.0 - Portable.zip** on the Windows Desktop. You can also copy the ZIP to another Windows x64 computer.
+1. Locate **Pixel Art Studio 1.4.0 - Portable.zip** on the Windows Desktop. You can also copy the ZIP to another Windows x64 computer.
 2. In File Explorer, right-click the ZIP, choose **Extract All**, and choose a folder you can write to.
 3. Open the extracted folder and double-click **Pixel Art Studio.exe**. Keep the adjacent **Pixel Art Studio.pck** in the same folder. Pin or shortcut the EXE if you like.
 4. Choose **Help me use this screen** at the top, or select **Explore the Academy** on Welcome to practice. Start with a blank drawing and save it in a folder where you keep your artwork.

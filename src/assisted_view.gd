@@ -15,6 +15,7 @@ signal open_sprite_guide
 signal pose_requested(picture: Image, job: Dictionary)
 signal gif_requested(bytes: PackedByteArray, job: Dictionary)
 signal save_gif_requested(bytes: PackedByteArray)
+signal finish_picture_requested(picture: Image, job: Dictionary)
 signal help_requested(topic: String, parent: Node)
 
 const Artwork = preload("res://src/artwork.gd")
@@ -70,6 +71,19 @@ var layer_context: Dictionary = {}
 var pose_context := {}
 var animation_request := false
 var animation_result := PackedByteArray()
+var animation_preview := {}
+var animation_destination := {}
+var _size_choices := {}
+var _quality_choices := {}
+var _finished_chosen := false
+var _gif_playing := false
+var _gif_elapsed := 0.0
+var _gif_plays := 0
+var _gif_controls: HBoxContainer
+var _gif_seek: HSlider
+var _gif_play: Button
+var _gif_info: Label
+var _finish_picture: Button
 var drawing_target: Dictionary = {}
 var current_drawing_target: Callable
 var options: Dictionary = {}
@@ -286,14 +300,14 @@ func _build_settings(body: Node) -> void:
 	_provider_menu = _choice(_ai_choices, [], "AssistProvider", _pick_provider)
 	_ai_choices.add_child(UI.label("AI generation dimensions and rendering quality", 12, UI.MUTED))
 	_format = UI.row(_ai_choices, 5)
-	_size = _choice(_format, [], "AssistGenerationSize", _update_price_for_choice)
-	_quality = _choice(_format, [], "AssistQuality", _update_price_for_choice)
+	_size = _choice(_format, [], "AssistGenerationSize", _choose_generation_size)
+	_quality = _choice(_format, [], "AssistQuality", _choose_generation_quality)
 	_creation = CreationOptions.new()
 	_ai_choices.add_child(_creation)
 	_creation.changed.connect(_update_price)
 	_creation.suggestion.connect(func(value: String) -> void:
 		if _prompt.text.strip_edges().is_empty():
-			_prompt.text = value + " in place, with a still camera and a smooth repeat."
+			_prompt.text = "Animate this movement: " + value + "."
 	)
 	_source_info = UI.wrapped("", 12)
 	_ai_choices.add_child(_source_info)
@@ -330,6 +344,20 @@ func _build_review(body: Node) -> void:
 	_after.camera_moved.connect(_move_inspection)
 	_before.resized.connect(_update_inspection)
 	_after.resized.connect(_update_inspection)
+	_gif_controls = UI.row(column, 5)
+	_gif_play = UI.button("Play", "Play the returned animation at its actual timing.", func() -> void: _play_gif(not _gif_playing))
+	_gif_play.name = "AssistPlayGif"
+	_gif_controls.add_child(_gif_play)
+	_gif_seek = HSlider.new()
+	_gif_seek.name = "AssistGifPicture"
+	_gif_seek.step = 1
+	_gif_seek.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gif_seek.value_changed.connect(func(index: float) -> void: _show_gif_frame(int(index)))
+	_gif_controls.add_child(_gif_seek)
+	_gif_info = UI.wrapped("", 12)
+	column.add_child(_gif_info)
+	_gif_controls.hide()
+	_gif_info.hide()
 	_inspection = HFlowContainer.new()
 	column.add_child(_inspection)
 	_inspection.add_child(UI.button("Fit both", "Fit both pictures at the same viewing scale.", _reset_inspection))
@@ -346,8 +374,11 @@ func _build_review(body: Node) -> void:
 	size_row.add_child(UI.label("Finished drawing size", 13, UI.MUTED))
 	_width = _number(size_row, "Width", 1, Artwork.MAX_SIDE, 1024, "Width of the editable drawing in pixels.")
 	_height = _number(size_row, "Height", 1, Artwork.MAX_SIDE, 1024, "Height of the editable drawing in pixels.")
-	_width.value_changed.connect(_conversion_size_changed)
-	_height.value_changed.connect(_conversion_size_changed)
+	for side in [_width, _height]:
+		side.value_changed.connect(func(value: float) -> void:
+			_finished_chosen = true
+			_conversion_size_changed(value)
+		)
 	var finished := _choice(size_row, ["Presets"] + Sprites.SIZES.map(func(size: Vector2i) -> String: return "%d × %d" % [size.x, size.y]), "AssistFinishedPreset", func(index: int) -> void:
 		if index > 0:
 			var size: Vector2i = Sprites.SIZES[index - 1]
@@ -378,15 +409,30 @@ func _build_review(body: Node) -> void:
 		_after.inspectable = value or mode == 1
 		_after.camera(1.0 if value else 0.0, Vector2(0.5, 0.5))
 	)
-	var actions := UI.row(column, 5)
+	var actions := HFlowContainer.new()
+	column.add_child(actions)
 	_accept_new = UI.button("Open as new drawing", "Paint and save the accepted result as an editable drawing.", _open_new, "primary")
 	_accept_new.name = "AssistAccept"
 	actions.add_child(_accept_new)
-	_gif_review = UI.button("Preview animation", "Review the returned pictures without sending another request.", _review_gif, "primary")
+	_gif_review = UI.button("Continue to finishing", "Clean, align, and size the returned pictures locally.", _review_gif, "primary")
 	_gif_review.name = "AssistReviewGif"
 	actions.add_child(_gif_review)
 	_gif_save = UI.button("Save original GIF", "Save the returned animation independently.", func() -> void: save_gif_requested.emit(animation_result))
+	_finish_picture = UI.button("Finish as sprite", "Trim clear space, clean the background, and prepare a separate editable sprite.", func() -> void:
+		if result and not _stale_conversion():
+			finish_picture_requested.emit(result, result_job.merged({"drawing_size": _drawing_size()}, true))
+	)
 	actions.add_child(_gif_save)
+	actions.add_child(_finish_picture)
+	var source_orientation := MenuButton.new()
+	source_orientation.name = "AssistPhotoOrientation"
+	source_orientation.text = "Rotate or flip original"
+	source_orientation.tooltip_text = "Correct the loaded reference copy. Your original photo stays unchanged."
+	var source_menu := source_orientation.get_popup()
+	for label in ["Turn right", "Turn left", "Flip left to right", "Flip top to bottom"]:
+		source_menu.add_item(label)
+	source_menu.index_pressed.connect(func(index: int) -> void: _orient_source([6, 8, 2, 4][index]))
+	display.add_child(source_orientation)
 	_accept_layer = UI.button("Add as layer", "Add an editable picture layer to the current drawing.", _add_layer)
 	_accept_layer.name = "AssistAddLayer"
 	actions.add_child(_accept_layer)
@@ -542,9 +588,10 @@ func _pick_provider(index: int) -> void:
 	for quality: String in provider.qualities:
 		_quality.add_item(quality)
 	if _size.item_count > 0:
-		_size.select(_size.item_count - 1 if animation_request and provider.supports_animation else 0)
+		var preferred := int(_size_choices.get(provider.provider_id, -1))
+		_size.select(preferred if preferred >= 0 and preferred < _size.item_count else (_size.item_count - 1 if animation_request and provider.supports_animation else 0))
 	if _quality.item_count > 0:
-		_quality.select(mini(1, _quality.item_count - 1))
+		_quality.select(clampi(int(_quality_choices.get(provider.provider_id, 1)), 0, _quality.item_count - 1))
 	_source_info.text = provider.model_title + (" · Uploads selected pictures to %s" % provider.destination if provider.online else " · Runs on this computer")
 	if not provider.supports_references:
 		_source_info.text += " · Text descriptions only"
@@ -571,7 +618,11 @@ func _refresh_actions() -> void:
 	var ready := prepared != null and not _stale_conversion()
 	_gif_review.visible = not animation_result.is_empty()
 	_gif_save.visible = not animation_result.is_empty()
-	_gif_review.disabled = busy
+	_gif_review.disabled = busy or animation_preview.is_empty()
+	_gif_controls.visible = not animation_preview.is_empty()
+	_gif_info.visible = not animation_preview.is_empty()
+	_finish_picture.visible = ready and not result_job.has("pose_context") and not _protected_result()
+	_finish_picture.disabled = busy
 	_accept_new.visible = animation_result.is_empty()
 	_accept_new.disabled = not ready or busy
 	_accept_new.text = "Review animation pose" if result_job.has("pose_context") else "Open as new drawing"
@@ -628,7 +679,7 @@ func set_source(image: Image, title: String, protected_path := "", drawing_id :=
 	source_id = drawing_id
 	source_revision = revision
 	drawing_target = {}
-	if not animation_request:
+	if not animation_request and (not _finished_chosen or mode == 1):
 		_width.set_value_no_signal(image.get_width())
 		_height.set_value_no_signal(image.get_height())
 	_conversion.reset(image.get_size())
@@ -639,7 +690,7 @@ func set_source(image: Image, title: String, protected_path := "", drawing_id :=
 		_fit.select(0)
 	_conversion_changed()
 	_reset_inspection()
-	if provider and not provider.sizes.is_empty() and not animation_request and _size.selected < provider.sizes.size():
+	if provider and not provider.sizes.is_empty() and not animation_request and not _size_choices.has(provider.provider_id) and _size.selected < provider.sizes.size():
 		var ratio := float(image.get_width()) / image.get_height()
 		var closest := 0
 		var best := INF
@@ -651,6 +702,30 @@ func set_source(image: Image, title: String, protected_path := "", drawing_id :=
 				closest = index
 		_size.select(closest)
 	show_sources()
+
+
+func _orient_source(orientation: int) -> void:
+	if pictures.is_empty() or not active.is_empty() or _work:
+		return
+	var image: Image = pictures[0]
+	if not Artwork.memory_available(Artwork.pixel_bytes(image.get_size()) * 3):
+		_set_status("There is not enough free memory to turn this picture.")
+		return
+	var corrected := image.duplicate()
+	Art.orient(corrected, orientation)
+	pictures[0] = corrected
+	source_id = 0
+	source_revision = 0
+	drawing_target = {}
+	if not animation_request and not _finished_chosen:
+		_width.set_value_no_signal(corrected.get_width())
+		_height.set_value_no_signal(corrected.get_height())
+	_conversion.reset(corrected.get_size())
+	_conversion_area = Rect2i()
+	area = Rect2i()
+	_conversion_changed()
+	show_sources()
+	_set_status("The reference copy was turned. The photo file stayed unchanged.")
 
 
 func begin_layer_request(context: Dictionary, description: String, image: Image, label: String, protected_path: String, drawing_size: Vector2i) -> void:
@@ -696,17 +771,27 @@ func _toggle_ai_animation() -> void:
 		start_animation()
 
 
-func start_animation() -> void:
+func start_animation(finished_size := Vector2i.ZERO) -> void:
 	if not active.is_empty() or _work:
 		_set_status("Wait for the current artwork request before starting a movement.")
 		return
 	leave_layer_request()
+	animation_destination = {}
+	var was_animation := animation_request
 	animation_request = true
 	_set_mode(0)
 	options.background = "auto"
-	_pick_provider(_provider_menu.selected)
-	_width.value = 128
-	_height.value = 128
+	if not was_animation:
+		_pick_provider(_provider_menu.selected)
+	if finished_size == Vector2i.ZERO and not _finished_chosen and not pictures.is_empty():
+		finished_size = pictures[0].get_size()
+	if finished_size != Vector2i.ZERO:
+		_width.set_value_no_signal(finished_size.x)
+		_height.set_value_no_signal(finished_size.y)
+		_finished_chosen = true
+	elif not _finished_chosen and pictures.is_empty() and not was_animation:
+		_width.set_value_no_signal(128)
+		_height.set_value_no_signal(128)
 	_set_status("Describe the whole movement. Add a picture if you want to keep a recognizable subject. Review locally before sending.")
 
 
@@ -714,7 +799,7 @@ func start_animation_from_result() -> void:
 	if prepared:
 		var picture := prepared
 		var path: String = result_job.get("source_path", "")
-		start_animation()
+		start_animation(picture.get_size())
 		if animation_request:
 			set_source(picture, "Approved starting artwork", path)
 	else:
@@ -897,7 +982,7 @@ func _job() -> Dictionary:
 		prompt += "\nChange the marked rectangle only. Preserve the original framing and alignment."
 	var target := _generation_size()
 	if not prompt.is_empty():
-		var style := _creation.prompt_instructions()
+		var style := _creation.prompt_instructions(not pictures.is_empty())
 		if not style.is_empty():
 			prompt += "\n" + style
 	var job := {"prompt": prompt, "draft": draft, "images": pictures.duplicate(), "names": names.duplicate(), "size": target, "drawing_size": _drawing_size(),
@@ -914,6 +999,12 @@ func _job() -> Dictionary:
 		job.frame_count = int(_creation.count.value)
 		job.frame_duration_ms = int(_creation.delay.value)
 		job.direction = _creation.direction.text
+		job.movement_name = _creation.movement_name.text.strip_edges()
+		job.character_name = _creation.character_name.text.strip_edges()
+		job.stage_plan = _creation.stages.text.left(3400)
+		job.requested_loop = _creation.loop.button_pressed
+		job.pixel_reference = _creation.enlarge_reference.button_pressed
+		job.animation_destination = animation_destination.duplicate()
 	if not drawing_target.is_empty():
 		job.drawing_target = drawing_target
 	elif current_drawing_target.is_valid():
@@ -940,6 +1031,18 @@ func _job() -> Dictionary:
 
 
 func _update_price_for_choice(_index: int) -> void:
+	_update_price()
+
+
+func _choose_generation_size(index: int) -> void:
+	if provider:
+		_size_choices[provider.provider_id] = index
+	_update_price()
+
+
+func _choose_generation_quality(index: int) -> void:
+	if provider:
+		_quality_choices[provider.provider_id] = index
 	_update_price()
 
 
@@ -1011,17 +1114,34 @@ func _confirm_request() -> void:
 		_set_status(invalid)
 		return
 	if chosen.online:
-		job.simulated = chosen.is_simulated()
-		var estimate := chosen.allowance_estimate(job)
-		var problem := store.spending_issue(estimate)
-		if problem.is_empty():
-			problem = store.storage_issue()
-		if not problem.is_empty():
-			_set_status(problem)
-			return
-		_dialogs.confirm_online(job, chosen.destination, chosen.request_output(job), estimate, store, _submit.bind(job, chosen, estimate))
+		_review_online(job, chosen)
 	else:
 		_submit(job, chosen, 0)
+
+
+func _review_online(job: Dictionary, chosen: Provider) -> void:
+	job.simulated = chosen.is_simulated()
+	var estimate := chosen.allowance_estimate(job)
+	var problem := store.spending_issue(estimate)
+	if problem.is_empty():
+		problem = store.storage_issue()
+	if not problem.is_empty():
+		_set_status(problem)
+		return
+	_dialogs.confirm_online(job, chosen.destination, chosen.request_output(job), estimate, store, _submit.bind(job, chosen, estimate), _revise_online.bind(job, chosen))
+
+
+func _revise_online(instructions: String, job: Dictionary, chosen: Provider) -> void:
+	var revised := instructions.strip_edges()
+	if revised.is_empty() or revised.length() > 32000:
+		_set_status("Enter between 1 and 32,000 characters in the request instructions and try again.")
+		return
+	var updated := job.merged({"prompt": revised}, true)
+	var issue := chosen.request_problem(updated)
+	if not issue.is_empty():
+		_set_status(issue)
+		return
+	_review_online(updated, chosen)
 
 
 func _submit(job: Dictionary, chosen: Provider, estimate: int) -> void:
@@ -1144,19 +1264,68 @@ func _record_gif(bytes: PackedByteArray, job: Dictionary) -> void:
 	var metadata := {"id": job.history_id, "draft": Artwork.Checklists.local_text(job.draft, 4000), "model": job.model, "provider": job.provider,
 		"provider_label": job.provider_label, "names": job.names, "simulated": job.simulated, "usage": job.usage, "cost": job.cost,
 		"direction": job.direction, "drawing_size": [job.drawing_size.x, job.drawing_size.y], "intended_display": job.intended_display, "accepted": ""}
-	_run_work(store.add_result.bind(null, job.images, metadata, bytes), _history_saved)
-	_show_gif_notice()
+	metadata.instructions = Artwork.Checklists.local_text(job.prompt, 4000)
+	for key in ["frame_count", "frame_duration_ms", "movement_name", "character_name", "stage_plan", "requested_loop", "pixel_reference"]:
+		if job.has(key):
+			metadata[key] = job[key]
+	_set_status("Opening the returned pictures locally…")
+	_run_work(_archive_gif.bind(bytes, job.images, metadata), _gif_opened.bind(job.history_id, false))
 
 
-func _show_gif_notice() -> void:
+func _archive_gif(bytes: PackedByteArray, references: Array, metadata: Dictionary) -> Dictionary:
+	var issue := store.add_result(null, references, metadata, bytes)
+	return {"preview": Sprites.Decoder.decode(bytes), "issue": issue}
+
+
+func _gif_opened(receipt: Dictionary, id: String, from_history: bool) -> void:
+	if result_job.get("history_id") != id:
+		return
+	var preview: Dictionary = receipt.preview
+	if preview.has("error"):
+		_set_status(preview.error + " You can still save the original GIF.")
+		return
+	animation_preview = preview
+	_gif_seek.max_value = preview.frames.size() - 1
+	_gif_seek.set_value_no_signal(0)
+	var references: Array = result_job.get("images", [])
+	if not references.is_empty():
+		_before.show_picture(references[0])
+		_before_label.text = "Reference used for this animation"
 	_after_label.text = "Animation received" + (" · Simulated" if result_job.get("simulated", false) else "")
-	_set_status("Preview the animation. Accepting, changing size, and reopening from History use the pictures already returned.")
+	_show_gif_frame(0)
+	var issue: String = receipt.get("issue", "")
+	_set_status(issue if not issue.is_empty() else ("Opened from local History. No request was sent." if from_history else "Play the returned pictures or continue to local finishing. No new request is needed."))
 	_refresh_actions()
 
 
+func _show_gif_frame(index: int) -> void:
+	if animation_preview.is_empty() or index >= animation_preview.frames.size():
+		return
+	var frame: Dictionary = animation_preview.frames[index]
+	var extent: Vector2i = animation_preview.size
+	var plays: int = animation_preview.plays
+	_after.show_picture(frame.image)
+	var timing := "Picture %d of %d · %d × %d returned pixels · %d ms · %s" % [index + 1, animation_preview.frames.size(), extent.x, extent.y, frame.ms, "Repeats" if plays == 0 else ("Plays once" if plays == 1 else "Plays %d times" % plays)]
+	if result_job.has("frame_count"):
+		timing += "\nRequested %d pictures at %d ms · Finished %d × %d · %s" % [result_job.frame_count, result_job.frame_duration_ms, result_job.drawing_size.x, result_job.drawing_size.y, "Repeat" if result_job.get("requested_loop", true) else "Play once"]
+	_gif_info.text = timing
+
+
+func _play_gif(playing: bool) -> void:
+	_gif_playing = playing and not animation_preview.is_empty()
+	_gif_play.text = "Pause" if _gif_playing else "Play"
+	_gif_elapsed = 0.0
+	if _gif_playing:
+		_gif_plays = animation_preview.plays
+		if _gif_seek.value == _gif_seek.max_value:
+			_gif_seek.value = 0
+	set_process(_gif_playing or _work != null)
+
+
 func _review_gif() -> void:
-	if not animation_result.is_empty():
-		gif_requested.emit(animation_result, result_job)
+	if not animation_preview.is_empty():
+		_play_gif(false)
+		gif_requested.emit(animation_result, result_job.merged({"decoded": animation_preview}, true))
 
 
 func _history_saved(issue: String) -> void:
@@ -1176,7 +1345,21 @@ func _run_work(work: Callable, done: Callable) -> void:
 	_refresh_actions()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _gif_playing:
+		var index := int(_gif_seek.value)
+		_gif_elapsed += delta * 1000.0
+		if not is_visible_in_tree():
+			_play_gif(false)
+		elif _gif_elapsed >= maxi(10, animation_preview.frames[index].ms):
+			_gif_elapsed = 0.0
+			if _gif_seek.value < _gif_seek.max_value:
+				_gif_seek.value += 1
+			elif _gif_plays == 1:
+				_play_gif(false)
+			else:
+				_gif_plays = maxi(0, _gif_plays - 1)
+				_gif_seek.value = 0
 	if not _work:
 		return
 	if _work.is_alive():
@@ -1189,7 +1372,7 @@ func _process(_delta: float) -> void:
 	var done := _work_done
 	_work = null
 	_work_done = Callable()
-	set_process(false)
+	set_process(_gif_playing)
 	done.call(outcome)
 	_refresh_actions()
 
@@ -1296,10 +1479,10 @@ func _preview_placement() -> void:
 			placement_requested.emit(result, result_job)
 
 
-func mark_accepted(job: Dictionary, destination: String) -> void:
+func mark_accepted(job: Dictionary, destination: String, finished := Vector2i.ZERO) -> void:
 	var id: String = job.get("history_id", "")
 	if not id.is_empty():
-		store.accept_result(id, destination)
+		store.accept_result(id, destination, finished)
 
 
 func _edit_reusable() -> void:
@@ -1308,6 +1491,8 @@ func _edit_reusable() -> void:
 
 
 func _reject_result() -> void:
+	_play_gif(false)
+	animation_preview = {}
 	animation_result.clear()
 	result = null
 	prepared = null
@@ -1435,11 +1620,17 @@ func _restore_result(entry: Dictionary) -> void:
 		_reject_result()
 		result_job = entry.duplicate(true)
 		result_job.history_id = entry.id
-		var dimensions: Array = entry.get("drawing_size", [128, 128])
+		var dimensions: Array = entry.get("finished_size", entry.get("drawing_size", [128, 128]))
 		result_job.drawing_size = Vector2i(int(dimensions[0]), int(dimensions[1]))
+		var references: Array[Image] = []
+		for key: String in entry.get("sources", []):
+			var reference := store.open_image(key)
+			if reference:
+				references.append(reference)
+		result_job.images = references
 		animation_result = bytes
-		_show_gif_notice()
-		_set_status("Opened from local history. No request was sent.")
+		_set_status("Opening the saved GIF locally…")
+		_run_work(func() -> Dictionary: return {"preview": Sprites.Decoder.decode(bytes)}, _gif_opened.bind(entry.id, true))
 		return
 	var picture := store.open_image(entry.picture)
 	if picture == null:

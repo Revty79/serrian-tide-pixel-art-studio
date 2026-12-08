@@ -53,6 +53,14 @@
 
 - Use the verification commands in [README.md](README.md). For user-facing changes, smoke-test the actual desktop workflow where the environment permits. Report the commands run and their observed results.
 - Keep source, Godot project files, demonstration artwork sources, tests, documentation, and completion reports in the repository. Keep credentials, API keys, engine downloads, caches, build output, and test-generated artwork out of Git.
+- For Windows release refinements, verify the exact extracted portable package and place the requested ZIP directly on the owner's Windows Desktop. Record the location, size, and SHA-256.
+
+## Game-ready sprites and movements
+
+- Keep an approved character independently editable. Generated changes and movement pictures use a copy of that reference. Preserve the source artwork and keep local finishing reversible through previews and separate editable copies.
+- Preserve chosen finished dimensions throughout a workflow unless the user deliberately changes them. Keep the size of the visible character, the artwork canvas, the AI request, and the exported copy independent.
+- Plan complete actions with editable stages. Label pixel measurements as observations and leave identity, artistic consistency, and movement quality to the user's review.
+- Keep local finishing, playback, repair, and export independent of AI credits. Every online request requires explicit approval. Preserve optional contextual help in every workspace and use everyday language in new controls.
 - Keep the Windows program files separate from personal artwork, local libraries, recovery files, preferences, and optional AI models. Verify updates and destructive or network-dependent workflows using isolated test data.
 - After completing a refinement, put the verified portable Windows ZIP on the owner's Desktop as `Pixel Art Studio <version> - Portable.zip`. Verify the file and the extracted application, and record the exact location, size, and SHA-256.
 - Keep the [V1 requirements inventory](docs/v1-requirements.md) and [beginner guide](docs/beginner-guide.md) aligned with verified workflows.

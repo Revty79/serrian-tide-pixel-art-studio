@@ -89,10 +89,10 @@ func _build_header() -> void:
 	titles.add_child(_status)
 	_menu(row, "Start", [["New blank animation", "new"], ["Use current drawing", "drawing"], ["Choose layers from current drawing", "layers"], ["Open saved animation", "open"], ["Use a saved drawing or assembly", "artwork"], ["Use a picture", "picture"], ["Import a sprite sheet", "sheet_import"], ["Use timing from a sprite sheet", "sheet_companion"], ["Make an animation copy", "variation"]])
 	_button(row, "Save", "save", "Save the editable animation.", true)
-	_menu(row, "Export", [["Sprite sheet", "sheet_export"], ["Selected pictures as PNG", "export_frames"], ["Current movement as PNG pictures", "export_sequence"], ["Animated PNG", "export_animated"], ["Save a separate animation file", "save_as"]])
+	_menu(row, "Export", [["Review movement and export readiness", "review_movement"], ["Sprite sheet", "sheet_export"], ["Selected pictures as PNG", "export_frames"], ["Current movement as PNG pictures", "export_sequence"], ["Animated PNG", "export_animated"], ["Save a separate animation file", "save_as"]])
 	_button(row, "Guide", "guide", "Get help choosing which pieces and poses to start with.")
 	_button(row, "Sprite guide", "sprite_guide", "Start with a picture and prepare actual editable motion.")
-	_menu(row, "AI and GIF", [["Create an animation with AI", "generate_animation"], ["Open an animated GIF", "import_gif"], ["Make a smaller sprite copy", "reduce_detail"]])
+	_menu(row, "AI and GIF", [["Create an animation with AI", "generate_animation"], ["Choose approved character drawing…", "set_master"], ["Create another movement", "create_movement"], ["Repair the current picture…", "repair_picture"], ["Open an animated GIF", "import_gif"], ["Finish a sprite copy…", "reduce_detail"]])
 
 
 func _build_empty() -> void:
@@ -269,7 +269,7 @@ func _build_timeline() -> void:
 	var row := UI.row(column, 5)
 	_undo = _button(row, "Undo", "undo", "Undo the last animation change.")
 	_redo = _button(row, "Redo", "redo", "Restore the last undone animation change.")
-	_menu(row, "Pictures", [["Add blank picture at end", "blank"], ["Insert blank picture", "insert"], ["Make room for more poses", "between"], ["Duplicate selected pictures", "duplicate_frames"], ["Copy selected pictures", "copy_frames"], ["Paste pictures", "paste_frames"], ["Move current picture earlier", "frame_left"], ["Move current picture later", "frame_right"], ["Remove selected pictures", "delete_frames"]])
+	_menu(row, "Pictures", [["Add blank picture at end", "blank"], ["Insert blank picture", "insert"], ["Make room for more poses", "between"], ["Duplicate selected pictures", "duplicate_frames"], ["Copy selected pictures", "copy_frames"], ["Paste pictures", "paste_frames"], ["Move current picture earlier", "frame_left"], ["Move current picture later", "frame_right"], ["Reverse selected pictures", "reverse_frames"], ["Remove selected pictures", "delete_frames"]])
 	UI.spacer(row)
 	for item in [["First", "first"], ["Previous", "previous"], ["Next", "next"], ["Last", "last"]]:
 		_button(row, item[0], item[1], "Go to a different picture.")

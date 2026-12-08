@@ -4,6 +4,7 @@ const Artwork = preload("res://src/artwork.gd")
 const Convert = preload("res://src/picture_conversion.gd")
 const FIT := ["Keep proportions and add clear space", "Fill the space and crop the edges", "Stretch to the drawing size"]
 const MODES := ["Describe what I want to create", "Turn a picture into pixel art", "Improve existing artwork", "Change part of a picture", "Create variations", "Use reference artwork"]
+const EXIF_HEADER := [69, 120, 105, 102, 0, 0]
 
 
 static func open_picture(path: String) -> Dictionary:
@@ -12,16 +13,79 @@ static func open_picture(path: String) -> Dictionary:
 		return {"error": "The picture could not be read. Choose a PNG or JPEG on this computer."}
 	var bytes: PackedByteArray = read.bytes
 	var image: Image = Artwork.decode_png(bytes)
+	var orientation := 1
 	if image == null:
 		var size := jpeg_size(bytes)
 		if Artwork.valid_size(size) and Artwork.memory_available(Artwork.pixel_bytes(size) * 3):
 			var jpeg := Image.new()
 			if jpeg.load_jpg_from_buffer(bytes) == OK and jpeg.get_size() == size:
 				jpeg.convert(Image.FORMAT_RGBA8)
+				orientation = jpeg_orientation(bytes)
+				orient(jpeg, orientation)
 				image = jpeg
 	if image == null:
 		return {"error": "Choose a readable PNG or JPEG up to 4,096 pixels wide and tall. For a large picture, try closing other apps first."}
-	return {"image": image}
+	return {"image": image, "orientation": orientation}
+
+
+static func jpeg_orientation(bytes: PackedByteArray) -> int:
+	if bytes.size() < 4 or bytes[0] != 255 or bytes[1] != 216:
+		return 1
+	var at := 2
+	while at + 3 < bytes.size() and bytes[at] == 255:
+		while at < bytes.size() and bytes[at] == 255:
+			at += 1
+		if at + 2 >= bytes.size() or bytes[at] in [218, 217]:
+			break
+		var length := bytes[at + 1] * 256 + bytes[at + 2]
+		var end := at + 1 + length
+		if length < 2 or end > bytes.size():
+			break
+		var payload := at + 3
+		if bytes[at] == 225 and end - payload >= 14 and bytes.slice(payload, payload + 6) == PackedByteArray(EXIF_HEADER):
+			var value := _tiff_orientation(bytes, payload + 6, end)
+			if value != 0:
+				return value
+		at = end
+	return 1
+
+
+static func _tiff_orientation(bytes: PackedByteArray, start: int, end: int) -> int:
+	var little := bytes[start] == 73 and bytes[start + 1] == 73
+	if not little and (bytes[start] != 77 or bytes[start + 1] != 77):
+		return 0
+	if _tiff_number(bytes, start + 2, 2, little) != 42:
+		return 0
+	var offset := _tiff_number(bytes, start + 4, 4, little)
+	var table := start + offset
+	if offset < 8 or table + 2 > end:
+		return 0
+	var count := _tiff_number(bytes, table, 2, little)
+	if table + 2 + count * 12 > end:
+		return 0
+	for index in count:
+		var item := table + 2 + index * 12
+		if _tiff_number(bytes, item, 2, little) == 274 and _tiff_number(bytes, item + 2, 2, little) == 3 and _tiff_number(bytes, item + 4, 4, little) == 1:
+			var value := _tiff_number(bytes, item + 8, 2, little)
+			return value if value >= 1 and value <= 8 else 0
+	return 0
+
+
+static func _tiff_number(bytes: PackedByteArray, at: int, width: int, little: bool) -> int:
+	var value := 0
+	for index in width:
+		value = (value << 8) | int(bytes[at + (width - 1 - index if little else index)])
+	return value
+
+
+static func orient(image: Image, orientation: int) -> void:
+	if orientation in [2, 5, 7]:
+		image.flip_x()
+	match orientation:
+		3: image.rotate_180()
+		4: image.flip_y()
+		5, 8: image.rotate_90(COUNTERCLOCKWISE)
+		6, 7: image.rotate_90(CLOCKWISE)
 
 
 static func jpeg_size(bytes: PackedByteArray) -> Vector2i:

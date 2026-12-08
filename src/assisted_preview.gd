@@ -10,6 +10,12 @@ var allow_selection := false
 var pick_color := false
 var inspectable := false
 var freehand := false
+var backdrop := Color.TRANSPARENT
+var scenery: ImageTexture
+var comparison: ImageTexture
+var ground := -1
+var anchor := Vector2i(-1, -1)
+var crop_guide := Rect2i()
 var marks := {}
 var lines: Array[Vector2i] = []
 var _contour := PackedVector2Array()
@@ -114,7 +120,12 @@ func _draw() -> void:
 	if not _picture:
 		return
 	var detail := _picture_area()
-	draw_texture_rect(_checker, detail, true)
+	if scenery:
+		draw_texture_rect(scenery, detail, false)
+	elif backdrop.a > 0.0:
+		draw_rect(detail, backdrop)
+	else:
+		draw_texture_rect(_checker, detail, true)
 	var region := _visible_pixels(detail) if inspectable and Vector2i(_picture.get_size()) != _dimensions else Rect2i()
 	if region.has_area():
 		if _tile_region != region:
@@ -124,6 +135,19 @@ func _draw() -> void:
 		draw_texture_rect(_tile, Rect2(detail.position + Vector2(region.position) * tile_ratio, Vector2(region.size) * tile_ratio), false)
 	else:
 		draw_texture_rect(_picture, detail, false)
+	if comparison:
+		draw_texture_rect(comparison, detail, false, Color(1, 1, 1, 0.42))
+	var artwork_scale := detail.size / Vector2(_dimensions)
+	if ground >= 0:
+		var y := detail.position.y + (ground + 0.5) * artwork_scale.y
+		draw_line(Vector2(detail.position.x, y), Vector2(detail.end.x, y), Color("#eac47c"))
+	if anchor.x >= 0 and anchor.y >= 0:
+		var point := detail.position + (Vector2(anchor) + Vector2(0.5, 0.5)) * artwork_scale
+		draw_line(point - Vector2(4, 0), point + Vector2(4, 0), Color("#efaa66"))
+		draw_line(point - Vector2(0, 4), point + Vector2(0, 4), Color("#efaa66"))
+	if crop_guide.has_area():
+		var crop_at := detail.position + Vector2(crop_guide.position) * artwork_scale
+		draw_rect(Rect2(crop_at, Vector2(crop_guide.size) * artwork_scale), Color("#eac47c"), false)
 	if allow_selection and selection.has_area():
 		var ratio := detail.size / Vector2(_dimensions)
 		var marked := Rect2(detail.position + Vector2(selection.position) * ratio, Vector2(selection.size) * ratio)

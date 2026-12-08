@@ -229,7 +229,7 @@ static func _make_request(job: Dictionary) -> Dictionary:
 		endpoint = "edits"
 		data.images = []
 		for picture: Image in job.images:
-			var scaled := _upload_picture(picture)
+			var scaled := _upload_picture(picture, data.images.is_empty() and job.get("pixel_reference", false))
 			var uri := _png_url(scaled)
 			if uri.is_empty():
 				return {"error": "A reference picture could not be prepared. Try a smaller picture.", "unsent": true}
@@ -255,8 +255,12 @@ static func _make_request(job: Dictionary) -> Dictionary:
 	return {"endpoint": endpoint, "body": body}
 
 
-static func _upload_picture(picture: Image) -> Image:
+static func _upload_picture(picture: Image, enlarge_pixel_reference := false) -> Image:
 	var size := picture.get_size()
+	if enlarge_pixel_reference:
+		var multiple := mini(8, floori(512.0 / maxi(size.x, size.y)))
+		if multiple > 1:
+			return Art.fit_picture(picture, size * multiple, 2)
 	var scale := minf(1.0, float(MAX_REFERENCE_SIDE) / maxi(size.x, size.y))
 	if scale == 1.0:
 		return picture

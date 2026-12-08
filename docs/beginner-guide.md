@@ -69,11 +69,18 @@ To add a new AI pose, write one pose description and choose whether to use the c
 
 ### Ask for a complete movement
 
-1. Choose **Create an animation with AI** from Welcome or Animation Studio. Add a picture if you want the provider to follow that subject. An approved picture in Create Artwork also has an **Animate with AI** action.
-2. Describe the movement. Choose the direction, how many pictures the provider should try to make, and how long each should stay visible. **Keep the camera still** asks the provider to preserve framing and scale.
-3. Choose a style and level of artistic detail. Try **Simple retro pixel art** with simple details for a small sprite. Set rendering quality and generation size separately. GIF creation needs preview access for the selected online model.
-4. Review the request, the artwork being sent, and the amount the studio will set aside from your allowance. You decide whether to send it.
-5. Preview the returned animation. Use the finished-size presets or type your own dimensions. **Update local preview** processes all the pictures together. You can reduce colors or clear a chosen background color. Choose **Open editable animation** and use Save or Export.
+1. Start in **Create Artwork** with a description or a photo you can share. The studio reads JPEG orientation. Use **Rotate or flip original** to adjust the reference copy by hand. Choose the art style and detail, and set the finished size you want to save, such as 64 × 128. Rendering quality and AI generation size control the online request. Choose **Finish as sprite** to clean and size a separate copy.
+2. Open your approved still in **Draw Artwork**. In **Animate**, choose **Save approved character** and **Create an animation with AI**. The request uses the drawing's finished dimensions. To add onto an existing project, use **Animation Studio → AI and GIF → Choose approved character drawing**, then **Create another movement**.
+3. Choose a movement idea, name it, and specify the view and timing. **Review or edit movement stages** shows the planned action. For a walk, the two feet should take turns making contact. Set whether the action travels or repeats. **Choose what to preserve from the character** provides optional appearance instructions.
+4. Review the instructions, pictures being sent, and allowance. You can edit the full instructions and review the updated request before approving. A whole AI animation needs GIF preview access. When the GIF arrives, play it or jump to any picture. The returned dimensions and timing can differ from the request. Save the original GIF or retrieve it later in **History**.
+
+### Finish an editable sprite
+
+1. Choose **Continue to finishing** on a returned GIF. You can also use **AI and GIF → Finish a sprite copy** for a single picture, selected pictures, or chosen movements already open in Animation Studio.
+2. Try **Clear this color** with **Clear from outside edges**. It leaves enclosed matching details in place. **Clear matching color anywhere** can also remove those details. Use the original preview to pick a color or protect a rectangle, and adjust tolerance. Compare over black and white to see faint halos, then try **Remove edge halo**. **Reset areas and cleanup** brings the original pixels back into the preview.
+3. Use **Trim shared clear edges** or mark a crop to apply across the pictures. Add a clear margin if needed. Choose whether to match the reference's visible height or width, fit the available space, or keep your own scale. Use **Align to feet and center** for a grounded movement and check that wings, equipment, and jumps still have room. **Update local preview** applies the changes without using AI.
+4. Open the editable result. Use **Export → Review movement and export readiness** to check timing, visible bounds, transparency, and the last-to-first join. Review the appearance and action yourself. **Pictures** can reverse, move, duplicate, or add poses. **Repair the current picture** prepares a separate approval for AI help on one pose.
+5. Save a `.pixelmotion` file to keep all movements editable. Use **Export** for a sprite sheet, individual PNG files, or an animated PNG. The guides stay in the editable project.
 
 ### Track your own artwork goals
 

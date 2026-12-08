@@ -150,6 +150,7 @@ func _ready() -> void:
 	_animation.install(content)
 	_assisted.pose_requested.connect(_animation.preview_pose)
 	_assisted.gif_requested.connect(_animation.preview_ai_gif)
+	_assisted.finish_picture_requested.connect(_animation.finish_still)
 	_assisted.save_gif_requested.connect(_animation.save_original_gif)
 	_assisted.animate_requested.connect(_animate_picture)
 	_specialty = Specialty.new()
@@ -550,8 +551,17 @@ func _request(action: String) -> void:
 	match action:
 		"animate": _animation.from_drawing(document)
 		"ai_animation":
-			_open_ai_animation()
+			if not _assisted.active.is_empty() or _assisted._work:
+				_assisted._set_status("Wait for the current request before using another drawing.")
+				return
+			_show_workspace("Create Artwork")
+			_assisted.start_animation(document.dimensions)
 			_share_current_drawing()
+			_assisted._creation.character_name.text = document.title
+		"save_approved_character":
+			_choose_file("Save approved character as an editable drawing", ART_FILTER, FileDialog.FILE_MODE_SAVE_FILE,
+				_save_to.bind(Callable()), _file_stem(document.title if document.title != "Untitled" else "Approved character") + ".pixelstudio")
+		"finish_still": _animation.finish_still(document.composite(), {"drawing_size": document.dimensions, "source_path": document.path, "character_name": document.title})
 		"sprite_use": _open_sprite_drawing(document)
 		"sprite_return": _return_sprite_copy()
 		"keep_frame": _animation.keep_frame()
