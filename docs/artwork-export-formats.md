@@ -1,0 +1,55 @@
+# Artwork export formats
+
+Choose **Artwork Library → Export selected** or open **File → Prepare artwork for export** in the drawing, character, animation, and specialized studios. Select a group or individual items. Review the proposed output names before saving. File names may use `{name}`, `{index}`, `{type}`, or `{project}`. The export subfolder may use `{project}`. **Keep both** adds a numbered ending to a conflicting group. **Skip** keeps the group already present. **Review which files to replace** lists existing destinations for confirmation. Known source, revision, and companion files are protected in every mode.
+
+## Pictures, layers, and animation
+
+| Choice | Files and behavior |
+| --- | --- |
+| Finished PNG | Exact RGBA pixels at the selected dimensions. Nearest-neighbor resizing preserves hard pixel edges. |
+| JPEG | Fills clear areas with your color and supports 1–100 quality. Small changes in color are part of JPEG compression. |
+| WebP | Choose lossless for original colors and transparency, or select quality for smaller files. |
+| Separate layers | Transparent PNG per layer, including hidden layers. The companion records names, visibility and opacity separately. |
+| Editable artwork | Copies the original editable file and its revision metadata. |
+| Individual animation pictures | Transparent PNGs and `.frames.json` with movement, direction, frame number, origin, baseline, and milliseconds. |
+| Sprite sheets | Transparent PNG pages with the chosen padding, spacing, columns and rows. The companion records actual page sizes and clipping rectangles. |
+| Animated PNG | Preserves full color, gradual transparency, loop settings, and frame timing. Exports movements separately. |
+
+An optional finished-image companion lists actual output sizes, file bytes, and whether the chosen settings preserve alpha. Enter up to six explicit sizes for still pictures. Animation uses the first size. Tiles and sections keep their own pixel dimensions. GIF and animated WebP would need a separately verified encoder. The existing animated output is APNG. [Godot Image encoding API](https://docs.godotengine.org/en/4.5/classes/class_image.html)
+
+## Godot
+
+The Godot profile writes PNG sheets, the generic version 1 timing companion, and `pixel-studio-import.gd`. Copy them together into your project. Add an AnimatedSprite2D and call the reader with the path to the companion. Use the returned `frames` as its SpriteFrames resource and a returned movement's `key` with `play()`. Origin and baseline remain in the returned metadata, where your project can apply them. Use nearest texture filtering for crisp pixels. The reader accepts up to 64 pages with a 256 MiB decoded texture allowance. Tile connections and interface regions use the generic companions described below. [Godot SpriteFrames](https://docs.godotengine.org/en/4.5/classes/class_spriteframes.html) · [Godot AtlasTexture](https://docs.godotengine.org/en/4.5/classes/class_atlastexture.html)
+
+```gdscript
+var reader = load("res://art/pixel-studio-import.gd")
+var result: Dictionary = reader.sprite_frames("res://art/keeper.frames.json")
+if not result.has("error"):
+    $AnimatedSprite2D.sprite_frames = result.frames
+    $AnimatedSprite2D.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    $AnimatedSprite2D.play(result.movements[0].key)
+```
+
+## Phaser
+
+The Phaser profile writes PNG pages, JSON Hash texture atlases and a `.phaser-animations.json` descriptor. Read its `atlases` entries and call `this.load.atlas(entry.key, entry.image, entry.data)` in `preload` using paths relative to your game. Once loaded, `this.anims.fromJSON(data)` creates the named movements. Each frame has a 20 ms base at 50 frames per second plus the authored remainder in the frame's duration field. The atlas records normalized origin coordinates. The generic timing companion retains the original pixel origin, direction names, and baseline. Load tile PNGs and companion information using your game's own tile settings. The local example test runs the Phaser 3.90 loader and animation manager. [Phaser texture atlas loader](https://docs.phaser.io/api-documentation/class/loader-loaderplugin#atlas) · [Phaser animation frame data](https://docs.phaser.io/api-documentation/typedef/types-animations#jsonanimationframe)
+
+## Website artwork
+
+The Website profile offers PNG, JPEG, WebP, APNG, and optional CSS examples. Pick finished image dimensions and inspect the resulting file sizes. Apply a `texture-…` CSS class for repeated textures. Apply a `panel-…` class for a sliced border, keeping the PNG beside the CSS. A common edge and center mode includes the center in the CSS example. For independent repeat and stretch regions, use the region companion or the separately rendered panel at the dimensions you need. [MDN border-image](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/border-image)
+
+## Atlas-ready interchange folder
+
+The Atlas-ready profile produces a folder with a version 1 `atlas-manifest.json` whose `format` is `pixel-art-studio-atlas-interchange`. Each entry includes its catalog identity, name, artwork type, dimensions where available, origin, physical scale notes where recorded, tags, description, and relative paths to the emitted files. Keep the manifest and files together. This is an independently readable interchange format for future integration.
+
+- Tile sheets use the existing `.tiles.json` format. The companion specifies the sheet name and size, tile dimensions, each tile rectangle, and the four connection labels in top, right, bottom, left order. Animated tiles have separate APNGs and original millisecond timings in the root manifest.
+- Sections use `.sections.json`. It records each logical footprint, section position, editable drawing file, PNG file, and original drawing dimensions. A detailed regional image can use more pixels than its footprint. Touching pairs, uncovered area, and overlap counts are retained.
+- Objects, buildings, map icons, and overview pictures may be standalone sources or entries in a specialized collection. Optional `.regions.json` files record corner thicknesses and repeat or stretch choices for interface artwork.
+
+The independent validation command checks PNG sizes, tile rectangles, shared section relationships, image footprints, and animated tile timings.
+
+```powershell
+python tests/verify_artwork_package.py atlas '<export folder>/atlas-manifest.json'
+```
+
+The shared section, tile, and region companion formats are documented in the previous milestone. [Pass 8 file formats](pass-8-completion.md)

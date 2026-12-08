@@ -94,6 +94,15 @@ From **Welcome**, choose a creative goal. The **More studios** menu also opens a
 
 **Save collection** writes a portable `.pixelcollection` file that contains the artwork, layers, test setup, and optional colors and style notes. **Keep in collection** updates the selected tile, section, or picture after editing it in Draw Artwork. **Save** in Draw Artwork can still write a separate drawing. Shared notes are available across the studios in the same collection. Online requests still ask before uploading or spending, and offline generation uses the model installed on the current computer. [Pass 8 formats, limits, and walkthroughs](docs/pass-8-completion.md)
 
+## Find, organize, and export artwork
+
+Open **Artwork Library** or choose **Find my artwork** from Welcome. Saved artwork appears as a linked file. Use **Add artwork** or **Add a folder of artwork** to find older files, pictures, and animations. You can put the same artwork in several projects and collections. Removing a membership leaves the file in place.
+
+1. Choose **New project** and give it a name. Add collections to organize the work. **Project preferences** can save colors, a cover, references, a viewpoint, and suggested sizes. **Artwork actions** can set a favorite, archive an item, keep a named revision, or make a separate editable copy.
+2. Search by name or tags. Use **Filters** for details such as source, artwork type, size, and date added. Select several items and choose **Compare selected** to see them side-by-side.
+3. Choose **Export selected** or **File → Prepare artwork for export** in a creation studio. Choose the files, destination, sizes, and profile. Review the names before writing. PNG and lossless WebP preserve clear areas. JPEG uses your chosen background. Godot and Phaser animation profiles include timing and frame metadata. The Atlas-ready profile writes a documented folder for an independent reader. [Export formats and engine examples](docs/artwork-export-formats.md)
+4. Use **Move & back up** to save a portable project or confirm a backup. Copy the package to another computer, then select **Import artwork package** or **Restore a backup**. Review the contents and choose a separate library or add independent copies. [Package format and transfer guide](docs/portable-artwork-packages.md)
+
 ## Verify the studio
 
 Run these commands from the repository root with the console executable from the same Godot archive.
@@ -109,6 +118,7 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_6.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_7.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_8.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_9.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_3.gd --quit-after 900 -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_4.gd --quit-after 2700 -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_5.gd -- --desktop
@@ -119,6 +129,8 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_7.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_8.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_8.gd -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_9.gd -- --desktop --large
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_9.gd -- --desktop
 ```
 
-See the [Pass 8 completion report and desktop captures](docs/pass-8-completion.md), [Pass 7 report](docs/pass-7-completion.md), [Pass 6 report](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).
+See the [Pass 9 completion report and desktop captures](docs/pass-9-completion.md), [Pass 8 report](docs/pass-8-completion.md), [Pass 7 report](docs/pass-7-completion.md), [Pass 6 report](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).

@@ -24,6 +24,8 @@ Pass 7 adds Animation Studio for hand-drawn frames and motion built from artwork
 
 Pass 8 adds Terrain, Tileset, Connected Sections, Building, Character, Creature, Equipment, Object, Effects, and Icon & Interface workspaces. Users can check repeats and clean up joins, label tiles and test the connections, compare independently editable sections, and mark which parts of a frame preserve their pixels when resized. Goal-specific guidance and previews use the existing drawing, component, animation, and AI tools. A portable collection stores related editable artwork, positions, and optional style notes. See the [Pass 8 completion report](pass-8-completion.md).
 
+Pass 9 adds a unified local catalog with named projects, nested collections, searchable notes, favorites, archives, named revisions, and independent variations. Export profiles prepare finished artwork for general use, Godot, Phaser, websites, and a versioned Atlas-ready interchange folder. Verified backup and transfer packages contain editable files and catalog organization. See the [Pass 9 completion report](pass-9-completion.md).
+
 ## Drawing engine delivered in Pass 3
 
 Each side can range independently from 1 through 4,096 pixels. The drawing presets include 2,048 and 4,096 pixels. The controls keep the following operations separate.
@@ -53,4 +55,4 @@ The [Pass 3 completion report](pass-3-completion.md) records measured Windows ex
 
 ## Future artwork tools
 
-Engine-specific export profiles and comprehensive asset management remain future work. Connected artwork sections use user-chosen positions and footprints. The standalone studio keeps each drawing editable and uses local files.
+Production refinement and owner usability review follow the authorized prototype passes. Connected artwork sections use user-chosen positions and footprints. The standalone studio keeps each drawing editable and uses local files.

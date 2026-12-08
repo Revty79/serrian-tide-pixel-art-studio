@@ -17,6 +17,7 @@ const Motion = preload("res://src/animation_project.gd")
 const Specialty = preload("res://src/specialty_workflow.gd")
 const SpecialtyView = preload("res://src/specialty_view.gd")
 const Collection = preload("res://src/specialty_project.gd")
+const ArtworkManager = preload("res://src/library_workflow.gd")
 
 const PRESETS := [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const PROJECT_EXTENSION := "pixelstudio"
@@ -32,6 +33,7 @@ var preferences_path := "user://workspace.cfg"
 var creation_history_path := "user://creation-history"
 var offline_ai_path := "user://offline-ai"
 var component_library_path := "user://reusable-artwork"
+var artwork_library_path := "user://artwork-index"
 var _editor: Editor
 var _character: Character
 var _construction: ConstructionView
@@ -40,6 +42,7 @@ var _layer_work: LayerWorkflow
 var _components: Components
 var _animation: AnimationWorkflow
 var _specialty: Specialty
+var _library: ArtworkManager
 var _studios_menu: MenuButton
 var _fashion_custom := false
 var _welcome: ScrollContainer
@@ -125,6 +128,10 @@ func _ready() -> void:
 	_specialty.install(content)
 	_components.collection_piece_requested.connect(_specialty.keep_library_object)
 	_assisted.specialty_requested.connect(_return_to_specialty)
+	_library = ArtworkManager.new()
+	_library.studio = self
+	add_child(_library)
+	_library.install(content, artwork_library_path)
 	_show_workspace("Welcome")
 
 
@@ -188,6 +195,8 @@ func _populate_file_menu() -> void:
 		]
 	elif _workspace != "Draw Artwork":
 		options[1] = ["Open saved work", "open_any"]
+	if _workspace in ["Draw Artwork", "Animation Studio", "Original Character", "Fashion Studio"] or SpecialtyView.GOALS.has(_workspace):
+		options.append(["Prepare artwork for export…", "unified_export"])
 	for option in options:
 		_file_menu.add_item(option[0])
 		_file_actions.append(option[1])
@@ -209,7 +218,7 @@ func _build_navigation(parent: Node) -> void:
 	var tabs := UI.row(UI.margin(bar, 8, 3, 8, 3), 2)
 	var group := ButtonGroup.new()
 	group.allow_unpress = true
-	var workspaces := ["Draw Artwork", "Create Artwork", "Original Character", "Fashion Studio", "Animation Studio", "Asset Library"]
+	var workspaces := ["Draw Artwork", "Create Artwork", "Original Character", "Fashion Studio", "Animation Studio", "Asset Library", "Artwork Library"]
 	for workspace in workspaces:
 		var action := _components_browse if workspace == "Asset Library" else _show_workspace.bind(workspace)
 		var button := UI.button("Reusable artwork" if workspace == "Asset Library" else workspace, "Open %s." % workspace, action, "ghost")
@@ -260,6 +269,7 @@ func _build_welcome(parent: Node) -> void:
 	var animate := UI.button("Make an animation", "Draw a sequence of pictures or move separate artwork pieces.", _show_workspace.bind("Animation Studio"), "ghost")
 	animate.name = "WelcomeAnimation"
 	actions.add_child(animate)
+	actions.add_child(UI.button("Find my artwork", "Organize saved artwork and prepare finished exports.", _show_workspace.bind("Artwork Library"), "ghost"))
 	var files := UI.row(intro, 6)
 	var character_button := UI.button("Create an original character", "Start from an empty page and build an editable body shape.", _show_workspace.bind("Original Character"), "ghost")
 	character_button.name = "WelcomeOriginal"
@@ -343,6 +353,7 @@ func _show_workspace(workspace: String, animation_resume := false) -> void:
 	_character.visible = workspace == "Fashion Studio" and not _fashion_custom
 	_construction.visible = workspace == "Original Character"
 	_specialty.view.visible = SpecialtyView.GOALS.has(workspace)
+	_library.view.visible = workspace == "Artwork Library"
 	_assisted.show_specialty_return(not _specialty.view.workspace.is_empty())
 	_components.view.visible = workspace == "Asset Library"
 	_animation.view.visible = workspace == "Animation Studio"
@@ -353,6 +364,8 @@ func _show_workspace(workspace: String, animation_resume := false) -> void:
 		_components.view.refresh()
 	if _specialty.view.visible:
 		_specialty.visit(workspace)
+	if _library.view.visible:
+		_library.visit()
 	_specialty.configure_editor(document)
 	for item in _workspace_buttons:
 		_workspace_buttons[item].set_pressed_no_signal(item == workspace)
@@ -1086,6 +1099,8 @@ func _save_preferences() -> void:
 
 
 func _remember(file_path: String, title: String, kind: String) -> void:
+	if _library and (not preferences_path.is_empty() or artwork_library_path != "user://artwork-index"):
+		_library.remember(file_path, title)
 	_recent = _recent.filter(func(entry: Dictionary) -> bool: return not _same_path(file_path, entry.path))
 	_recent.push_front({"path": file_path, "title": title, "kind": kind})
 	if _recent.size() > 5:
@@ -1245,6 +1260,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _workspace_action(action: String) -> void:
+	if action == "unified_export":
+		_library.export_from(_workspace)
+		return
+	if _workspace == "Artwork Library" and action in ["open", "open_any", "new"]:
+		_library.action("add" if action in ["open", "open_any"] else "project")
+		return
 	if _workspace == "Animation Studio":
 		_animation.action(action)
 	elif SpecialtyView.GOALS.has(_workspace) and action != "open_any":

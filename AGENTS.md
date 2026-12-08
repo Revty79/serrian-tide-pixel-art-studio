@@ -25,6 +25,9 @@
 - Keep specialized studios connected to the shared drawing, reusable artwork, AI, and animation tools. Guide users through a creative task and allow them to start with any subject, proportions, view, or style.
 - Keep terrain tests temporary and keep independently editable sections separate from their arrangement. Distinguish tile sizes, artwork sizes, overview positions, intended size, display sizes, and finished exports. Report missing transitions and uncovered or overlapping artwork honestly.
 - Store the layers, references, test arrangements, and resize regions needed to reopen a collection independently. Preview wraparound joins, connections, and interface sizes before users export copies. Preserve the 4,096-pixel drawing limit and measure the cost of new operations.
+- Keep library organization separate from editable pixels. Projects and collections can link to the same artwork. Make separate files for independent variations and approved restores.
+- Preview names, sizes, warnings, and conflicts before export. Treat project preferences as suggestions. Verify engine-specific output in an independent consumer and describe any generic companions accurately.
+- Keep artwork transfers and backups local and independently verifiable. Check file types, paths, sizes, and checksums before restoring. Keep account data, AI packages, and hardware settings out of artwork packages.
 
 ## Online and offline artwork assistance
 

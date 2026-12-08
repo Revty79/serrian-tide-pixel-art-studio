@@ -57,7 +57,7 @@ static func layout(extent: Vector2i, count: int, options: Dictionary) -> Diction
 	return {"cell": cell, "padding": padding, "gap": gap, "columns": columns, "rows": rows, "per_page": columns * rows, "fixed": fixed, "by_columns": by_columns}
 
 
-static func render_sheet(extent: Vector2i, pictures: Array[Dictionary], plan: Dictionary, page: int, opaque: bool) -> Dictionary:
+static func render_sheet(extent: Vector2i, pictures: Array[Dictionary], plan: Dictionary, page: int, opaque: bool, background := Color.WHITE) -> Dictionary:
 	var columns: int = plan.columns
 	var rows: int = plan.rows
 	var start: int = page * plan.per_page
@@ -75,7 +75,7 @@ static func render_sheet(extent: Vector2i, pictures: Array[Dictionary], plan: Di
 		return {"error": "This sheet needs more memory. Split it into smaller sheets or export the pictures individually."}
 	var sheet := Artwork.blank(dimensions)
 	if opaque:
-		sheet.fill(Color.WHITE)
+		sheet.fill(background)
 	var frames: Array[Dictionary] = []
 	for index in count:
 		var job := pictures[start + index]
@@ -107,7 +107,7 @@ static func sheet_names(path: String, count: int) -> Array[String]:
 	return result
 
 
-static func save_sheet(path: String, extent: Vector2i, pictures: Array[Dictionary], plan: Dictionary, opaque: bool, guides: Dictionary) -> String:
+static func save_sheet(path: String, extent: Vector2i, pictures: Array[Dictionary], plan: Dictionary, opaque: bool, guides: Dictionary, background := Color.WHITE) -> String:
 	var paths := sheet_names(path, ceili(float(pictures.size()) / int(plan.per_page)))
 	var companion := path.get_basename() + MANIFEST
 	if paths.size() > 1 and (paths.any(func(file: String) -> bool: return FileAccess.file_exists(file)) or FileAccess.file_exists(companion)):
@@ -117,7 +117,7 @@ static func save_sheet(path: String, extent: Vector2i, pictures: Array[Dictionar
 	manifest.origin = Details.packed(Vector2i((Vector2(Details.pair(guides.get("origin"))) * scale).round()))
 	manifest.ground = roundi(float(guides.get("ground", 0)) * scale.y)
 	for page in paths.size():
-		var report := render_sheet(extent, pictures, plan, page, opaque)
+		var report := render_sheet(extent, pictures, plan, page, opaque, background)
 		if report.has("error"):
 			return report.error
 		var image: Image = report.image
@@ -312,9 +312,12 @@ static func _numbers() -> StreamPeerBuffer:
 
 # Reuse Godot's lossless PNG compressor. APNG wraps the same IDAT data with
 # timing and sequence chunks defined by the W3C PNG specification.
-static func save_animated(path: String, extent: Vector2i, pictures: Array[Dictionary], loop: bool) -> String:
+static func save_animated(path: String, extent: Vector2i, pictures: Array[Dictionary], loop: bool, output_size := Vector2i.ZERO, background := Color.TRANSPARENT) -> String:
 	if pictures.is_empty() or pictures.size() > Project.MAX_FRAMES:
 		return "Export one movement at a time as an animated PNG."
+	var target := extent if output_size == Vector2i.ZERO else output_size
+	if not Artwork.valid_size(target):
+		return "Choose an output size from 1 to 4,096 pixels per side."
 	var writing := Artwork.write_atomic(path, func(file: FileAccess) -> Error:
 		file.big_endian = true
 		file.store_buffer(PackedByteArray([137, 80, 78, 71, 13, 10, 26, 10]))
@@ -326,6 +329,16 @@ static func save_animated(path: String, extent: Vector2i, pictures: Array[Dictio
 			var image := Render.picture(item.movement, item.index, extent)
 			if not image:
 				return ERR_OUT_OF_MEMORY
+			if target != extent or background.a > 0:
+				if not Artwork.memory_available(Artwork.pixel_bytes(target) * 3):
+					return ERR_OUT_OF_MEMORY
+				if target != extent:
+					image.resize(target.x, target.y, Image.INTERPOLATE_NEAREST)
+				if background.a > 0:
+					var flat := Artwork.blank(target)
+					flat.fill(background)
+					flat.blend_rect(image, Rect2i(Vector2i.ZERO, target), Vector2i.ZERO)
+					image = flat
 			var parts := _png_parts(image)
 			if parts.is_empty():
 				return ERR_CANT_CREATE
@@ -341,7 +354,7 @@ static func save_animated(path: String, extent: Vector2i, pictures: Array[Dictio
 			var control := _numbers()
 			control.put_u32(order)
 			order += 1
-			for number in [extent.x, extent.y, 0, 0]:
+			for number in [target.x, target.y, 0, 0]:
 				control.put_u32(number)
 			control.put_u16(item.ms)
 			control.put_u16(1000)
