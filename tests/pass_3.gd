@@ -23,6 +23,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_folder)
 	print("Pass 3 output folder: %s" % _folder)
 	var studio = Studio.instantiate()
+	studio.personal_folder = _folder.path_join("test-profile")
 	studio.preferences_path = ""
 	root.add_child(studio)
 	await process_frame

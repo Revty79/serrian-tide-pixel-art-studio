@@ -4,7 +4,7 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract **Pixel Art Studio 1.4.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.4.0 completion and package receipt](docs/v2-game-ready-sprites.md).
+Extract **Pixel Art Studio 1.5.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.5.0 verification and package receipt](docs/v2-character-production.md).
 
 ## Learn or plan an artwork project
 
@@ -13,6 +13,8 @@ Extract **Pixel Art Studio 1.4.0 - Portable.zip** from the Windows Desktop and d
 - Open a drawing, animation, or Artwork Library project and choose **Creative checklists** to track your own tasks. **Artwork readiness** reviews measurable details before export. A portable library project can carry its project checklist.
 
 ## Turn a picture into an animated sprite
+
+Open **Character Production** from Welcome or **More studios** to see an editable character project and its movements by direction. Choose an approved drawing and optional directional drawings. Drag timeline pictures to reorder them, or disable a picture to leave it out of playback and the default export. **Preview finished game artwork** displays the sprite without guides. [Movement templates](docs/movement-templates.md)
 
 In **Animation Studio**, choose **Create an animation with AI**, **Animate existing artwork pieces**, or **Draw animation pictures manually**. A whole AI movement uses the selected provider's GIF preview access. Choose an editable movement plan, specify a view and timing, and review each online request before sending. A returned GIF shows its first picture and actual timing. Play or scrub the returned pictures, choose **Continue to finishing**, or save the original GIF. **History** brings back the GIF and reference locally.
 
@@ -28,12 +30,12 @@ Select **Quick start** in the app or read the [beginner guide](docs/beginner-gui
 
 ## Run the source project
 
-Double-click **Launch Pixel Art Studio.cmd** in the repository. On a new development computer, extract the standard Godot 4.5.2 Windows x86-64 build into `.tools`, including its console executable for the verification commands. [Godot 4.5.2 downloads](https://godotengine.org/download/archive/4.5.2-stable/)
+Double-click **Launch Pixel Art Studio.cmd** in the repository to use its isolated developer profile. On a new development computer, extract the standard Godot 4.5.2 Windows x86-64 build into `.tools`, including its console executable for the verification commands. [Godot 4.5.2 downloads](https://godotengine.org/download/archive/4.5.2-stable/)
 
 From the repository folder on any Windows computer, you can also launch the project from PowerShell.
 
 ```powershell
-& '.\.tools\Godot_v4.5.2-stable_win64.exe' --path .
+& '.\.tools\Godot_v4.5.2-stable_win64.exe' --path . -- --artwork-home "$(Get-Location)\build\development-profile"
 ```
 
 ## Create an original character
@@ -44,9 +46,11 @@ From the repository folder on any Windows computer, you can also launch the proj
 
 ## Create artwork from an idea or picture
 
+- Open **Manage AI Providers** in Create Artwork to choose a provider and see its current model, features, credentials, and allowance. Existing offline models stay available. Each paid request has its own review. [Provider setup and capability matrix](docs/ai-providers.md)
+
 - Open **Create Artwork** from Welcome or the drawing editor. Describe any subject, or choose **Help me describe it** for a short, optional guide. **More choices** adds a style, viewpoint, lighting, colors, a background, or how you plan to use the picture.
 - For a local conversion, choose **Turn a picture into pixel art** and open a PNG or JPEG. Start with **Keep original detail** and **Keep original colors**. Choose a starting style or set the conversion width and height, number of colors, and finished dimensions yourself. Use **More conversion controls** to protect colors, change edges, or add other optional adjustments. Preview and compare both pictures before opening the result. [Picture conversion walkthrough](docs/beginner-guide.md#use-a-picture-a-description-or-an-optional-helper)
-- To use the optional online service, open **OpenAI setup**. Create an API key in your developer account, connect it for the session, and set a local monthly allowance. The studio keeps the key in memory for the session. It shows what will be sent and asks before charging can occur. API billing and any available credits are managed in the OpenAI developer account.
+- To use OpenAI, choose it in **Manage AI Providers**. Connect your developer key for this session or remember it with Windows protection, and set an OpenAI allowance. The studio shows what will be sent and asks before charging can occur. OpenAI account usage shows the actual charges.
 - To edit part of a picture, select **Change part of a picture** and drag a rectangle over the original preview. **Protect outside selection** preserves surrounding pixels when you accept the result. Compare the pictures, then choose **Open as new drawing** or **Add as layer**. **History** opens stored results without another request. [OpenAI API keys](https://platform.openai.com/api-keys)
 
 ## Build a picture in layers
@@ -165,6 +169,8 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_game_sprites.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/v2_game_sprites.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/v2_game_sprites.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_character_production.gd
+python -B tests/v15_index_cleanup.py
 ```
 
 See the [Pass 9 completion report and desktop captures](docs/pass-9-completion.md), [Pass 8 report](docs/pass-8-completion.md), [Pass 7 report](docs/pass-7-completion.md), [Pass 6 report](docs/pass-6-completion.md), [Pass 5 report](docs/pass-5-completion.md), [Pass 4 report](docs/pass-4-completion.md), [Pass 3 report](docs/pass-3-completion.md), [Pass 2 report](docs/pass-2-completion.md), and [Pass 1 report](docs/pass-1-completion.md).

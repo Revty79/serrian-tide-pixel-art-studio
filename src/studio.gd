@@ -25,6 +25,7 @@ const Learning = preload("res://src/studio_learning.gd")
 const Lessons = preload("res://src/academy_lessons.gd")
 const ChecklistView = preload("res://src/checklist_view.gd")
 const Readiness = preload("res://src/artwork_readiness.gd")
+const CharacterProduction = preload("res://src/character_production.gd")
 
 const PRESETS := [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const PROJECT_EXTENSION := "pixelstudio"
@@ -50,6 +51,7 @@ var _assisted: AssistedView
 var _layer_work: LayerWorkflow
 var _components: Components
 var _animation: AnimationWorkflow
+var _character_production: CharacterProduction
 var _specialty: Specialty
 var _library: ArtworkManager
 var _recovery: Recovery
@@ -61,6 +63,7 @@ var _workspace_buttons: Dictionary = {}
 var _workspace := ""
 var _folder := ""
 var _recent: Array[Dictionary] = []
+var approved_sources := {}
 var _recent_list: VBoxContainer
 var _tips := true
 var _file_menu: PopupMenu
@@ -79,7 +82,10 @@ var _hint_strip: Label
 
 
 func _ready() -> void:
-	_configure_data_home()
+	if not _configure_data_home():
+		push_error("The specified artwork profile could not be opened.")
+		get_tree().quit(2)
+		return
 	theme = UI.make_theme()
 	get_tree().auto_accept_quit = false
 	get_window().min_size = Vector2i(980, 685)
@@ -87,7 +93,7 @@ func _ready() -> void:
 		DisplayServer.set_icon(UI.icon("brand").get_image())
 	_folder = (personal_folder if not personal_folder.is_empty() else OS.get_user_data_dir()).path_join("Artwork")
 	if DirAccess.make_dir_recursive_absolute(_folder) != OK:
-		_folder = OS.get_user_data_dir()
+		_folder = personal_folder if not personal_folder.is_empty() else OS.get_user_data_dir()
 	_load_preferences()
 	var backdrop := ColorRect.new()
 	backdrop.color = UI.BACK
@@ -148,6 +154,10 @@ func _ready() -> void:
 	_animation.studio = self
 	add_child(_animation)
 	_animation.install(content)
+	_character_production = CharacterProduction.new()
+	_character_production.name = "CharacterProduction"
+	_character_production.studio = self
+	content.add_child(_character_production)
 	_assisted.pose_requested.connect(_animation.preview_pose)
 	_assisted.gif_requested.connect(_animation.preview_ai_gif)
 	_assisted.finish_picture_requested.connect(_animation.finish_still)
@@ -185,19 +195,28 @@ func _ready() -> void:
 	_recovery.configure("" if preferences_path.is_empty() and recovery_path == "user://recovery" else recovery_path, _recover_button)
 
 
-func _configure_data_home() -> void:
+func _configure_data_home() -> bool:
 	var args := OS.get_cmdline_user_args()
 	var index := args.find("--artwork-home")
 	var folder := personal_folder if not personal_folder.is_empty() else (args[index + 1] if index >= 0 and index + 1 < args.size() else "")
+	if personal_folder.is_empty() and index < 0:
+		return true
 	if not folder.is_absolute_path() or DirAccess.make_dir_recursive_absolute(folder) != OK:
-		return
+		return false
 	personal_folder = folder.simplify_path()
-	preferences_path = personal_folder.path_join("workspace.cfg")
-	creation_history_path = personal_folder.path_join("creation-history")
-	offline_ai_path = personal_folder.path_join("offline-ai")
-	component_library_path = personal_folder.path_join("reusable-artwork")
-	artwork_library_path = personal_folder.path_join("artwork-index")
-	recovery_path = personal_folder.path_join("recovery")
+	if preferences_path == "user://workspace.cfg":
+		preferences_path = personal_folder.path_join("workspace.cfg")
+	if creation_history_path == "user://creation-history":
+		creation_history_path = personal_folder.path_join("creation-history")
+	if offline_ai_path == "user://offline-ai":
+		offline_ai_path = personal_folder.path_join("offline-ai")
+	if component_library_path == "user://reusable-artwork":
+		component_library_path = personal_folder.path_join("reusable-artwork")
+	if artwork_library_path == "user://artwork-index":
+		artwork_library_path = personal_folder.path_join("artwork-index")
+	if recovery_path == "user://recovery":
+		recovery_path = personal_folder.path_join("recovery")
+	return true
 
 
 func _build_top_bar(parent: Node) -> void:
@@ -260,7 +279,7 @@ func _populate_file_menu() -> void:
 			["Save character as…", "save_as"], ["Save finished image", "export"],
 			["Duplicate character", "duplicate"], ["Make a drawing copy", "draw"],
 		]
-	elif _workspace == "Animation Studio":
+	elif _workspace in ["Animation Studio", "Character Production"]:
 		options = [
 			["New blank animation", "new"], ["Open editable animation", "open"],
 			["Save editable animation", "save"], ["Save animation as…", "save_as"],
@@ -280,7 +299,7 @@ func _populate_file_menu() -> void:
 		]
 	elif _workspace != "Draw Artwork":
 		options[1] = ["Open saved work", "open_any"]
-	if _workspace in ["Draw Artwork", "Animation Studio", "Original Character", "Fashion Studio"] or SpecialtyView.GOALS.has(_workspace):
+	if _workspace in ["Draw Artwork", "Animation Studio", "Character Production", "Original Character", "Fashion Studio"] or SpecialtyView.GOALS.has(_workspace):
 		options.append(["Prepare artwork for export…", "unified_export"])
 	for option in options:
 		_file_menu.add_item(option[0])
@@ -319,7 +338,7 @@ func _build_navigation(parent: Node) -> void:
 	_studios_menu.text = "More studios"
 	_studios_menu.tooltip_text = "Open a workspace for terrain, tiles, creatures, and other original artwork."
 	tabs.add_child(_studios_menu)
-	var studio_names := SpecialtyView.GOALS.keys()
+	var studio_names := SpecialtyView.GOALS.keys() + ["Character Production"]
 	for workspace in studio_names:
 		_studios_menu.get_popup().add_item(workspace)
 	_studios_menu.get_popup().index_pressed.connect(func(index: int) -> void: _show_workspace(studio_names[index]))
@@ -355,6 +374,7 @@ func _build_welcome(parent: Node) -> void:
 	animate.name = "WelcomeAnimation"
 	actions.add_child(animate)
 	actions.add_child(UI.button("Find my artwork", "Organize saved artwork and prepare finished exports.", _show_workspace.bind("Artwork Library"), "ghost"))
+	actions.add_child(UI.button("Character Production", "Open approved character artwork and all its movements.", _show_workspace.bind("Character Production"), "ghost"))
 	var files := HFlowContainer.new()
 	files.add_theme_constant_override("h_separation", 6)
 	intro.add_child(files)
@@ -451,6 +471,9 @@ func _show_workspace(workspace: String, animation_resume := false) -> void:
 	_assisted.show_specialty_return(not _specialty.view.workspace.is_empty())
 	_components.view.visible = workspace == "Asset Library"
 	_animation.view.visible = workspace == "Animation Studio"
+	_character_production.visible = workspace == "Character Production"
+	if _character_production.visible:
+		_character_production.refresh()
 	_sprite.visible = workspace == "Sprite Guide"
 	_learning.academy.visible = workspace == "Pixel Art Academy"
 	if not _animation.view.visible and _animation.view.playing:
@@ -557,6 +580,7 @@ func _request(action: String) -> void:
 			_show_workspace("Create Artwork")
 			_assisted.start_animation(document.dimensions)
 			_share_current_drawing()
+			_assisted.approved_reference = true
 			_assisted._creation.character_name.text = document.title
 		"save_approved_character":
 			_choose_file("Save approved character as an editable drawing", ART_FILTER, FileDialog.FILE_MODE_SAVE_FILE,
@@ -1244,6 +1268,9 @@ func _load_preferences() -> void:
 	if settings.load(preferences_path) != OK:
 		return
 	_tips = settings.get_value("help", "tips", true) == true
+	var sources: Variant = settings.get_value("files", "approved_sources", {})
+	if sources is Dictionary:
+		approved_sources = sources
 	var recent: Variant = settings.get_value("files", "recent", [])
 	if recent is Array:
 		for entry in recent:
@@ -1259,6 +1286,7 @@ func _save_preferences() -> void:
 	var settings := ConfigFile.new()
 	settings.set_value("help", "tips", _tips)
 	settings.set_value("files", "recent", _recent)
+	settings.set_value("files", "approved_sources", approved_sources)
 	var status := Artwork.write_local(ProjectSettings.globalize_path(preferences_path), settings.encode_to_text().to_utf8_buffer())
 	if status != OK:
 		print_verbose("Could not save workspace preferences: " + error_string(status))
@@ -1289,7 +1317,7 @@ func _checklists() -> void:
 		_checklist_window = ChecklistView.new()
 		_checklist_window.open(self, project.get("name", "artwork project"), project.get("checklists", []), _learning.data.templates,
 			func(rows: Array) -> bool: return _library.catalog.update_project(scope, {"checklists": rows}), _learning.save_templates, _library._selected())
-	elif _workspace == "Animation Studio" and _animation.view.project:
+	elif _workspace in ["Animation Studio", "Character Production"] and _animation.view.project:
 		var project := _animation.view.project
 		_checklist_window = ChecklistView.new()
 		_checklist_window.open(self, project.name, project.checklists, _learning.data.templates, project.set_checklists, _learning.save_templates)
@@ -1357,14 +1385,14 @@ func _prepare_practice(id: String) -> void:
 			exercise.layers[0].image = Learning.example_image(Lessons.LESSONS[id][5])
 		exercise.mark_clean()
 		_install_document(exercise)
-	if id in ["ai", "conversion"]:
+	if id in ["ai", "conversion", "providers"]:
 		var image := Learning.example_image("bottle")
 		var path := personal_folder.path_join("Artwork").path_join("practice-picture.png")
 		Artwork.write_local(path, image.save_png_to_buffer())
 		_assisted.set_source(image, "Academy example", path)
 		if id == "conversion":
 			_show_conversion()
-	if id == "animation":
+	if id in ["animation", "produce_character"]:
 		var saved_animation := personal_folder.path_join("exercise.pixelmotion")
 		if FileAccess.file_exists(saved_animation):
 			_animation.open_file(saved_animation)
@@ -1372,6 +1400,8 @@ func _prepare_practice(id: String) -> void:
 			var result := SpriteGuide.Builder.build(document, {"title": "Practice bounce", "description": "Bouncing ball", "direction": "Front", "pattern": 5, "main": 0, "alternate": 0, "count": 9, "ms": 90, "amount": 5.0, "cycles": 1, "ground": 33})
 			if result.has("project"):
 				_animation._show_project(result.project)
+		if id == "produce_character":
+			_show_workspace("Character Production")
 	_learning.start(id)
 
 
@@ -1398,9 +1428,9 @@ func _refresh_recent() -> void:
 	for child in _recent_list.get_children():
 		_recent_list.remove_child(child)
 		child.queue_free()
-	_recent_list.add_child(UI.label("Recently opened", 17, UI.TEXT, "heading"))
+	_recent_list.add_child(UI.label("Recently opened or saved", 17, UI.TEXT, "heading"))
 	if _recent.is_empty():
-		_recent_list.add_child(UI.wrapped("Drawings and characters you open or save will appear here.", 13))
+		_recent_list.add_child(UI.wrapped("Drawings, characters, and animations will appear here after you open or save them.", 13))
 		return
 	for entry in _recent:
 		var button := UI.button("%s · %s" % [entry.title, entry.kind], "Open this %s." % entry.kind.to_lower(), _open_recent.bind(entry.path), "ghost", "file")
@@ -1553,7 +1583,7 @@ func _workspace_action(action: String) -> void:
 	if _workspace == "Artwork Library" and action in ["open", "open_any", "new"]:
 		_library.action("add" if action in ["open", "open_any"] else "project")
 		return
-	if _workspace == "Animation Studio":
+	if _workspace in ["Animation Studio", "Character Production"]:
 		_animation.action(action)
 	elif SpecialtyView.GOALS.has(_workspace) and action != "open_any":
 		_specialty.action(action)

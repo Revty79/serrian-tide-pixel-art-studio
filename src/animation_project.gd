@@ -26,6 +26,7 @@ var active := 0
 var current := 0
 var guides := {}
 var master := {}
+var directional_masters := {}
 var checklists: Array[Dictionary] = []
 var path := ""
 var protected_path := ""
@@ -149,6 +150,12 @@ func set_directions(values: Array[String]) -> bool:
 		elif item.direction not in next:
 			edit_problem = "Keep directions that are used by a movement."
 			return false
+	for direction in directional_masters:
+		if direction not in next:
+			if next.size() >= 16:
+				edit_problem = "Keep directions that have an approved reference."
+				return false
+			next.append(direction)
 	if next == directions:
 		return true
 	var before := _capture()
@@ -187,7 +194,7 @@ func describe_sequence(title: String, direction: String, description: String) ->
 	return _apply(before)
 
 
-func set_master(picture: Image, title: String) -> bool:
+func set_master(picture: Image, title: String, direction := "") -> bool:
 	if not picture or not Artwork.valid_size(picture.get_size()):
 		edit_problem = "Open an approved drawing or picture first."
 		return false
@@ -197,16 +204,36 @@ func set_master(picture: Image, title: String) -> bool:
 		return false
 	var before := _capture()
 	var caption := Details.label(title, 100)
-	master = {"name": caption if not caption.is_empty() else "Approved character", "size": picture.get_size(), "png": png}
+	var reference := {"name": caption if not caption.is_empty() else "Approved character", "size": picture.get_size(), "png": png}
+	if direction.is_empty():
+		master = reference
+	else:
+		if direction not in directions:
+			edit_problem = "Add this viewing direction before setting its reference."
+			return false
+		directional_masters = directional_masters.merged({direction: reference}, true)
 	return _apply(before)
 
 
-func master_picture() -> Image:
-	return Artwork.decode_png(master.png, master.size) if not master.is_empty() else null
+func master_picture(direction := "") -> Image:
+	var data: Dictionary = directional_masters.get(direction, master)
+	return Artwork.decode_png(data.png, data.size) if not data.is_empty() else null
 
 
-func append_movement(other) -> bool:
-	if other.dimensions != dimensions or sequences.size() >= MAX_SEQUENCES:
+func expand_canvas(next: Vector2i) -> bool:
+	if not Artwork.valid_size(next) or next.x < dimensions.x or next.y < dimensions.y:
+		edit_problem = "Choose a larger width or height, from 1 to 4,096 pixels."
+		return false
+	if next == dimensions:
+		return true
+	var before := _capture()
+	dimensions = next
+	return _apply(before)
+
+
+func append_movement(other, expand := false) -> bool:
+	var fits: bool = other.dimensions == dimensions or (expand and other.dimensions.x >= dimensions.x and other.dimensions.y >= dimensions.y)
+	if not fits or sequences.size() >= MAX_SEQUENCES:
 		edit_problem = "Use the project's finished dimensions and keep fewer than 24 movements."
 		return false
 	var movement: Dictionary = other.sequence().duplicate(true)
@@ -214,6 +241,8 @@ func append_movement(other) -> bool:
 		edit_problem = "Choose a direction this project already uses."
 		return false
 	var before := _capture()
+	if expand:
+		dimensions = other.dimensions
 	if movement.direction not in directions:
 		directions.append(movement.direction)
 	movement.id = Details.new_id()
@@ -222,6 +251,37 @@ func append_movement(other) -> bool:
 	sequences.insert(active + 1, movement)
 	active += 1
 	current = 0
+	return _apply(before)
+
+
+static func scale_movements(state: Dictionary, factor: float) -> Dictionary:
+	var seen := {}
+	var anchor := Details.pair(state.guides.origin)
+	var at := Vector2(anchor)
+	var total := 0
+	for movement in state.sequences:
+		for record in movement.frames:
+			var art: Art = record.art
+			var key := art.get_instance_id()
+			if not seen.has(key):
+				var result: Art = art.scaled(factor, anchor, state.dimensions)
+				if not result:
+					return {"error": "Scaling could cut visible artwork or exceed available memory. Expand the shared space first or choose another scale."}
+				seen[key] = result
+				total += result.bytes
+				if total > MAX_MEMORY:
+					return {"error": "The scaled pictures would exceed the project's memory limit."}
+			record.art = seen[key]
+			for pose in record.poses.values():
+				pose.x *= factor
+				pose.y *= factor
+				pose.pivot = Details.packed(Vector2i((at + (Vector2(Details.pair(pose.pivot)) - at) * factor).round()).clamp(Vector2i.ZERO, state.dimensions - Vector2i.ONE))
+	return {"sequences": state.sequences}
+
+
+func accept_scale(result: Dictionary) -> bool:
+	var before := _capture()
+	sequences = result.sequences
 	return _apply(before)
 
 
@@ -247,6 +307,52 @@ func reverse_frames(indices: Array[int]) -> bool:
 		var first: Dictionary = frames[positions[low]]
 		frames[positions[low]] = frames[positions[high]]
 		frames[positions[high]] = first
+	return _apply(before)
+
+
+func reorder_frames(indices: Array[int], insertion: int) -> bool:
+	var frames: Array = sequence().frames
+	var moved: Array = []
+	var remaining: Array = []
+	var at := clampi(insertion, 0, frames.size())
+	var new_at := at
+	for index in frames.size():
+		if index in indices:
+			moved.append(frames[index])
+			if index < at:
+				new_at -= 1
+		else:
+			remaining.append(frames[index])
+	if moved.is_empty():
+		return false
+	for item in moved:
+		remaining.insert(new_at, item)
+		new_at += 1
+	if remaining == frames:
+		return false
+	var before := _capture()
+	current = remaining.find(frame())
+	sequence().frames = remaining
+	return _apply(before)
+
+
+static func active_indices(frames: Array) -> Array[int]:
+	var result: Array[int] = []
+	for index in frames.size():
+		if frames[index].get("enabled", true):
+			result.append(index)
+	return result
+
+
+func set_frames_enabled(indices: Array[int], enabled: bool) -> bool:
+	var frames: Array = sequence().frames
+	if not enabled and not active_indices(frames).any(func(index: int) -> bool: return index not in indices):
+		edit_problem = "Keep at least one picture enabled so this movement can play."
+		return false
+	var before := _capture()
+	for index in indices:
+		if index >= 0 and index < frames.size():
+			frames[index].enabled = enabled
 	return _apply(before)
 
 
@@ -313,6 +419,8 @@ func insert_frames(items: Array[Dictionary], at: int) -> bool:
 	for item in items:
 		var next := _frame(item.art, item.get("ms", DEFAULT_MS))
 		next.poses = item.get("poses", {}).duplicate(true)
+		if not item.get("enabled", true):
+			next.enabled = false
 		frames.insert(at, next)
 		at += 1
 	current = at - 1
@@ -334,8 +442,8 @@ func copy_frames(indices: Array[int]) -> Array[Dictionary]:
 func delete_frames(indices: Array[int]) -> bool:
 	var frames: Array = sequence().frames
 	var ids := indices.filter(func(index: int) -> bool: return index >= 0 and index < frames.size())
-	if ids.is_empty() or frames.size() <= ids.size():
-		edit_problem = "Keep at least one picture in each movement."
+	if ids.is_empty() or not active_indices(frames).any(func(index: int) -> bool: return index not in ids):
+		edit_problem = "Keep at least one enabled picture in each movement."
 		return false
 	var before := _capture()
 	ids.sort()
@@ -496,7 +604,7 @@ static func playback(frames: Array, index: int, elapsed: float, direction: int, 
 
 
 func _capture() -> Dictionary:
-	return {"name": name, "active": active, "current": current, "sequences": sequences.duplicate(true), "directions": directions.duplicate(), "guides": guides.duplicate(), "revision": revision, "checklists": checklists, "master": master}
+	return {"name": name, "active": active, "current": current, "sequences": sequences.duplicate(true), "directions": directions.duplicate(), "guides": guides.duplicate(), "revision": revision, "checklists": checklists, "master": master, "directional_masters": directional_masters, "dimensions": dimensions}
 
 
 func snapshot() -> Dictionary:
@@ -511,6 +619,8 @@ func _restore(state: Dictionary) -> void:
 	directions = state.directions
 	guides = state.guides
 	master = state.get("master", {})
+	directional_masters = state.get("directional_masters", {})
+	dimensions = state.dimensions
 	checklists = state.checklists
 	revision = state.revision
 
@@ -525,6 +635,8 @@ static func _entries(movements: Array) -> Dictionary:
 
 func resident_bytes() -> int:
 	var bytes: int = master.get("png", PackedByteArray()).size()
+	for reference in directional_masters.values():
+		bytes += reference.png.size()
 	for value in _entries(sequences).values():
 		bytes += value
 	return bytes
@@ -533,6 +645,7 @@ func resident_bytes() -> int:
 func _history_bytes() -> int:
 	var seen := _entries(sequences)
 	var masters: Array[Dictionary] = [master]
+	masters.append_array(directional_masters.values())
 	var bytes := 0
 	for stack in [_undo, _redo]:
 		for state in stack:
@@ -540,6 +653,10 @@ func _history_bytes() -> int:
 			if not reference.is_empty() and reference not in masters:
 				masters.append(reference)
 				bytes += reference.png.size()
+			for saved in state.get("directional_masters", {}).values():
+				if saved not in masters:
+					masters.append(saved)
+					bytes += saved.png.size()
 			var entries := _entries(state.sequences)
 			for id in entries:
 				if not seen.has(id):
@@ -630,6 +747,11 @@ func save(file_path: String) -> Error:
 	if not master.is_empty():
 		master_record = {"name": master.name, "size": Details.packed(master.size), "index": blobs.size()}
 		blobs.append(master.png)
+	var directional_records := {}
+	for direction in directional_masters:
+		var data: Dictionary = directional_masters[direction]
+		directional_records[direction] = {"name": data.name, "size": Details.packed(data.size), "index": blobs.size()}
+		blobs.append(data.png)
 	var checksums: Array[String] = []
 	for image in blobs:
 		checksums.append(_checksum(image))
@@ -638,6 +760,8 @@ func save(file_path: String) -> Error:
 		metadata.checklists = checklists
 	if not master_record.is_empty():
 		metadata.master = master_record
+	if not directional_records.is_empty():
+		metadata.directional_masters = directional_records
 	var header := JSON.stringify(metadata, "", true, true).to_utf8_buffer()
 	if header.size() > MAX_HEADER:
 		return ERR_INVALID_DATA
@@ -672,7 +796,7 @@ static func load_file(file_path: String) -> Dictionary:
 	var extent := Details.pair(data.size)
 	if not Artwork.valid_size(extent) or not data.get("art") is Array or data.art.size() > MAX_TOTAL_FRAMES or not data.get("sequences") is Array or data.sequences.is_empty() or data.sequences.size() > MAX_SEQUENCES:
 		return problem
-	if not Details.whole(data.get("blobs")) or data.blobs < 0 or data.blobs > MAX_TOTAL_FRAMES * (Artwork.MAX_LAYERS + 1) + 1 or not data.get("checksums") is Array or data.checksums.size() != int(data.blobs):
+	if not Details.whole(data.get("blobs")) or data.blobs < 0 or data.blobs > MAX_TOTAL_FRAMES * (Artwork.MAX_LAYERS + 1) + 17 or not data.get("checksums") is Array or data.checksums.size() != int(data.blobs):
 		return problem
 	var blobs: Array[PackedByteArray] = []
 	var total := 0
@@ -710,6 +834,19 @@ static func load_file(file_path: String) -> Dictionary:
 		if reference_name.is_empty() or not Artwork.decode_png(png, reference_size):
 			return problem
 		project.master = {"name": reference_name, "size": reference_size, "png": png}
+	var directional: Variant = data.get("directional_masters", {})
+	if not directional is Dictionary or directional.size() > 16:
+		return problem
+	for direction in directional:
+		var reference: Variant = directional[direction]
+		if direction not in project.directions or not reference is Dictionary or not Details.valid_pair(reference.get("size")) or not Details.whole(reference.get("index")) or reference.index < 0 or reference.index >= blobs.size():
+			return problem
+		var reference_size := Details.pair(reference.size)
+		var caption := Details.label(reference.get("name"), 100)
+		var picture := blobs[int(reference.index)]
+		if caption.is_empty() or not Artwork.decode_png(picture, reference_size):
+			return problem
+		project.directional_masters[direction] = {"name": caption, "size": reference_size, "png": picture}
 	if project.name.is_empty() or project.directions.is_empty():
 		return problem
 	project.sequences.clear()
@@ -743,11 +880,15 @@ static func load_file(file_path: String) -> Dictionary:
 				return problem
 			ids[record.id] = true
 			var frame_value := {"id": record.id, "art": drawings[index], "ms": clampi(int(record.ms), MIN_MS, MAX_MS), "poses": {}}
+			if record.get("enabled", true) == false:
+				frame_value.enabled = false
 			for id in record.poses:
 				if not Details.valid_id(id) or not drawings[index].pieces.has(id) or not record.poses[id] is Dictionary:
 					return problem
 				frame_value.poses[id] = clean_pose(record.poses[id], extent)
 			next.frames.append(frame_value)
+		if active_indices(next.frames).is_empty():
+			return problem
 		project.sequences.append(next)
 	if project.resident_bytes() > MAX_MEMORY:
 		return problem

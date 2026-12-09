@@ -17,6 +17,7 @@ const PosePixels = preload("res://src/assisted_art.gd")
 const Animated = preload("res://src/animated_sprite.gd")
 const AnimationReview = preload("res://src/animation_import_dialog.gd")
 const MovementReview = preload("res://src/movement_review.gd")
+const GamePreview = preload("res://src/game_art_preview.gd")
 const FILTER := "*.pixelmotion ; Editable animation"
 const POSE_ACTIONS := ["Use as the next animation picture", "Replace the current animation picture", "Insert before the current picture", "Insert after the current picture", "Add as an independent artwork layer", "Save as separate artwork"]
 
@@ -90,6 +91,8 @@ func _project_action(value: String, project: Project) -> void:
 		"rename_project": _name_dialog()
 		"set_master": studio._choose_file("Choose an approved editable drawing", studio.ART_FILTER, FileDialog.FILE_MODE_OPEN_FILE, _assign_master.bind(project))
 		"review_movement": _review_movement(project)
+		"game_preview": GamePreview.open(studio, project, studio._choose_assisted_picture)
+		"character_production": studio._show_workspace("Character Production")
 		"repair_picture": _repair_picture(project)
 		"new_sequence", "rename_sequence", "duplicate_sequence", "mirror_sequence": _sequence_dialog(value)
 		"sequence_up", "sequence_down": _change(project.move_sequence(-1 if value == "sequence_up" else 1))
@@ -99,6 +102,17 @@ func _project_action(value: String, project: Project) -> void:
 		"between": _between()
 		"duplicate_frames": _change(project.insert_frames(project.copy_frames(view.selected), project.current + 1), "Independent copies added.")
 		"reverse_frames": _change(project.reverse_frames(view.selected), "Selected pictures reversed. Play to check the revised order.")
+		"enable_frames", "disable_frames":
+			_change(project.set_frames_enabled(view.selected, value == "enable_frames"), "Playback and finished exports use enabled pictures.")
+		"enable_all":
+			var indices: Array[int] = []
+			indices.assign(range(project.sequence().frames.size()))
+			_change(project.set_frames_enabled(indices, true), "All pictures are enabled.")
+		"play_all", "play_enabled":
+			view._include_disabled = value == "play_all"
+			if view.playing:
+				view.toggle_play()
+			view.toggle_play()
 		"copy_frames":
 			view.clipboard = project.copy_frames(view.selected)
 			view.clipboard_size = project.dimensions
@@ -778,7 +792,7 @@ func finish_still(image: Image, job: Dictionary) -> void:
 	_show_import_review(Animated.still_frame(image), job.get("drawing_size", image.get_size()), str(job.get("character_name", "Finished sprite")), "", [], job, Callable(), true)
 
 
-func _assign_master(path: String, project: Project) -> void:
+func _assign_master(path: String, project: Project, direction := "") -> void:
 	if view.project != project:
 		return
 	var opened := Artwork.load_project(path)
@@ -788,30 +802,40 @@ func _assign_master(path: String, project: Project) -> void:
 	var drawing: Artwork = opened.document
 	var assign := func() -> void:
 		if project == view.project:
-			_change(project.set_master(drawing.composite(), drawing.title), "Approved character attached. Its original editable file is unchanged.")
-	if project.master.is_empty():
+			if _change(project.set_master(drawing.composite(), drawing.title, direction), "Approved character attached. Its original editable file is unchanged."):
+				var saved: Dictionary = project.directional_masters.get(direction, project.master)
+				studio.approved_sources[Project._checksum(saved.png)] = path
+				studio._save_preferences()
+				studio._character_production.refresh()
+	if (direction.is_empty() and project.master.is_empty()) or (not direction.is_empty() and not project.directional_masters.has(direction)):
 		assign.call()
 	else:
 		_confirm("Replace this project's approved reference?", "Existing movements and the original editable drawing stay as they are. Undo can restore the saved reference.", assign)
 
 
-func _create_movement() -> void:
+func _create_movement(direction := "", movement := "") -> void:
 	var project := view.project
 	var assisted = studio._assisted
-	if not project or not assisted.active.is_empty() or assisted._work:
+	if not project or not assisted.active.is_empty() or assisted._work or assisted._unarchived_result:
 		view.notice("Open an animation and finish any active AI request first.")
 		return
-	var reference := project.master_picture()
+	if direction.is_empty():
+		direction = project.sequence().direction
+	var reference := project.master_picture(direction)
 	if not reference:
 		view.notice("Choose an approved drawing under AI and GIF before starting another movement.")
 		return
 	studio._show_workspace("Create Artwork")
 	assisted.start_animation(project.dimensions)
-	assisted.set_source(reference, project.master.name)
-	assisted._creation.character_name.text = project.master.name
-	assisted._creation.direction.text = project.sequence().direction
+	var record: Dictionary = project.directional_masters.get(direction, project.master)
+	assisted.set_source(reference, record.name)
+	assisted._creation.character_name.text = project.master.get("name", project.name)
+	assisted._creation.direction.text = direction
+	assisted._creation.reference_direction.text = direction if project.directional_masters.has(direction) else project.directions[0]
+	assisted._creation.movement_name.text = movement
 	assisted._creation.delay.value = project.sequence().frames[project.current].ms
 	assisted.animation_destination = {"project": project.get_instance_id(), "revision": project.revision, "name": project.name, "guides": project.guides.duplicate()}
+	assisted.use_approved_motion(project)
 	assisted._set_status("Choose another movement using the approved character and this project's drawing size.")
 
 
@@ -825,7 +849,22 @@ func _repair_picture(project: Project) -> void:
 	form.body.add_child(entry)
 	var plan: String = project.sequence().get("plan", project.sequence().description)
 	if not plan.is_empty():
-		form.body.add_child(UI.wrapped("Movement notes\n" + plan, 12))
+		form.body.add_child(UI.wrapped("Movement notes\n" + plan.left(260), 12))
+		var stages := plan.split("\n", false)
+		if stages.size() == project.sequence().frames.size():
+			entry.text = stages[project.current]
+	var ref_options := HFlowContainer.new()
+	form.body.add_child(ref_options)
+	var has_directional: bool = project.directional_masters.has(project.sequence().direction)
+	var reference_checks: Array[CheckBox] = []
+	for pair in [["Approved master", not project.master.is_empty(), not has_directional], ["Approved reference for this view", has_directional, true],
+		["Previous picture", project.current > 0, true], ["Following picture", project.current + 1 < project.sequence().frames.size(), true], ["Picture being repaired", true, false]]:
+		var check := CheckBox.new()
+		check.text = pair[0]
+		check.disabled = not pair[1]
+		check.button_pressed = pair[1] and pair[2]
+		ref_options.add_child(check)
+		reference_checks.append(check)
 	var target := project.token()
 	_finish_form(form, func() -> void:
 		if view.project != project or project.token() != target:
@@ -836,23 +875,24 @@ func _repair_picture(project: Project) -> void:
 			return
 		guide_pose(entry.text.left(3000), true, false, 1)
 		var assist = studio._assisted
-		if assist.pose_context.get("pose_target") != target or not assist.provider or assist.provider.max_references < 2:
+		if assist.pose_context.get("pose_target") != target or not assist.provider:
 			return
-		var master := project.master_picture()
-		if master:
-			assist.set_source(master, project.master.name + " · approved character")
-		else:
-			assist._clear_pictures()
-		for offset in [-1, 1]:
+		assist._clear_pictures()
+		for choice in reference_checks.size():
 			if assist.pictures.size() >= assist.provider.max_references:
 				break
-			var index: int = project.current + offset
-			if index < 0 or index >= project.sequence().frames.size():
+			if not reference_checks[choice].button_pressed:
 				continue
-			var neighbor := Render.picture(project.sequence(), index, project.dimensions)
+			var neighbor: Image
+			if choice < 2:
+				neighbor = project.master_picture(project.sequence().direction if choice == 1 else "")
+			else:
+				neighbor = Render.picture(project.sequence(), project.current + [-1, 1, 0][choice - 2], project.dimensions)
 			if neighbor:
 				assist.pictures.append(neighbor)
-				assist.names.append("Previous animation picture" if offset == -1 else "Next animation picture")
+				assist.names.append(reference_checks[choice].text)
+		if assist.pictures.is_empty():
+			assist._set_mode(0)
 		assist.show_sources()
 	)
 
@@ -889,7 +929,10 @@ func _show_movement_review(project: Project, report: Dictionary) -> void:
 	for index in report.thumbs.size():
 		var tile := UI.column(grid, 2)
 		tile.add_child(UI.art_preview(report.thumbs[index], Vector2(100, 100)))
-		tile.add_child(UI.button("%d · %d ms" % [index + 1, report.times[index]], "Inspect this picture in the timeline.", _play_review.bind(form.dialog, index, 0.0)))
+		var label := "%d · %d ms" % [index + 1, report.times[index]]
+		if not project.sequence().frames[index].get("enabled", true):
+			label += " · Off"
+		tile.add_child(UI.button(label, "Inspect this picture in the timeline.", _play_review.bind(form.dialog, index, 0.0)))
 	if report.thumbs.size() > 1:
 		var seam := UI.row(form.body, 8)
 		seam.add_child(UI.label("Loop join", 13, UI.MUTED))
@@ -919,6 +962,109 @@ func _show_movement_review(project: Project, report: Dictionary) -> void:
 		)
 	form.body.add_child(UI.wrapped("Your review: compare the first and last poses, check which feet and arms move, and look for changes in identity, light or equipment. Compare can overlay neighboring pictures and a reference.", 12))
 	_finish_form(form, func() -> void: pass)
+
+
+func _common_canvas() -> void:
+	var project := view.project
+	var form := _dialog("Expand the drawing space for every movement", "Expand common space", 480)
+	form.body.add_child(UI.wrapped("Every movement keeps its current pixels, scale, ground and origin. This adds clear space on the right or bottom. You can undo the change.", 14))
+	var width := _number(form.body, "New width", project.dimensions.x, 4096, mini(4096, project.dimensions.x + 16))
+	var height := _number(form.body, "New height", project.dimensions.y, 4096, project.dimensions.y)
+	_finish_form(form, func() -> void:
+		if _change(project.expand_canvas(Vector2i(int(width.value), int(height.value))), "Common drawing space expanded."):
+			studio._character_production.refresh()
+	)
+
+
+func _common_scale() -> void:
+	var project := view.project
+	var form := _dialog("Scale every movement equally", "Preview the shared scale", 500)
+	form.body.add_child(UI.wrapped("Keep the common drawing dimensions. All movement pictures will use the same whole-pixel scaling around the saved origin. The approved source artwork stays available.", 14))
+	var percent := _number(form.body, "New scale (%)", 25, 100, 95)
+	var revision := project.revision
+	_finish_form(form, func() -> void:
+		if int(percent.value) == 100:
+			return
+		_work("Preparing shared scale locally…", Project.scale_movements.bind(project.snapshot(), percent.value / 100.0), func(result: Dictionary) -> void:
+			if result.has("error") or view.project != project or project.revision != revision:
+				_problem("Could not prepare a common scale", result.get("error", "The project changed while the preview was preparing."))
+				return
+			var sample := _dialog("Review the current movement at the new scale", "Apply to all movements", 500)
+			var pair := UI.row(sample.body, 8)
+			pair.add_child(UI.art_preview(Render.picture(project.sequence(), project.current, project.dimensions, 190), Vector2(185, 165)))
+			pair.add_child(UI.art_preview(Render.picture(result.sequences[project.active], project.current, project.dimensions, 190), Vector2(185, 165)))
+			sample.body.add_child(UI.wrapped("Left is current. Right is the revised scale. All movements will change together. Origin and ground remain where they are.", 14))
+			_finish_form(sample, func() -> void:
+				if view.project == project and project.revision == revision:
+					_change(project.accept_scale(result), "Shared scale applied. Undo restores all prior movement pictures.")
+					studio._character_production.refresh()
+			)
+		)
+	)
+
+
+func export_selected_movements(indices: Array) -> void:
+	var project := view.project
+	if not project:
+		return
+	if indices.is_empty():
+		indices = [project.active]
+	var form := _dialog("Export character movements", "Choose output folder", 505)
+	var format := OptionButton.new()
+	for value in ["One animated PNG for each movement", "Individual PNG pictures", "Sprite sheets with companion data"]:
+		format.add_item(value)
+	form.body.add_child(format)
+	var include := CheckBox.new()
+	include.text = "Include disabled pictures"
+	form.body.add_child(include)
+	form.body.add_child(UI.wrapped("This creates finished copies for %d selected movements. Your editable project will remain available." % indices.size(), 13))
+	_finish_form(form, func() -> void:
+		var bundle := []
+		for index: int in indices:
+			var movement: Dictionary = project.sequences[index].duplicate(true)
+			var jobs: Array[Dictionary] = []
+			for picture in Files.indices(movement.frames, [], false, include.button_pressed):
+				jobs.append({"movement": movement, "index": picture, "ms": movement.frames[picture].ms})
+			bundle.append({"jobs": jobs, "name": studio._file_stem(project.name + "-" + movement.name + "-" + movement.direction) + "-%02d" % (index + 1)})
+		var guides := project.guides.merged({"character": project.master.get("name", project.name)}, true)
+		var kind := format.selected
+		studio._choose_file("Choose a folder for finished movements", "", FileDialog.FILE_MODE_OPEN_DIR, func(folder: String) -> void:
+			_work("Exporting character movements…", _write_movements.bind(folder, bundle, project.dimensions, guides, kind), func(issue: String) -> void:
+				if not issue.is_empty():
+					_problem("Could not finish all exports", issue)
+				else:
+					view.notice("Finished movement copies were saved in the selected folder.")
+			)
+		)
+	)
+
+
+static func _write_movements(folder: String, bundle: Array, size: Vector2i, guides: Dictionary, kind: int) -> String:
+	var manifest_path := folder.path_join("character-movements.json")
+	if FileAccess.file_exists(manifest_path):
+		return "This folder already has a character movement companion. Use a new folder for this export."
+	var index: Array[Dictionary] = []
+	for entry in bundle:
+		var base: String = folder.path_join(entry.name)
+		if FileAccess.file_exists(base + ".png") or FileAccess.file_exists(base + Files.MANIFEST):
+			return "This folder already has an export with that name. Use another folder."
+		var jobs: Array[Dictionary] = []
+		jobs.assign(entry.jobs)
+		var movement: Dictionary = jobs[0].movement
+		var error := ""
+		if kind == 0:
+			error = Files.save_animated(base + ".png", size, jobs, movement.loop)
+		elif kind == 1:
+			error = Files.save_frames(base + ".png", size, jobs)
+		else:
+			var plan := Files.layout(size, jobs.size(), {"columns": 4})
+			error = plan.error if plan.has("error") else Files.save_sheet(base + ".png", size, jobs, plan, false, guides)
+		if not error.is_empty():
+			return error
+		index.append({"file": entry.name, "movement": movement.name, "direction": movement.direction, "plays": movement.get("plays", 0 if movement.loop else 1),
+			"enabled_count": Project.active_indices(movement.frames).size(), "order": jobs.map(func(job: Dictionary) -> int: return job.index + 1), "timing_ms": jobs.map(func(job: Dictionary) -> int: return job.ms)})
+	var manifest := {"version": 1, "character": guides.character, "size": Details.packed(size), "origin": guides.origin, "ground": guides.ground, "movements": index}
+	return "" if Artwork.write_local(manifest_path, JSON.stringify(manifest, "\t").to_utf8_buffer()) == OK else "Pictures were saved. Their companion file could not be written."
 
 
 func _play_review(dialog: Window, picture: int, rate: float) -> void:
@@ -1003,7 +1149,7 @@ func _review_existing_motion(result: Dictionary, project: Project, direction: St
 	if not project.path.is_empty():
 		paths.append(project.path)
 	var master := project.master_picture()
-	var job := {"images": [master], "character_name": project.master.name} if master else {}
+	var job := {"images": [master], "character_name": project.master.name, "approved_reference": true} if master else {}
 	_show_import_review(result, project.dimensions, project.name + " sprite copy", direction, paths, job)
 
 
@@ -1049,14 +1195,13 @@ func _show_import_review(result: Dictionary, target: Vector2i, heading: String, 
 			if existing != view.project or existing.revision != destination.revision:
 				_problem("The destination changed", "Reopen the result from History and keep it as a separate animation.")
 				return
-			if not existing.append_movement(project):
-				_problem("Could not add this movement", existing.edit_problem + " You can reopen the returned GIF and keep it separately.")
-				return
-			studio._show_workspace("Animation Studio", true)
-			view.changed()
-			studio._assisted.mark_accepted(job, existing.name + " · " + project.sequence().name, project.dimensions)
+			if existing.dimensions != project.dimensions and project.dimensions.x >= existing.dimensions.x and project.dimensions.y >= existing.dimensions.y:
+				var message := "All existing movements will have %d × %d pixels of drawing space. Their visible size, positions, ground and origin stay the same. This change can be undone." % [project.dimensions.x, project.dimensions.y]
+				_confirm("Expand common space and add this movement?", message, _keep_appended.bind(existing, project, job, true))
+			else:
+				_keep_appended(existing, project, job, false)
 			return
-		if not references.is_empty():
+		if not references.is_empty() and job.get("approved_reference", false):
 			var reference_name := str(job.get("character_name", "")).strip_edges()
 			project.set_master(references[0], reference_name)
 		protect(func() -> void:
@@ -1065,6 +1210,18 @@ func _show_import_review(result: Dictionary, target: Vector2i, heading: String, 
 		)
 	studio.add_child(dialog)
 	dialog.popup_centered_clamped(Vector2i(840, 545))
+
+
+func _keep_appended(existing: Project, added: Project, job: Dictionary, expand: bool) -> void:
+	if existing != view.project or existing.revision != job.animation_destination.revision:
+		_problem("The project changed", "Review the returned movement again from Create Artwork.")
+		return
+	if not existing.append_movement(added, expand):
+		_problem("Could not add this movement", existing.edit_problem + " You can reopen the returned GIF and keep it separately.")
+		return
+	studio._show_workspace("Animation Studio", true)
+	view.changed()
+	studio._assisted.mark_accepted(job, existing.name + " · " + added.sequence().name, added.dimensions)
 
 
 func save_original_gif(bytes: PackedByteArray) -> void:
@@ -1388,6 +1545,9 @@ func _export(kind: String) -> void:
 	if one:
 		chosen.assign(view.selected)
 	var batch := Files.jobs(project, false, chosen, false)
+	if batch.is_empty():
+		view.notice("These pictures are disabled. Enable a picture or include disabled pictures from Sprite sheet export.")
+		return
 	var animated := kind == "export_animated"
 	var filter: String = "*.png ; Animated PNG" if animated else studio.PNG_FILTER
 	var heading := "Save animated PNG" if animated else "Save animation pictures as PNG"

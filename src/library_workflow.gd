@@ -107,7 +107,7 @@ func _sync() -> void:
 			var path: String = history._image_path(key)
 			if catalog.identified(path).is_empty():
 				var title := str(row.get("prompt", "Saved AI picture")).strip_edges().left(75)
-				pending[path] = {"name": title, "source": "Online AI history" if row.get("provider", "") == "openai" else "Offline AI history"}
+				pending[path] = {"name": title, "source": "Online AI history" if row.get("provider", "") in ["openai", "gemini", "stability", "flux"] else "Local creation history"}
 	if pending.is_empty():
 		return
 	var before := catalog.snapshot()
@@ -770,6 +770,22 @@ func _storage() -> void:
 			dialog.queue_free()
 			studio._show_workspace("Create Artwork")
 			studio._assisted._open_history.call_deferred()
+		))
+		body.add_child(UI.button("Remove selected missing links…", "Remove missing entries from the library. This does not delete your artwork.", func() -> void:
+			var ids := _selected_ids()
+			dialog.hide()
+			dialog.queue_free()
+			_confirm.call_deferred("Remove missing artwork links?", "Only missing files from the selected library entries will be unlisted. Any file you have moved remains on disk.", func() -> void:
+				_result(catalog.forget_missing(ids), "Missing links removed.")
+			)
+		))
+		body.add_child(UI.button("Start with a clean artwork index…", "Back up and reset the library's links, projects, and collections.", func() -> void:
+			dialog.hide()
+			dialog.queue_free()
+			_confirm.call_deferred("Back up and clear artwork indexing?", "Clear links, projects, and collections in this library after saving a backup index. Artwork files, AI history, models, credentials, and learning progress remain available.", func() -> void:
+				var archive := catalog.reset_index()
+				_result(not archive.is_empty(), "Index cleared. Backup saved at " + archive)
+			)
 		))
 		return func() -> bool: return true
 	, 270)

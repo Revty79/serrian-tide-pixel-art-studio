@@ -36,7 +36,7 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--fixtures"):
 		fixtures = args[args.find("--fixtures") + 1]
-	folder = args[args.find("--receipt") + 1] if args.has("--receipt") else ProjectSettings.globalize_path("user://v14-tests-%d" % Time.get_ticks_usec())
+	folder = args[args.find("--receipt") + 1] if args.has("--receipt") else ProjectSettings.globalize_path("res://build/v14-tests-%d" % Time.get_ticks_usec())
 	DirAccess.make_dir_recursive_absolute(folder)
 	fixture = FileAccess.get_file_as_bytes(fixtures.path_join("one-sided-walk.gif"))
 	reference = Art.open_picture(fixtures.path_join("approved-courier.png")).get("image")
@@ -134,7 +134,7 @@ func _finishing() -> void:
 	_check(clipped.get("clipping", 0) == 8, "A manual crop that cuts artwork flags all affected pictures")
 	var walk := Plan.stages(2, 8)
 	_check(walk.split("\n").size() == 8 and walk.contains("Left foot makes forward contact") and walk.contains("Right foot makes forward contact") and walk.contains("first picture"), "Walking plan covers both steps and the return to the first picture")
-	_check(Plan.IDEAS.size() == 18 and Plan.instructions("Lift the lantern", false, true).contains("Lift the lantern"), "Movement ideas include an editable custom plan")
+	_check(Plan.IDEAS.size() >= 27 and Plan.instructions("Lift the lantern", false, true).contains("Lift the lantern"), "Movement ideas include an editable custom plan")
 
 
 func _simulate_workflow() -> void:

@@ -36,7 +36,7 @@ func confirm_online(job: Dictionary, destination: String, output: int, hold: int
 	var dialog: AcceptDialog = ui[0]
 	var column: VBoxContainer = ui[1]
 	var gif: bool = job.get("format") == "gif"
-	var dimensions := "Provider chooses frame size" if job.size == Vector2i.ZERO else "%d × %d" % [job.size.x, job.size.y]
+	var dimensions: String = job.get("generation_caption", "Provider chooses frame size" if job.size == Vector2i.ZERO else "%d × %d" % [job.size.x, job.size.y])
 	column.add_child(UI.label(("%d GIF pictures · %s" % [job.frame_count, dimensions]) if gif else "One picture · " + dimensions, 18, UI.TEXT, "heading"))
 	column.add_child(UI.wrapped(str(job.get("model", destination)) + (" · %d ms per picture requested" % job.frame_duration_ms if gif else ""), 13))
 	var preview := TextEdit.new()
@@ -45,6 +45,10 @@ func confirm_online(job: Dictionary, destination: String, output: int, hold: int
 	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	preview.custom_minimum_size.y = 105
 	column.add_child(preview)
+	if job.has("background_note"):
+		column.add_child(UI.wrapped(job.background_note, 13))
+	if job.has("plan_note"):
+		column.add_child(UI.wrapped(job.plan_note, 13))
 	if revise.is_valid():
 		column.add_child(UI.button("Edit these instructions", "Change the full description, then review the updated request and estimate.", func() -> void:
 			dialog.hide()
@@ -59,22 +63,25 @@ func confirm_online(job: Dictionary, destination: String, output: int, hold: int
 		if job.get("pixel_reference", false):
 			column.add_child(UI.wrapped("A small first reference can be enlarged in whole pixels for upload. Your drawing size stays the same.", 13))
 	var text_estimate := ceili(str(job.prompt).to_utf8_buffer().size() / 4.0) * 5
-	if gif:
+	var is_openai: bool = job.get("provider", "openai") == "openai"
+	if gif and is_openai:
 		column.add_child(UI.wrapped("Planning estimate for output %s across %d pictures. This uses a still-image estimate per picture. OpenAI does not publish an exact GIF estimate here." % [money(output), job.frame_count]))
-	else:
+	elif output >= 0:
 		column.add_child(UI.wrapped("Estimated image output %s." % money(output)))
-	var mask: Rect2i = job.get("area", Rect2i())
-	if job.images.is_empty() and not mask.has_area():
-		column.add_child(UI.wrapped("Estimated description input %s. %s total %s." % [money(text_estimate), "Planning" if gif else "Estimated", money(output + text_estimate)]))
 	else:
+		column.add_child(UI.wrapped("The provider has not supplied an exact cost estimate for this request. Check your provider account for actual charges."))
+	var mask: Rect2i = job.get("area", Rect2i())
+	if is_openai and job.images.is_empty() and not mask.has_area():
+		column.add_child(UI.wrapped("Estimated description input %s. %s total %s." % [money(text_estimate), "Planning" if gif else "Estimated", money(output + text_estimate)]))
+	elif is_openai:
 		column.add_child(UI.wrapped("Estimated description input %s. Picture input and the exact total are unknown until OpenAI reports usage." % money(text_estimate)))
-	column.add_child(UI.wrapped("Local allowance reservation %s. The studio sets aside extra room for each reference picture or mask before sending. This is a safety amount. OpenAI Usage shows the account's actual charges." % money(hold), 13))
-	if (store.monthly_estimate() + hold) >= store.allowance * 0.8:
+	column.add_child(UI.wrapped("Local allowance reservation %s. This is a planning amount. Check your provider account for actual charges." % money(hold), 13))
+	if (store.monthly_estimate(job.provider) + hold) >= store.allowance_for(job.provider) * 0.8:
 		column.add_child(UI.wrapped("This request brings the studio close to its local monthly allowance.", 14, UI.ACCENT))
 	if not job.get("simulated", false):
 		column.add_child(UI.wrapped("Cancelling after sending may still result in a charge."))
 	else:
-		column.add_child(UI.wrapped("Simulated response. The test makes no request to OpenAI and uses no credits.", 14, UI.ACCENT))
+		column.add_child(UI.wrapped("Simulated response. This test makes no live provider request and uses no credits.", 14, UI.ACCENT))
 	dialog.confirmed.connect(send, CONNECT_ONE_SHOT)
 	dialog.popup_centered()
 
@@ -258,6 +265,20 @@ func show_history(store: History, open: Callable, compare: Callable) -> void:
 			compare.call(store.results[chosen[0]])
 			dialog.queue_free()
 	))
+	row.add_child(UI.button("Submitted instructions", "Read the instructions sent for the selected result.", func() -> void:
+		var chosen := results.get_selected_items()
+		if chosen.is_empty():
+			return
+		var record: Dictionary = store.results[chosen[0]]
+		var review := _panel("Submitted instructions", 600, 420, "Done")
+		var instructions := TextEdit.new()
+		instructions.custom_minimum_size.y = 340
+		instructions.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+		instructions.editable = false
+		instructions.text = str(record.get("instructions", "This earlier result does not have a saved copy of the full instructions."))
+		review[1].add_child(instructions)
+		review[0].popup_centered()
+	))
 	row.add_child(UI.button("Delete result", "Remove this result from local history. Saved drawings remain separate.", func() -> void:
 		var chosen := results.get_selected_items()
 		if chosen.is_empty():
@@ -275,11 +296,11 @@ func show_history(store: History, open: Callable, compare: Callable) -> void:
 	))
 	var usage := UI.column(tabs, 8)
 	usage.name = "Online estimates"
-	usage.add_child(UI.wrapped("Estimated this month in this studio: %s of your %s allowance. Actual charges are available in OpenAI usage." % [money(store.monthly_estimate()), money(store.allowance)]))
+	usage.add_child(UI.wrapped("See each provider's allowance in Manage AI Providers. Actual charges are available in its account dashboard."))
 	var log_list := ItemList.new()
 	log_list.custom_minimum_size.y = 255
 	usage.add_child(log_list)
 	for index in range(store.calls.size() - 1, maxi(-1, store.calls.size() - 151), -1):
 		var call: Dictionary = store.calls[index]
-		log_list.add_item("%s · %s · %s" % [call.get("date", ""), money(int(call.get("estimate", 0))), call.get("status", "")])
+		log_list.add_item("%s · %s · %s · %s" % [call.get("date", ""), call.get("model", call.get("provider", "")), money(int(call.get("estimate", 0))), call.get("status", "")])
 	dialog.popup_centered()

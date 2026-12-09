@@ -44,6 +44,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	print("Pass 8 output folder: ", folder)
 	studio = Studio.instantiate()
+	studio.personal_folder = folder.path_join("test-profile")
 	studio.preferences_path = ""
 	studio.component_library_path = folder.path_join("library")
 	studio.creation_history_path = folder.path_join("history")
@@ -166,7 +167,11 @@ func _engine() -> void:
 
 
 func _navigation() -> void:
-	_check(studio._studios_menu.get_popup().item_count == View.GOALS.size(), "compact navigation offers all ten working studios")
+	var menu = studio._studios_menu.get_popup()
+	var names: Array[String] = []
+	for index in menu.item_count:
+		names.append(menu.get_item_text(index))
+	_check(View.GOALS.keys().all(func(name: String) -> bool: return name in names) and "Character Production" in names, "compact navigation offers the ten specialty studios and Character Production")
 	for goal in View.GOALS:
 		studio._show_workspace(goal)
 		await process_frame

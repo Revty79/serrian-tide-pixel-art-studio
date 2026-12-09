@@ -5,6 +5,8 @@ const Render = preload("res://src/animation_render.gd")
 
 static func inspect(movement: Dictionary, extent: Vector2i, guides: Dictionary) -> Dictionary:
 	var exact := extent.x * extent.y <= 1048576
+	var active := 0
+	var active_time := 0
 	var thumbs: Array[Image] = []
 	var bounds: Array[Rect2i] = []
 	var timings: Array[int] = []
@@ -19,6 +21,9 @@ static func inspect(movement: Dictionary, extent: Vector2i, guides: Dictionary) 
 	var high := Vector2i.ZERO
 	var greatest_shift := 0.0
 	for index in movement.frames.size():
+		if movement.frames[index].get("enabled", true):
+			active += 1
+			active_time += int(movement.frames[index].ms)
 		var image := Render.picture(movement, index, extent, 0 if exact else 320)
 		if not image:
 			return {"error": "There is not enough memory to review every animation picture."}
@@ -61,6 +66,8 @@ static func inspect(movement: Dictionary, extent: Vector2i, guides: Dictionary) 
 	var facts: Array[String] = ["%d × %d pixels · %d pictures · %d ms total · %s · %s" % [extent.x, extent.y, thumbs.size(), total, play_text, movement.direction],
 		"Transparency in %d pictures. Visible artwork touches an edge in %d pictures. Check those edges for possible clipping." % [clear, touching],
 		"Ground row %d · Origin (%d, %d)%s" % [guides.ground, guides.origin[0], guides.origin[1], "" if guides.enabled else " · guides hidden"]]
+	if active < movement.frames.size():
+		facts.append("Enabled playback and default export use %d pictures (%d ms). The contact sheet also shows %d disabled pictures." % [active, active_time, movement.frames.size() - active])
 	if area.has_area():
 		facts.append("Visible sizes %d–%d wide and %d–%d tall. Largest change between picture centers is %.1f pixels." % [low.x, high.x, low.y, high.y, greatest_shift])
 	var matching := ", ".join(repeated.slice(0, 8))

@@ -7,6 +7,7 @@ const MAX_RESULTS := 80
 
 var directory: String
 var allowance := 0
+var allowances := {}
 var calls: Array = []
 var results: Array = []
 var _usage_ok := true
@@ -18,6 +19,8 @@ func _init(folder: String) -> void:
 	var usage := _read("usage.json")
 	_usage_ok = not usage.has_error
 	allowance = maxi(0, int(usage.get("allowance", 0)))
+	if usage.get("allowances") is Dictionary:
+		allowances = usage.allowances
 	if usage.get("calls") is Array:
 		calls = usage.calls.filter(func(entry: Variant) -> bool: return entry is Dictionary)
 	var history := _read("results.json")
@@ -47,14 +50,29 @@ func set_allowance(amount: int) -> bool:
 	return true
 
 
+func allowance_for(provider: String) -> int:
+	return allowance if provider == "openai" else maxi(0, int(allowances.get(provider, 0)))
+
+
+func set_provider_allowance(provider: String, amount: int) -> bool:
+	if provider == "openai":
+		return set_allowance(amount)
+	var previous := allowances.duplicate()
+	allowances[provider] = maxi(0, amount)
+	if not _write_usage():
+		allowances = previous
+		return false
+	return true
+
+
 func _month() -> String:
 	return Time.get_date_string_from_system().left(7)
 
 
-func monthly_estimate() -> int:
+func monthly_estimate(provider := "openai") -> int:
 	var total := 0
 	for entry: Dictionary in calls:
-		if str(entry.get("date", "")).begins_with(_month()):
+		if str(entry.get("date", "")).begins_with(_month()) and entry.get("provider", "openai") == provider:
 			total += int(entry.get("estimate", 0))
 	return total
 
@@ -67,18 +85,18 @@ func last_completed_estimate() -> int:
 	return -1
 
 
-func spending_issue(estimate: int) -> String:
+func spending_issue(estimate: int, provider := "openai") -> String:
 	if not _usage_ok:
 		return "The studio could not read its local spending history. Online requests are paused."
-	if allowance == 0:
-		return "Set a monthly spending allowance in OpenAI setup before sending an online request."
-	if monthly_estimate() + estimate > allowance:
-		return "This request would exceed the local monthly allowance. Choose a lower quality, remove a reference, or change your allowance in OpenAI setup."
+	if allowance_for(provider) == 0:
+		return "Set this provider's monthly spending allowance in Manage AI Providers before sending an online request."
+	if monthly_estimate(provider) + estimate > allowance_for(provider):
+		return "This request would exceed this provider's local allowance. Review the provider settings or change the allowance."
 	return ""
 
 
 func reserve(estimate: int, provider: String, model: String) -> int:
-	if not spending_issue(estimate).is_empty():
+	if not spending_issue(estimate, provider).is_empty():
 		return -1
 	var old := calls
 	# Keep the current month's full allowance and useful recent request details.
@@ -114,7 +132,7 @@ func settle(index: int, reply: Dictionary) -> bool:
 
 
 func _write_usage() -> bool:
-	return _usage_ok and _write("usage.json", {"version": 1, "allowance": allowance, "calls": calls})
+	return _usage_ok and _write("usage.json", {"version": 1, "allowance": allowance, "allowances": allowances, "calls": calls})
 
 
 func _write(name: String, data: Dictionary) -> bool:

@@ -27,6 +27,7 @@ func _run() -> void:
 	check(DirAccess.make_dir_recursive_absolute(location) == OK, "create an isolated test folder")
 	_test_scout_fidelity()
 	var guided_studio = RootScene.instantiate()
+	guided_studio.personal_folder = location.path_join("guided-profile")
 	guided_studio.preferences_path = ""
 	root.add_child(guided_studio)
 	await process_frame
@@ -34,6 +35,7 @@ func _run() -> void:
 	guided_studio.queue_free()
 	await process_frame
 	var studio = RootScene.instantiate()
+	studio.personal_folder = location.path_join("test-profile")
 	studio.preferences_path = location.path_join("workspace.cfg")
 	root.add_child(studio)
 	await process_frame
@@ -43,6 +45,7 @@ func _run() -> void:
 	studio.queue_free()
 	await process_frame
 	var reopened = RootScene.instantiate()
+	reopened.personal_folder = location.path_join("test-profile")
 	reopened.preferences_path = location.path_join("workspace.cfg")
 	root.add_child(reopened)
 	await process_frame

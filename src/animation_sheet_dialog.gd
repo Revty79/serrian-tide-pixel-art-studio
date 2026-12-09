@@ -116,6 +116,7 @@ func _export_controls(controls: Node) -> void:
 	_spin(controls, "gap", "Space between pictures", 0, 512, 2)
 	_menu(controls, "order", ["Across rows first", "Down columns first"])
 	_check(controls, "reverse", "Reverse picture order")
+	_check(controls, "include_disabled", "Include disabled pictures")
 	_check(controls, "opaque", "Use a white background")
 	_spin(controls, "wide", "Exported picture width", 1, 4096, project.dimensions.x)
 	_spin(controls, "tall", "Exported picture height", 1, 4096, project.dimensions.y)
@@ -215,7 +216,7 @@ func _process(_delta: float) -> void:
 		return
 	_needs_preview = false
 	var scope: int = widgets.scope.selected
-	var batch := Files.jobs(project, scope == 2, frames_selected if scope == 1 else [], widgets.reverse.button_pressed)
+	var batch := Files.jobs(project, scope == 2, frames_selected if scope == 1 else [], widgets.reverse.button_pressed, widgets.include_disabled.button_pressed)
 	var options := {
 		"frame_size": Vector2i(_value("wide"), _value("tall")), "padding": _value("padding"), "gap": _value("gap"),
 		"columns": _value("columns"), "rows": _value("rows"), "by_columns": widgets.order.selected == 1,

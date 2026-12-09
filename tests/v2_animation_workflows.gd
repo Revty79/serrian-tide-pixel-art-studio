@@ -32,7 +32,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	folder = args[args.find("--receipt") + 1] if args.has("--receipt") else ProjectSettings.globalize_path("user://v13-tests-%d" % Time.get_ticks_usec())
+	folder = args[args.find("--receipt") + 1] if args.has("--receipt") else ProjectSettings.globalize_path("res://build/v13-tests-%d" % Time.get_ticks_usec())
 	var path := args[args.find("--fixture") + 1] if args.has("--fixture") else "res://tests/fixtures/v13-signal-lantern.gif"
 	fixture = FileAccess.get_file_as_bytes(path)
 	DirAccess.make_dir_recursive_absolute(folder)

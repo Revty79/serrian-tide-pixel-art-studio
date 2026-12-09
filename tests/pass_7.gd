@@ -39,6 +39,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_folder)
 	print("Pass 7 output folder: ", _folder)
 	_studio = Studio.instantiate()
+	_studio.personal_folder = _folder.path_join("test-profile")
 	_studio.preferences_path = ""
 	_studio.component_library_path = _folder.path_join("library")
 	_studio.creation_history_path = _folder.path_join("history")

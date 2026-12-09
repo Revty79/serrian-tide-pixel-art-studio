@@ -35,6 +35,7 @@ func _run() -> void:
 		return
 	print("Pass 4B output folder: %s" % _folder)
 	_studio = Studio.instantiate()
+	_studio.personal_folder = _folder.path_join("test-profile")
 	_studio.preferences_path = ""
 	_studio.creation_history_path = _folder.path_join("history")
 	var installed_path := _argument(args, "--model-dir")

@@ -96,6 +96,30 @@ func restore(extent: Vector2i, include_guide := true) -> Artwork:
 	return drawing
 
 
+func scaled(factor: float, anchor: Vector2i, extent: Vector2i):
+	var drawing := restore(extent)
+	if not drawing:
+		return null
+	var at := Vector2(anchor)
+	var scale_point := func(point: Vector2i) -> Vector2i: return Vector2i((at + (Vector2(point) - at) * factor).round())
+	var full := Rect2i(Vector2i.ZERO, extent)
+	for layer in drawing.layers:
+		if not layer.image:
+			continue
+		var image: Image = layer.image
+		var size := Vector2i((Vector2(image.get_size()) * factor).round()).max(Vector2i.ONE)
+		var offset: Vector2i = scale_point.call(layer.offset)
+		if not full.encloses(Rect2i(offset, size)):
+			return null
+		image.resize(size.x, size.y, Image.INTERPOLATE_NEAREST)
+		layer.offset = offset
+	for info in drawing.placements.values():
+		info.pivot = Details.packed(scale_point.call(Details.pair(info.pivot)))
+		for point in info.points:
+			point.pixel = Details.packed(scale_point.call(Details.pair(point.pixel)))
+	return capture(drawing).get("art")
+
+
 func pack(blobs: Array[PackedByteArray]) -> Dictionary:
 	var records: Array[Dictionary] = []
 	for layer in layers:

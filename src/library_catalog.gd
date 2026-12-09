@@ -99,6 +99,44 @@ func identified(path: String) -> String:
 	return _paths.get(Files.key(path), "")
 
 
+func reset_index() -> String:
+	if not healthy:
+		issue = "The index could not be read. Restore its backup before resetting it."
+		return ""
+	var before := snapshot()
+	var archive := directory.path_join("artwork-before-reset-" + Details.new_id().left(10) + ".json")
+	if DirAccess.make_dir_recursive_absolute(directory) != OK or Artwork.write_local(archive, JSON.stringify(before).to_utf8_buffer()) != OK:
+		issue = "A backup of the index could not be saved. Check the folder and try again."
+		return ""
+	items = {}
+	projects = []
+	collections = []
+	_index()
+	return archive if persist(before) else ""
+
+
+func forget_missing(ids: Array) -> bool:
+	var before := snapshot()
+	var removed := []
+	for id in ids:
+		if items.has(id) and not FileAccess.file_exists(str(items[id].get("path", ""))):
+			items.erase(id)
+			removed.append(id)
+	if removed.is_empty():
+		issue = "Only missing artwork links can be removed this way."
+		return false
+	for group in projects + collections:
+		for id in removed:
+			group.items.erase(id)
+			if group.get("cover") == id:
+				group.cover = ""
+			for list in ["recent", "style_refs"]:
+				if group.get(list) is Array:
+					group[list].erase(id)
+	_index()
+	return persist(before)
+
+
 static func now() -> int:
 	return int(Time.get_unix_time_from_system())
 

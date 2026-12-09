@@ -28,7 +28,7 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	desktop = DisplayServer.get_name() != "headless"
 	var index := args.find("--receipt")
-	folder = args[index + 1] if index >= 0 else ProjectSettings.globalize_path("user://v12-checks-" + str(Time.get_ticks_usec()))
+	folder = args[index + 1] if index >= 0 else ProjectSettings.globalize_path("res://build/v12-checks-" + str(Time.get_ticks_usec()))
 	DirAccess.make_dir_recursive_absolute(folder)
 	var script: GDScript = load("res://src/studio.gd")
 	studio = script.new()

@@ -126,6 +126,22 @@ const LESSONS := {
 			["AnimationPlay", "Check both halves of the step", "Use Export → Review movement and export readiness. Compare the last picture with the first at half speed. Check both feet, opposite arm swings, and the side of equipment. Edit or reorder one picture to fix a pause.", "play"],
 			["AnimationAiMenu", "Keep an extra movement", "Choose an approved character drawing and use Create another movement when AI is wanted. Or add a movement in the timeline manually. Set a direction and timing and save the editable project.", "save"],
 		]],
+	"produce_character": ["Animation", "Manage a complete character", "Character Production",
+		"Keep an approved drawing separately. Use it to build movements for several views with the same finished size.",
+		"Open a practice animation. Try turning off a picture, dragging a picture somewhere else, and previewing the finished movement. Use only local tools for this exercise.",
+		"ball", [
+			["CharacterProduction", "Find the character and its movements", "Open a saved character project and select a movement. Use the movement and direction overview to see which combinations exist.", ""],
+			["AnimationStudio", "Correct the loop", "Open the timeline. Drag a picture or Ctrl-select several to move them together. Disable a picture to compare the edited loop without losing the original timing. Use Undo to recover it.", "play", "Animation Studio"],
+			["CharacterProduction", "Keep the character at one scale", "Expand common space if a side pose needs more room. Preview a shared scale before changing all movements. Save the project and preview it before exporting.", "save"],
+		]],
+	"providers": ["AI-assisted artwork", "Compare and configure AI providers", "Create Artwork",
+		"The provider makes the picture. Studio tools can finish, edit, save, and export the artwork on this computer.",
+		"Open Manage AI Providers. Compare an installed model with an online service. Read its official setup and terms. Then open the full instructions from a movement idea and edit them without sending a request.",
+		"character", [
+			["ManageArtProviders", "Compare available features", "Choose a service. Read which picture, reference, and animation types it supports. ComfyUI needs a configured workflow. Stable Diffusion runs on this computer after installation.", ""],
+			["ManageArtProviders", "Connect when ready", "Use the selected service's official link for its key, billing and usage. Connect for this session or choose Windows protected storage. Set that provider's allowance. You can disconnect or forget the key here.", ""],
+			["ArtInstructionTools", "Edit the full instructions", "Choose the movement and view, then check the entire instruction. Keep your own wording or restore the suggested version. You can exit before sending.", "description"],
+		]],
 	"exports": ["Game and website artwork", "Prepare artwork for the size people will use", "Artwork Library",
 		"Editable projects keep layers and timing. Finished icons, tiles, sprite sheets, backgrounds, and resizable panels need the sizes and formats the game or website expects. An image's pixels and its size in a game can differ.",
 		"Export a small transparent object and compare it at its intended size. Review the available Godot, Phaser, website, and Atlas-ready export settings in Artwork Library.",
@@ -144,6 +160,8 @@ const LESSONS := {
 }
 
 const HELP := {
+	"Character Production": ["Open one character project to see its finished size, reference artwork, movements and views.", "Choose an approved drawing. Add a directional reference if you have one. Open a movement in the timeline to edit or repair it.", "Preview finished art, compare the loop, and keep an editable project before exporting several movements.", "produce_character"],
+	"Manage AI Providers": ["Choose a provider and see what its current model or workflow can create.", "Use the official site if you want to connect an account. Set one allowance per paid provider and review every request.", "Use the installed model for offline art. For ComfyUI, choose a trusted server and compatible workflow. Local editing stays available.", "providers"],
 	"Welcome": ["Choose a starting point from the cards. Draw by hand, work from a picture, or open saved artwork.", "Choose Pixel Art Academy to practice, or start with your own idea.", "Leave an example open if you want to explore its layers. Save useful changes to an editable file.", "first"],
 	"Draw Artwork": ["Use the tools beside the drawing and choose a color or layer. Scroll to look closer. The selected layer receives your marks.", "Use Add layer to keep details separate. Choose Save for layers or Save Finished Image for a picture to share.", "Undo a stroke with Ctrl+Z. If you cannot draw, check the selected layer's lock, visibility, and any selection.", "draw"],
 	"Create Artwork": ["Start from a description or a picture. The local converter can preserve details or simplify the colors. Choose an AI provider only if you want a new interpretation.", "Compare Original and Result. Keep your choice as a drawing, a layer, or a reusable piece.", "Reject a preview to keep your starting picture and try again. Online requests ask before sending.", "conversion"],

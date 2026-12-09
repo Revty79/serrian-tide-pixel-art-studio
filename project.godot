@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Pixel Art Studio"
-config/version="1.4.0"
+config/version="1.5.0"
 config/icon="res://assets/pixel-art-studio.svg"
 run/main_scene="res://studio.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")

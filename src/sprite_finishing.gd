@@ -162,6 +162,7 @@ static func layout(crop: Rect2i, visible: Array[Rect2i], finish: Vector2i, optio
 		3: scale = 1.0
 		4: scale = float(maxi(1, int(options.get("character_height", finish.y)))) / median.y
 	var limited := scale > fit
+	var required := Vector2i((Vector2(crop.size) * scale).ceil()) + Vector2i.ONE * padding * 2
 	if not options.get("allow_clipping", false):
 		scale = minf(scale, fit)
 	var scaled := Vector2i((Vector2(crop.size) * scale).round()).max(Vector2i.ONE)
@@ -185,7 +186,7 @@ static func layout(crop: Rect2i, visible: Array[Rect2i], finish: Vector2i, optio
 				ground += aligned.y - position.y
 				position.y = aligned.y
 	return {"scale": scale, "scaled": scaled, "position": position, "reference_bounds": reference_bounds, "visible": median, "limited": limited,
-		"ground": ground, "center": center, "origin_x": options.get("origin_x", -1), "origin_y": options.get("origin_y", -1),
+		"ground": ground, "center": center, "required": required, "origin_x": options.get("origin_x", -1), "origin_y": options.get("origin_y", -1),
 		"source_center": centers[centers.size() / 2] if not centers.is_empty() else float(crop.get_center().x)}
 
 

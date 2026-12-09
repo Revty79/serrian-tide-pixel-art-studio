@@ -29,6 +29,10 @@ const ConversionTask = preload("res://src/conversion_task.gd")
 const Guide = preload("res://src/assisted_guide.gd")
 const Provider = preload("res://src/image_provider.gd")
 const OpenAI = preload("res://src/openai_image_provider.gd")
+const WebProvider = preload("res://src/web_image_provider.gd")
+const ComfyProvider = preload("res://src/comfy_image_provider.gd")
+const MotionProject = preload("res://src/animation_project.gd")
+const ProviderPanel = preload("res://src/ai_provider_panel.gd")
 const History = preload("res://src/assisted_history.gd")
 const Dialogs = preload("res://src/assisted_dialogs.gd")
 const Offline = preload("res://src/offline_image_provider.gd")
@@ -54,6 +58,13 @@ var _vault: Vault
 var offline_directory := "user://offline-ai"
 var store: History
 var cloud: OpenAI
+var comfy: ComfyProvider
+var provider_preferences := ConfigFile.new()
+var prompt_override := ""
+var _unarchived_result := false
+var approved_motion: MotionProject
+var approved_reference := false
+var _automatic_reference := ""
 var offline_install: OfflineInstall
 var provider: Provider
 var pictures: Array[Image] = []
@@ -188,6 +199,25 @@ func _ready() -> void:
 		register_provider(Offline.new(offline_install, model))
 	if FileAccess.file_exists(offline_install.directory.path_join("settings.cfg")):
 		_select_offline_model(offline_install.selected_model)
+	provider_preferences.load(history_directory.path_join("providers.cfg"))
+	for id in ["gemini", "stability", "flux"]:
+		var service := WebProvider.new(id)
+		service.pick_model(int(provider_preferences.get_value(id, "model", 0)))
+		register_provider(service)
+		var key := provider_vault(service).restore()
+		if not key.is_empty():
+			service.connect_key(key)
+	comfy = ComfyProvider.new()
+	register_provider(comfy)
+	var address: String = provider_preferences.get_value("comfyui", "endpoint", "")
+	var saved_graph: Dictionary = provider_preferences.get_value("comfyui", "workflow", {})
+	if comfy.configure(address, saved_graph, str(provider_preferences.get_value("comfyui", "text_node", ""))).is_empty():
+		var key := provider_vault(comfy).restore()
+		if comfy.online and not key.is_empty():
+			comfy.connect_key(key)
+	var preferred := str(provider_preferences.get_value("general", "preferred", ""))
+	if not preferred.is_empty():
+		_select_offline_model(preferred)
 	_set_mode(0)
 	set_process(false)
 
@@ -200,6 +230,25 @@ func register_provider(item: Provider) -> void:
 	item.status_changed.connect(_set_status)
 	if provider == null:
 		_pick_provider(0)
+
+
+func provider_vault(service: Provider) -> Vault:
+	if service == cloud:
+		return _vault
+	var suffix: String = "-" + service.endpoint.sha256_text().left(24) if service is ComfyProvider else ""
+	return Vault.new("" if practice_only else ProjectSettings.globalize_path(history_directory).get_base_dir().path_join(service.provider_id + suffix + "-credential.dpapi"))
+
+
+func save_providers() -> void:
+	if DirAccess.make_dir_recursive_absolute(history_directory) == OK:
+		provider_preferences.save(history_directory.path_join("providers.cfg"))
+
+
+func manage_providers() -> void:
+	var panel := ProviderPanel.new()
+	panel.assist = self
+	add_child(panel)
+	panel.popup_centered_clamped(Vector2i(680, 510))
 
 
 func _build_header() -> void:
@@ -223,7 +272,9 @@ func _build_header() -> void:
 	var offline := UI.button("Offline AI", "Install and manage models that create artwork on this computer.", _open_offline_setup)
 	offline.name = "AssistOfflineSetup"
 	row.add_child(offline)
-	row.add_child(UI.button("OpenAI setup", "Connect or disconnect OpenAI and set your spending allowance.", _open_setup))
+	var manage := UI.button("Manage AI Providers", "Connect a service, choose a model, or review its capabilities and allowance.", manage_providers)
+	manage.name = "ManageArtProviders"
+	row.add_child(manage)
 	_stop = UI.button("Cancel request", "Stop waiting. An online request may still be charged.", _cancel)
 	_stop.visible = false
 	row.add_child(_stop)
@@ -304,7 +355,11 @@ func _build_settings(body: Node) -> void:
 	_quality = _choice(_format, [], "AssistQuality", _choose_generation_quality)
 	_creation = CreationOptions.new()
 	_ai_choices.add_child(_creation)
+	var instructions := UI.button("Review or edit full instructions", "View, edit, copy, or reuse the complete instructions without sending artwork.", _open_instruction_tools)
+	instructions.name = "ArtInstructionTools"
+	_ai_choices.add_child(instructions)
 	_creation.changed.connect(_update_price)
+	_creation.direction.focus_exited.connect(_sync_direction_reference)
 	_creation.suggestion.connect(func(value: String) -> void:
 		if _prompt.text.strip_edges().is_empty():
 			_prompt.text = "Animate this movement: " + value + "."
@@ -580,7 +635,12 @@ func _pick_provider(index: int) -> void:
 	_size.clear()
 	_quality.clear()
 	for dimensions: Vector2i in provider.sizes:
-		_size.add_item("%d × %d" % [dimensions.x, dimensions.y])
+		var choice := "%d × %d" % [dimensions.x, dimensions.y]
+		if provider.provider_id in ["gemini", "stability"]:
+			choice = WebProvider.ASPECTS[_size.item_count] + (" · 1K" if provider.provider_id == "gemini" else " · shape")
+		elif provider == comfy:
+			choice = "Workflow controls size"
+		_size.add_item(choice)
 	if provider == cloud or provider is OpenAI:
 		_size.add_item("Custom generation size")
 		if animation_request:
@@ -673,6 +733,9 @@ func _load_picture(path: String, append: bool) -> void:
 
 
 func set_source(image: Image, title: String, protected_path := "", drawing_id := 0, revision := 0) -> void:
+	approved_reference = false
+	approved_motion = null
+	_automatic_reference = ""
 	pictures.assign([image])
 	names.assign([title])
 	source_path = protected_path
@@ -775,7 +838,16 @@ func start_animation(finished_size := Vector2i.ZERO) -> void:
 	if not active.is_empty() or _work:
 		_set_status("Wait for the current artwork request before starting a movement.")
 		return
+	if _unarchived_result:
+		_set_status("Save or open the result before starting another movement. The studio could not keep a copy in History.")
+		return
 	leave_layer_request()
+	approved_motion = null
+	_automatic_reference = ""
+	_reject_result()
+	_creation.reset_movement()
+	prompt_override = ""
+	_prompt.clear()
 	animation_destination = {}
 	var was_animation := animation_request
 	animation_request = true
@@ -802,6 +874,7 @@ func start_animation_from_result() -> void:
 		start_animation(picture.get_size())
 		if animation_request:
 			set_source(picture, "Approved starting artwork", path)
+			approved_reference = true
 	else:
 		start_animation()
 
@@ -965,6 +1038,8 @@ func _flip_comparison() -> void:
 
 func _job() -> Dictionary:
 	var draft := _prompt.text.strip_edges().left(4000)
+	if draft.is_empty() and animation_request and not _creation.movement_name.text.strip_edges().is_empty():
+		draft = "Create this movement: " + _creation.movement_name.text.strip_edges()
 	var prompt := draft
 	if mode == 1:
 		prompt = "Turn the first picture into pixel art. " + ("Reinterpret its composition artistically. " if options.get("reinterpret", false) else "Keep the original composition. ") + draft
@@ -982,14 +1057,21 @@ func _job() -> Dictionary:
 		prompt += "\nChange the marked rectangle only. Preserve the original framing and alignment."
 	var target := _generation_size()
 	if not prompt.is_empty():
-		var style := _creation.prompt_instructions(not pictures.is_empty())
+		var style := _creation.prompt_instructions(not pictures.is_empty(), options.get("background") == "transparent" and provider != null and provider.supports_transparency)
 		if not style.is_empty():
 			prompt += "\n" + style
+	if not prompt_override.is_empty():
+		prompt = prompt_override
 	var job := {"prompt": prompt, "draft": draft, "images": pictures.duplicate(), "names": names.duplicate(), "size": target, "drawing_size": _drawing_size(),
 		"quality": _quality.selected, "mode": mode, "background": options.get("background", "auto"), "area": area if mode == 3 else Rect2i(),
 		"source_path": source_path, "source_id": source_id, "source_revision": source_revision, "fit": _fit.selected, "options": options.duplicate(),
 		"protect": _protect.button_pressed, "provider": provider.provider_id if provider else "", "provider_label": provider.provider_title if provider else "", "model": provider.model_title if provider else ""}
 	job.intended_display = _display_size.text
+	if provider and provider.provider_id in ["gemini", "stability", "comfyui"]:
+		job.generation_caption = _size.get_item_text(_size.selected) if _size.selected >= 0 else "Provider chooses output size"
+	if job.background == "transparent" and provider and not provider.supports_transparency and provider.online:
+		job.background = "auto"
+		job.background_note = "This provider cannot reliably return a transparent background for this request. You can finish the background locally."
 	if provider is OpenAI:
 		job.model_id = OpenAI.FLARE if _creation.model.selected == 1 else OpenAI.MODEL
 		job.model = OpenAI.MODEL_NAMES[_creation.model.selected]
@@ -1005,6 +1087,17 @@ func _job() -> Dictionary:
 		job.requested_loop = _creation.loop.button_pressed
 		job.pixel_reference = _creation.enlarge_reference.button_pressed
 		job.animation_destination = animation_destination.duplicate()
+		job.approved_reference = approved_reference
+		var notes := PackedStringArray()
+		var selected: Dictionary = _creation.Plan.Data.TEMPLATES[_creation._preset_index]
+		if job.frame_count < selected.count and _creation._preset_index > 0:
+			notes.append("This movement suggests %d pictures. A shorter cycle can omit intermediate poses." % selected.count)
+		if job.requested_loop != selected.loop and _creation._preset_index > 0:
+			notes.append("The selected playback differs from this starting idea. Adjust the final stages if needed.")
+		if not pictures.is_empty() and not _creation.reference_direction.text.is_empty() and _creation.Plan.direction_key(_creation.reference_direction.text) != _creation.Plan.direction_key(job.direction):
+			notes.append("The requested view differs from the reference. The AI must reconstruct details it cannot see.")
+		if not notes.is_empty():
+			job.plan_note = " ".join(notes)
 	if not drawing_target.is_empty():
 		job.drawing_target = drawing_target
 	elif current_drawing_target.is_valid():
@@ -1061,13 +1154,16 @@ func _update_price() -> void:
 		return
 	_creation.custom_panel.visible = provider is OpenAI and _size.selected == provider.sizes.size()
 	if not provider.online:
-		_price.text = "This model creates still pictures. Choose a GIF-capable provider yourself, or create poses individually." if animation_request else "No API charges. Pictures stay on this computer."
+		_price.text = "This model creates still pictures. Choose a GIF-capable provider yourself, or create poses individually." if animation_request and not provider.supports_animation else "No API charges. Pictures stay on this computer."
 		return
 	if _quality.selected < 0 or _size.selected < 0:
 		return
 	var job := _job()
 	var issue := provider.request_problem(job)
 	var cost := provider.request_output(job) if issue.is_empty() else 0
+	if issue.is_empty() and cost < 0:
+		_price.text = "The cost depends on this provider. Review the reservation and account terms before sending."
+		return
 	_price.text = issue if not issue.is_empty() else (("%s planning estimate across %d GIF pictures. Review the allowance before sending." % [Dialogs.money(cost), job.frame_count]) if animation_request else "%s estimated output. The description and references can add to the cost." % Dialogs.money(cost))
 
 
@@ -1077,6 +1173,7 @@ func _confirm_request() -> void:
 	if practice_only:
 		_set_status("This practice workspace can prepare descriptions and convert pictures locally. Open your regular Create Artwork workspace to choose whether to send an AI request.")
 		return
+	_sync_direction_reference()
 	var job := _job()
 	if animation_request and not provider.supports_animation:
 		_set_status("This provider creates still pictures. Choose a GIF-capable model explicitly, or add individual poses.")
@@ -1106,7 +1203,10 @@ func _confirm_request() -> void:
 		_set_status("This model creates a solid picture. Choose a solid background, or remove it in Draw Artwork after generation.")
 		return
 	if not provider.ready_to_create():
-		_set_status("Connect your OpenAI API key first. Local pixel conversion and the drawing editor work without a key." if provider.online else "Install and select a model before requesting a picture.")
+		if provider == cloud:
+			_set_status("Connect your OpenAI API key in Manage AI Providers. Local editing remains available.")
+		else:
+			_set_status("Configure this service in Manage AI Providers first. Local editing remains available." if provider.online or provider == comfy else "Install and select a model before requesting a picture.")
 		return
 	var chosen := provider
 	var invalid := chosen.request_problem(job)
@@ -1119,10 +1219,33 @@ func _confirm_request() -> void:
 		_submit(job, chosen, 0)
 
 
+func use_approved_motion(project: MotionProject) -> void:
+	approved_motion = project
+	approved_reference = true
+	_automatic_reference = _creation.direction.text
+
+
+func _sync_direction_reference() -> void:
+	if not animation_request or not approved_motion or _creation.direction.text == _automatic_reference:
+		return
+	var requested := _creation.direction.text.strip_edges()
+	var project := approved_motion
+	var matching := requested if project.directional_masters.has(requested) else ""
+	var reference := project.master_picture(matching)
+	if not reference:
+		return
+	var entry: Dictionary = project.directional_masters.get(matching, project.master)
+	set_source(reference, entry.name)
+	approved_motion = project
+	approved_reference = true
+	_automatic_reference = requested
+	_creation.reference_direction.text = matching if not matching.is_empty() else project.directions[0]
+
+
 func _review_online(job: Dictionary, chosen: Provider) -> void:
 	job.simulated = chosen.is_simulated()
 	var estimate := chosen.allowance_estimate(job)
-	var problem := store.spending_issue(estimate)
+	var problem := store.spending_issue(estimate, chosen.provider_id)
 	if problem.is_empty():
 		problem = store.storage_issue()
 	if not problem.is_empty():
@@ -1141,6 +1264,7 @@ func _revise_online(instructions: String, job: Dictionary, chosen: Provider) -> 
 	if not issue.is_empty():
 		_set_status(issue)
 		return
+	prompt_override = revised
 	_review_online(updated, chosen)
 
 
@@ -1251,6 +1375,8 @@ func _record_result(picture: Image, job: Dictionary, notice: String) -> void:
 	metadata.animation_pose = job.has("pose_context")
 	metadata.usage = job.get("usage", {})
 	metadata.cost = job.get("cost", -1)
+	if not job.get("local", false):
+		metadata.instructions = str(job.prompt).left(32000)
 	metadata.accepted = ""
 	metadata.intended_display = job.get("intended_display", "")
 	_run_work(store.add_result.bind(picture, job.images, metadata), _history_saved)
@@ -1264,8 +1390,8 @@ func _record_gif(bytes: PackedByteArray, job: Dictionary) -> void:
 	var metadata := {"id": job.history_id, "draft": Artwork.Checklists.local_text(job.draft, 4000), "model": job.model, "provider": job.provider,
 		"provider_label": job.provider_label, "names": job.names, "simulated": job.simulated, "usage": job.usage, "cost": job.cost,
 		"direction": job.direction, "drawing_size": [job.drawing_size.x, job.drawing_size.y], "intended_display": job.intended_display, "accepted": ""}
-	metadata.instructions = Artwork.Checklists.local_text(job.prompt, 4000)
-	for key in ["frame_count", "frame_duration_ms", "movement_name", "character_name", "stage_plan", "requested_loop", "pixel_reference"]:
+	metadata.instructions = str(job.prompt).left(32000)
+	for key in ["frame_count", "frame_duration_ms", "movement_name", "character_name", "stage_plan", "requested_loop", "pixel_reference", "approved_reference"]:
 		if job.has(key):
 			metadata[key] = job[key]
 	_set_status("Opening the returned pictures locally…")
@@ -1294,6 +1420,7 @@ func _gif_opened(receipt: Dictionary, id: String, from_history: bool) -> void:
 	_after_label.text = "Animation received" + (" · Simulated" if result_job.get("simulated", false) else "")
 	_show_gif_frame(0)
 	var issue: String = receipt.get("issue", "")
+	_unarchived_result = not issue.is_empty()
 	_set_status(issue if not issue.is_empty() else ("Opened from local History. No request was sent." if from_history else "Play the returned pictures or continue to local finishing. No new request is needed."))
 	_refresh_actions()
 
@@ -1329,6 +1456,7 @@ func _review_gif() -> void:
 
 
 func _history_saved(issue: String) -> void:
+	_unarchived_result = not issue.is_empty()
 	if not issue.is_empty() and not _stale_conversion():
 		_set_status(issue)
 
@@ -1491,6 +1619,7 @@ func _edit_reusable() -> void:
 
 
 func _reject_result() -> void:
+	_unarchived_result = false
 	_play_gif(false)
 	animation_preview = {}
 	animation_result.clear()
@@ -1547,6 +1676,48 @@ func _open_guide() -> void:
 	)
 	add_child(guide)
 	guide.popup_centered()
+
+
+func _open_instruction_tools() -> void:
+	var ui := _dialogs._panel("Full artwork instructions", 640, 438, "Keep these instructions", true)
+	var dialog: AcceptDialog = ui[0]
+	var column: VBoxContainer = ui[1]
+	var label := UI.wrapped("Saved edits stay in use when settings change. Restore recommended instructions to rebuild from the current choices.", 13)
+	column.add_child(label)
+	var editor := TextEdit.new()
+	editor.text = _job().prompt
+	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	editor.custom_minimum_size.y = 245
+	column.add_child(editor)
+	var tools := HFlowContainer.new()
+	column.add_child(tools)
+	var draft := {"restored": false, "recommended": ""}
+	tools.add_child(UI.button("Restore recommended", "Rebuild the instructions from the current controls.", func() -> void:
+		var kept := prompt_override
+		prompt_override = ""
+		editor.text = _job().prompt
+		prompt_override = kept
+		draft.restored = true
+		draft.recommended = editor.text
+	))
+	tools.add_child(UI.button("Copy instructions", "Copy these instructions to the clipboard.", func() -> void: DisplayServer.clipboard_set(editor.text)))
+	tools.add_child(UI.button("Save custom template", "Keep these instructions for later requests on this computer.", func() -> void:
+		provider_preferences.set_value("prompt", "custom", editor.text.left(32000))
+		save_providers()
+		label.text = "Custom instructions saved locally."
+	))
+	tools.add_child(UI.button("Reuse custom template", "Open the last custom instructions saved here.", func() -> void: editor.text = str(provider_preferences.get_value("prompt", "custom", editor.text))))
+	tools.add_child(UI.button("Last submitted instructions", "Read the most recent actual request held in local History.", func() -> void:
+		for entry in store.results:
+			if entry.get("instructions", "") != "":
+				editor.text = entry.instructions
+				break
+	))
+	dialog.confirmed.connect(func() -> void:
+		prompt_override = "" if draft.restored and editor.text == draft.recommended else editor.text.strip_edges().left(32000)
+		_set_status("Saved custom instructions for this request." if not prompt_override.is_empty() else "The next request will use recommended instructions.")
+	)
+	dialog.popup_centered_clamped(Vector2i(650, 496))
 
 
 func _open_options() -> void:

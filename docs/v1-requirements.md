@@ -27,3 +27,7 @@ The inventory groups related owner requirements by originating pass. The linked 
 - GIF, animated WebP, direct Atlas import, automatic anatomy, and universal fitting remain outside current capabilities. An interrupted frame reopens as editable drawing pixels you can add back to the animation.
 - Windows transfer packages omit machine preferences and installed AI. A same-account application update preserves them in their original location.
 - The [V2 backlog](v2-refinement-backlog.md) records quality and capability questions for owner evaluation.
+
+## V2 refinement 5 additions
+
+The current application includes Character Production, directional references, timeline drag and drop, reversible disabled pictures, a shared movement scale, and finished artwork previews. Supported provider and model features are listed with their verification level separately. [V1.5.0 verification](v2-character-production.md) · [AI providers](ai-providers.md)

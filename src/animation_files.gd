@@ -11,21 +11,21 @@ const MAX_ANIMATED_BYTES := 192 * 1024 * 1024
 const PNG_SIGNATURE := "89504e470d0a1a0a"
 
 
-static func indices(frames: Array, selection: Array, reversed: bool) -> Array[int]:
+static func indices(frames: Array, selection: Array, reversed: bool, include_disabled := false) -> Array[int]:
 	var result: Array[int] = []
 	for index in frames.size():
-		if selection.is_empty() or index in selection:
+		if (selection.is_empty() or index in selection) and (include_disabled or frames[index].get("enabled", true)):
 			result.append(index)
 	if reversed:
 		result.reverse()
 	return result
 
 
-static func jobs(project: Project, all: bool, selection: Array, reversed: bool) -> Array[Dictionary]:
+static func jobs(project: Project, all: bool, selection: Array, reversed: bool, include_disabled := false) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var movements: Array = project.sequences if all else [project.sequence()]
 	for movement in movements:
-		for index in indices(movement.frames, [] if all else selection, reversed):
+		for index in indices(movement.frames, [] if all else selection, reversed, include_disabled):
 			result.append({"movement": movement, "index": index, "ms": movement.frames[index].ms})
 	return result
 

@@ -85,3 +85,14 @@ To add a new AI pose, write one pose description and choose whether to use the c
 ### Track your own artwork goals
 
 With a drawing or animation open, choose **Learn and plan → Creative checklists**. You can also open a checklist for a selected Artwork Library project. Name your list and add tasks or subtasks. Change each item's state when you decide it is ready. **Artwork readiness** can check facts such as saved artwork, picture count, and clear areas in the preview.
+
+### Build a character with several movements
+
+1. Save an approved editable drawing. In **Character Production**, open an existing animation or start a blank project. Choose the approved master. Select a movement of a particular view to attach a separate approved drawing for that direction.
+2. Choose **Create movement** or use an empty cell in the movement and direction overview. A matching approved reference is used when it exists. If you only have a front view, check the new side or back for details the provider had to reconstruct.
+3. Pick a movement and choose **Review or edit full instructions**. The written stages are suggestions. You can change and reuse the complete text. Review the provider, anything you’re sending, and its allowance before approving.
+4. In the timeline, drag a picture before or after another picture. Hold Ctrl to select individual pictures or Shift to select a range. **Disable** keeps a picture in the editable project while leaving it out of ordinary playback and export. Use **Enable** or **Playback pictures → Inspect complete sequence** to compare the original.
+5. If the side view needs more room, review the required size in the finishing dialog. Choose more clear space to keep the existing scale, or preview and apply one new scale across all movements. **Preview finished art** lets you check the sprite over scenery or plain colors before export.
+6. Save the project. It appears in **Recently opened or saved** on Welcome and in Artwork Library. Choose **Export selected** to keep output for the movements you’ve highlighted. The editable project still contains its original pictures and disabled states.
+
+The **Manage AI Providers** button shows which providers can use references, edit a marked area, or make a complete GIF. You can work locally without an account. [Provider setup](ai-providers.md)

@@ -59,6 +59,7 @@ var _crop_box := Rect2i()
 var _protect_box := Rect2i()
 var _mark: OptionButton
 var _accept_crop: CheckButton
+var _accept_smaller: CheckButton
 var _append: CheckButton
 var _live: CheckButton
 var _live_delay: Timer
@@ -198,6 +199,14 @@ func _ready() -> void:
 	_palette.visible = reference != null
 	_accept_crop = _check(settings, "Accept cutting visible pixels")
 	_accept_crop.tooltip_text = "Review potentially cut artwork before keeping it."
+	_accept_smaller = _check(settings, "Keep this smaller visible size")
+	_accept_smaller.toggled.connect(func(_enabled: bool) -> void: _allow_accept())
+	settings.add_child(UI.button("Use space needed for the chosen scale", "Increase finished width or height to fit the current shared crop without shrinking the character.", func() -> void:
+		if _visual.has("geometry"):
+			var desired: Vector2i = _visual.geometry.required
+			_width.value = maxi(int(_width.value), desired.x)
+			_height.value = maxi(int(_height.value), desired.y)
+	))
 	_comparison = _choices(settings, ["Compare with original", "Reference next to result", "Reference over result", "Previous finished picture over result"])
 	_comparison.set_item_disabled(1, reference == null)
 	_comparison.set_item_disabled(2, reference == null)
@@ -474,7 +483,7 @@ func _show_picture(index: int) -> void:
 		if _visual.clipping > 0:
 			_status_detail.text += " %d pictures may be cut." % _visual.clipping
 		elif _visual.geometry.limited:
-			_status_detail.text += " Scale reduced to fit."
+			_status_detail.text += " The chosen scale needs %d × %d. Expand the picture or confirm a smaller visible size." % [_visual.geometry.required.x, _visual.geometry.required.y]
 	_after.queue_redraw()
 
 
@@ -501,7 +510,7 @@ func _process(delta: float) -> void:
 				_ready_project.describe_sequence(movement_name, _ready_project.sequence().direction, "")
 			if not stage_plan.is_empty():
 				_ready_project.set_movement_plan(stage_plan)
-			get_ok_button().disabled = not _ready_project or (result.clipping > 0 and not _accept_crop.button_pressed)
+			_allow_accept()
 			_show_picture(int(_seek.value))
 	if _playing:
 		_elapsed += delta * 1000.0
@@ -522,3 +531,7 @@ func _exit_tree() -> void:
 	if _worker:
 		_task.cancel()
 		_worker.wait_to_finish()
+
+
+func _allow_accept() -> void:
+	get_ok_button().disabled = not _ready_project or (_visual.clipping > 0 and not _accept_crop.button_pressed) or (_visual.geometry.limited and not _accept_crop.button_pressed and not _accept_smaller.button_pressed)

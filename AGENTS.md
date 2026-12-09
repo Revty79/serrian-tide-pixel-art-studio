@@ -39,6 +39,8 @@
 - Keep returned paid artwork, including an original animation file, independently recoverable when a preview or edit fails. Record available usage data and the intended destination locally. Reopening a result or choosing a new destination uses the existing artwork.
 - Use verified runtime and model sources, validate downloads, document licensing, and store runtimes and weights outside Git. Test offline models with external network access disabled before advertising them. Label simulated responses in tests and reports.
 - Check hardware and storage on the computer running the studio. Keep artwork files portable across installations, keep machine-specific model settings separate, and report accelerator support according to actual tests.
+- Keep one secure credential and spending allowance per provider and server configuration as appropriate. Credential format checks do not establish authenticated access. Use documented operations and keep billable generation behind explicit user approval.
+- Maintain versioned movement templates and conditional instructions. Show the actual submitted text. Allow edits and avoid adding instructions that contradict the chosen direction, anatomy, art style, or playback.
 
 ## Artwork dimensions
 
@@ -54,6 +56,7 @@
 - Use the verification commands in [README.md](README.md). For user-facing changes, smoke-test the actual desktop workflow where the environment permits. Report the commands run and their observed results.
 - Keep source, Godot project files, demonstration artwork sources, tests, documentation, and completion reports in the repository. Keep credentials, API keys, engine downloads, caches, build output, and test-generated artwork out of Git.
 - For Windows release refinements, verify the exact extracted portable package and place the requested ZIP directly on the owner's Windows Desktop. Record the location, size, and SHA-256.
+- Run every developer walkthrough and automated test with its own artwork home. Keep developer, automated test, Academy practice, and normal user locations separate. Inventory and back up identified index records before cleanup. Preserve uncertain entries and the artwork files behind removed links.
 
 ## Game-ready sprites and movements
 
@@ -64,3 +67,4 @@
 - Keep the Windows program files separate from personal artwork, local libraries, recovery files, preferences, and optional AI models. Verify updates and destructive or network-dependent workflows using isolated test data.
 - After completing a refinement, put the verified portable Windows ZIP on the owner's Desktop as `Pixel Art Studio <version> - Portable.zip`. Verify the file and the extracted application, and record the exact location, size, and SHA-256.
 - Keep the [V1 requirements inventory](docs/v1-requirements.md) and [beginner guide](docs/beginner-guide.md) aligned with verified workflows.
+- Make it easy to find saved drawings, character projects, and animations. Preserve approved artwork independently. Keep timeline corrections reversible and keep scale, canvas, and origin explicit across directions and movements.

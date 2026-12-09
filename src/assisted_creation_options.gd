@@ -21,8 +21,11 @@ var height: SpinBox
 var count: SpinBox
 var delay: SpinBox
 var direction: LineEdit
+var reference_direction: LineEdit
+var subject_turns: CheckButton
 var fixed: CheckButton
 var movement_name: LineEdit
+var ideas: OptionButton
 var character_name: LineEdit
 var stages: TextEdit
 var loop: CheckButton
@@ -59,16 +62,20 @@ func _ready() -> void:
 	custom_panel.hide()
 	animation_panel = UI.column(self, 4)
 	animation_panel.add_child(UI.label("Movement", 15, UI.TEXT, "heading"))
-	var idea := _choice(animation_panel, "Optional starting idea", IDEAS, "AssistMovementExample")
-	idea.item_selected.connect(func(index: int) -> void:
+	ideas = _choice(animation_panel, "Optional starting idea", IDEAS, "AssistMovementExample")
+	ideas.item_selected.connect(func(index: int) -> void:
 		_preset_index = index
 		if index > 0:
+			var template: Dictionary = Plan.Data.TEMPLATES[index]
 			movement_name.text = IDEAS[index]
+			count.set_value_no_signal(template.count)
 			_preset_stages = Plan.stages(index, int(count.value))
 			stages.text = _preset_stages
-			loop.button_pressed = index not in Plan.PLAY_ONCE
-			delay.value = 130 if index == 2 else (90 if index == 3 else 200)
+			loop.button_pressed = template.loop
+			delay.value = template.delay
 			suggestion.emit(IDEAS[index])
+		elif stages.text == _preset_stages:
+			stages.clear()
 	)
 	character_name = LineEdit.new()
 	character_name.placeholder_text = "Approved character name (optional)"
@@ -84,6 +91,13 @@ func _ready() -> void:
 	direction.placeholder_text = "Viewing direction, for example Side"
 	direction.max_length = 55
 	animation_panel.add_child(direction)
+	reference_direction = LineEdit.new()
+	reference_direction.placeholder_text = "View in the reference, if known"
+	reference_direction.max_length = 55
+	animation_panel.add_child(reference_direction)
+	subject_turns = CheckButton.new()
+	subject_turns.text = "The subject turns to a new view"
+	animation_panel.add_child(subject_turns)
 	var numbers := UI.row(animation_panel, 4)
 	count = _number(numbers, "Pictures", 2, 16, 9, 1)
 	count.name = "AssistGifFrames"
@@ -161,24 +175,29 @@ func _number(parent: Node, label: String, minimum: int, maximum: int, initial: i
 	return input
 
 
-func prompt_instructions(has_reference := false) -> String:
+func reset_movement() -> void:
+	_preset_index = 0
+	_preset_stages = ""
+	stages.clear()
+	movement_name.clear()
+	direction.clear()
+	reference_direction.clear()
+	subject_turns.set_pressed_no_signal(false)
+	ideas.select(0)
+
+
+func prompt_instructions(has_reference := false, transparent := false) -> String:
 	var parts := PackedStringArray()
 	for line in [STYLE_WORDS[style.selected], DETAIL_WORDS[detail.selected]]:
 		if not line.is_empty():
 			parts.append(line)
 	if timing:
-		parts.append(Plan.instructions(stages.text.left(3400), loop.button_pressed, traveling.button_pressed))
-		if has_reference:
-			var selected := PackedStringArray()
-			for item in preserve:
-				if item.button_pressed:
-					selected.append(item.text)
-			if not selected.is_empty():
-				parts.append("Treat the first approved picture as the primary identity reference. Match " + ", ".join(selected) + " in every picture. Keep asymmetrical details on their original sides.")
-			if style.selected in [0, 1, 2, 3, 4]:
-				parts.append("For pixel art references, preserve visible pixel clusters, crisp boundaries, comparable detail and short shading ramps. Avoid smoothing or repainting the design.")
-		if not direction.text.strip_edges().is_empty():
-			parts.append("Keep this viewing direction: " + direction.text)
-		if fixed.button_pressed:
-			parts.append("Use a locked camera with constant framing and scale. Keep the ground line fixed, with room around every pose. No camera pan, zoom, or cuts.")
+		var selected := PackedStringArray()
+		for item in preserve:
+			if item.button_pressed:
+				selected.append(item.text)
+		return Plan.assemble({"preset": _preset_index, "style": parts, "stages": stages.text.left(3400), "reference": has_reference,
+			"features": selected, "pixel": style.selected in [1, 2, 3, 4], "direction": direction.text, "source_direction": reference_direction.text,
+			"loop": loop.button_pressed, "travel": traveling.button_pressed, "fixed": fixed.button_pressed, "turn": subject_turns.button_pressed,
+			"count": int(count.value), "delay": int(delay.value), "transparent": transparent})
 	return "\n".join(parts)

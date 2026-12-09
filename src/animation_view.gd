@@ -21,6 +21,11 @@ var playing := false
 var loop := true
 var reverse := false
 var speed := 1.0
+var _include_disabled := false
+var _play_indices: Array[int] = []
+var _play_frames: Array = []
+var _thumbnail_size := 76
+var _timeline_scroll: ScrollContainer
 var elapsed := 0.0
 var _plays_left := 0
 var selected_anchor := 0
@@ -89,10 +94,10 @@ func _build_header() -> void:
 	titles.add_child(_status)
 	_menu(row, "Start", [["New blank animation", "new"], ["Use current drawing", "drawing"], ["Choose layers from current drawing", "layers"], ["Open saved animation", "open"], ["Use a saved drawing or assembly", "artwork"], ["Use a picture", "picture"], ["Import a sprite sheet", "sheet_import"], ["Use timing from a sprite sheet", "sheet_companion"], ["Make an animation copy", "variation"]])
 	_button(row, "Save", "save", "Save the editable animation.", true)
-	_menu(row, "Export", [["Review movement and export readiness", "review_movement"], ["Sprite sheet", "sheet_export"], ["Selected pictures as PNG", "export_frames"], ["Current movement as PNG pictures", "export_sequence"], ["Animated PNG", "export_animated"], ["Save a separate animation file", "save_as"]])
+	_menu(row, "Export", [["Preview finished game artwork", "game_preview"], ["Review movement and export readiness", "review_movement"], ["Sprite sheet", "sheet_export"], ["Selected pictures as PNG", "export_frames"], ["Current movement as PNG pictures", "export_sequence"], ["Animated PNG", "export_animated"], ["Save a separate animation file", "save_as"]])
 	_button(row, "Guide", "guide", "Get help choosing which pieces and poses to start with.")
 	_button(row, "Sprite guide", "sprite_guide", "Start with a picture and prepare actual editable motion.")
-	_menu(row, "AI and GIF", [["Create an animation with AI", "generate_animation"], ["Choose approved character drawing…", "set_master"], ["Create another movement", "create_movement"], ["Repair the current picture…", "repair_picture"], ["Open an animated GIF", "import_gif"], ["Finish a sprite copy…", "reduce_detail"]])
+	_menu(row, "AI and GIF", [["Character Production", "character_production"], ["Create an animation with AI", "generate_animation"], ["Choose approved character drawing…", "set_master"], ["Create another movement", "create_movement"], ["Repair the current picture…", "repair_picture"], ["Open an animated GIF", "import_gif"], ["Finish a sprite copy…", "reduce_detail"]])
 
 
 func _build_empty() -> void:
@@ -273,7 +278,24 @@ func _build_timeline() -> void:
 	UI.spacer(row)
 	for item in [["First", "first"], ["Previous", "previous"], ["Next", "next"], ["Last", "last"]]:
 		_button(row, item[0], item[1], "Go to a different picture.")
+	var actions := HFlowContainer.new()
+	column.add_child(actions)
+	for item in [["Edit picture", "edit_frame"], ["Repair", "repair_picture"], ["Duplicate", "duplicate_frames"], ["Disable", "disable_frames"], ["Enable", "enable_frames"], ["Remove", "delete_frames"]]:
+		_button(actions, item[0], item[1], "Use this action on the selected picture or pictures.")
+	_menu(actions, "Playback pictures", [["Play enabled pictures", "play_enabled"], ["Inspect complete sequence", "play_all"], ["Enable every picture", "enable_all"]])
+	var size_picker := OptionButton.new()
+	for caption in ["Small previews", "Medium previews", "Large previews"]:
+		size_picker.add_item(caption)
+	size_picker.item_selected.connect(func(index: int) -> void:
+		_thumbnail_size = [76, 100, 132][index]
+		_timeline_scroll.custom_minimum_size.y = _thumbnail_size + 15
+		if project:
+			_build_frames()
+			_focus_frame()
+	)
+	actions.add_child(size_picker)
 	var scrolling := ScrollContainer.new()
+	_timeline_scroll = scrolling
 	scrolling.custom_minimum_size.y = 91
 	scrolling.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scrolling)
@@ -401,7 +423,7 @@ func _build_frames() -> void:
 	var frames: Array = project.sequence().frames
 	for index in frames.size():
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(76, 68)
+		button.custom_minimum_size = Vector2(_thumbnail_size, _thumbnail_size - 8)
 		button.toggle_mode = true
 		button.tooltip_text = "Choose this picture. Hold Ctrl to choose several, or Shift for a range."
 		var content := UI.column(button, 2)
@@ -418,13 +440,53 @@ func _build_frames() -> void:
 		thumbnail.size_flags_vertical = SIZE_EXPAND_FILL
 		thumbnail.mouse_filter = MOUSE_FILTER_IGNORE
 		content.add_child(thumbnail)
-		var label := UI.label("%02d  ·  %d ms" % [index + 1, frames[index].ms], 11, UI.TEXT)
+		var enabled: bool = frames[index].get("enabled", true)
+		thumbnail.modulate.a = 1.0 if enabled else 0.38
+		var label := UI.label("%02d · %d ms%s" % [index + 1, frames[index].ms, "" if enabled else " · Off"], 11, UI.TEXT)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.mouse_filter = MOUSE_FILTER_IGNORE
 		content.add_child(label)
 		button.pressed.connect(_select_click.bind(index))
+		button.set_drag_forwarding(_begin_frame_drag.bind(button, index), _frame_drag_over.bind(button), _drop_frames.bind(button, index))
 		_frame_buttons.append(button)
 		_timeline.add_child(button)
+
+
+func _begin_frame_drag(_where: Vector2, button: Button, index: int) -> Variant:
+	var indices: Array[int] = selected.duplicate() if index in selected else [index]
+	var badge := UI.label("Move %d selected picture(s)" % indices.size(), 14, UI.ACCENT)
+	button.set_drag_preview(badge)
+	return {"sequence": project.sequence().id, "revision": project.revision, "indices": indices}
+
+
+func _frame_drag_over(where: Vector2, data: Variant, button: Button) -> bool:
+	if not data is Dictionary or data.get("sequence") != project.sequence().id or data.get("revision") != project.revision:
+		return false
+	var marker := _timeline.get_node_or_null("InsertionLine") as ColorRect
+	if not marker:
+		marker = ColorRect.new()
+		marker.name = "InsertionLine"
+		marker.set_as_top_level(true)
+		marker.mouse_filter = MOUSE_FILTER_IGNORE
+		marker.color = UI.ACCENT
+		_timeline.add_child(marker)
+	marker.global_position = button.global_position + Vector2(button.size.x if where.x >= button.size.x * 0.5 else -2, 0)
+	marker.size = Vector2(3, button.size.y)
+	return true
+
+
+func _drop_frames(where: Vector2, data: Variant, button: Button, index: int) -> void:
+	var at := index + int(where.x >= button.size.x * 0.5)
+	if project.reorder_frames(data.indices, at):
+		changed()
+		notice("Picture order updated. Playback and export follow this order.")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and _timeline:
+		var marker := _timeline.get_node_or_null("InsertionLine")
+		if marker:
+			marker.queue_free()
 
 
 func _select_click(index: int) -> void:
@@ -606,10 +668,14 @@ func toggle_play() -> void:
 	if not playing:
 		_plays_left = int(project.sequence().get("plays", 0 if loop else 1))
 		_clear_draft()
-		if not loop and not reverse and project.current == project.sequence().frames.size() - 1:
-			project.select_frame(0)
-		elif not loop and reverse and project.current == 0:
-			project.select_frame(project.sequence().frames.size() - 1)
+		_play_indices = Project.active_indices(project.sequence().frames)
+		if _include_disabled:
+			_play_indices.assign(range(project.sequence().frames.size()))
+		_play_frames.clear()
+		for index in _play_indices:
+			_play_frames.append(project.sequence().frames[index])
+		if project.current not in _play_indices or (not loop and project.current == (_play_indices[0] if reverse else _play_indices[-1])):
+			project.select_frame(_play_indices[-1] if reverse else _play_indices[0])
 		_refresh_preview()
 	playing = not playing
 	elapsed = 0.0
@@ -695,11 +761,12 @@ func _process(delta: float) -> void:
 		return
 	if playing:
 		elapsed += delta * 1000.0 * speed
-		var next := Project.playback(project.sequence().frames, project.current, elapsed, -1 if reverse else 1, loop, _plays_left)
+		var next := Project.playback(_play_frames, maxi(0, _play_indices.find(project.current)), elapsed, -1 if reverse else 1, loop, _plays_left)
 		_plays_left = next.plays_left
 		elapsed = next.elapsed
-		if project.current != next.index:
-			project.select_frame(next.index)
+		var next_picture: int = _play_indices[next.index]
+		if project.current != next_picture:
+			project.select_frame(next_picture)
 			_refresh_selection()
 			_refresh_preview()
 		if not next.playing:
