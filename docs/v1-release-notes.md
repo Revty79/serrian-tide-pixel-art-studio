@@ -1,5 +1,15 @@
 # Pixel Art Studio 1.0.0 V1 prototype
 
+## Version 1.6.0
+
+- Build a character from an existing drawing or picture and approve separate viewing references before making movements.
+- Carry the character's standing scale, ground, placement, and reusable artistic details through approved views. Start a related movement with its original stages and timing.
+- Use a named local instruction library, independent still and GIF preferences, and a larger review of the exact request.
+- Open the usual artwork profile from either standard launcher. Open an approved reference as an independent editable copy.
+- Resize timeline thumbnails, keep disabled pictures available to edit, and export with authored playback and consistent frame selection.
+
+[Verification and Windows ZIP](v2-character-continuity.md) · [Beginner guide](beginner-guide.md)
+
 Pixel Art Studio is a standalone Windows x64 desktop app. With the portable build you can draw original pixel artwork, turn a photograph into editable pixel art, make reusable pieces, animate artwork, assemble connected scenes, and organize and export them locally. Optional online and offline AI both open their results in the drawing editor.
 
 - [Install and update on Windows](windows-install-and-update.md)

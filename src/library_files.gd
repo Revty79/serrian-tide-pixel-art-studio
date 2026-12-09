@@ -80,7 +80,14 @@ static func describe(path: String) -> Dictionary:
 			info.origin = data.guides.get("origin", []) if data.get("guides") is Dictionary else []
 			for movement in data.sequences:
 				if movement is Dictionary and movement.get("frames") is Array:
-					info.movements.append({"name": Details.label(movement.get("name")), "direction": Details.label(movement.get("direction")), "count": movement.frames.size(), "links": movement.links.size() if movement.get("links") is Dictionary else 0})
+					if movement.get("placeholder", false) == true and movement.frames.size() == 1:
+						var frame: Variant = movement.frames[0]
+						if frame is Dictionary and Details.whole(frame.get("art")) and data.get("art") is Array and int(frame.art) >= 0 and int(frame.art) < data.art.size():
+							var stored: Variant = data.art[int(frame.art)]
+							if stored is Dictionary and stored.get("layers") is Array and stored.layers.size() == 1 and stored.layers[0] is Dictionary and stored.layers[0].get("blob") == -1 and stored.get("pieces") == {}:
+								continue
+					var enabled := Motion.active_indices(movement.frames).size()
+					info.movements.append({"name": Details.label(movement.get("name")), "direction": Details.label(movement.get("direction")), "count": movement.frames.size(), "enabled_count": enabled, "id": movement.get("id", ""), "links": movement.links.size() if movement.get("links") is Dictionary else 0})
 					info.frames += movement.frames.size()
 		"pixelcollection":
 			data = _header(path, [Collection.SIGNATURE], Collection.MAX_HEADER)

@@ -61,6 +61,9 @@ var cloud: OpenAI
 var comfy: ComfyProvider
 var provider_preferences := ConfigFile.new()
 var prompt_override := ""
+var _override_context := ""
+var reference_destination := {}
+var character_preparation := {}
 var _unarchived_result := false
 var approved_motion: MotionProject
 var approved_reference := false
@@ -86,6 +89,7 @@ var animation_preview := {}
 var animation_destination := {}
 var _size_choices := {}
 var _quality_choices := {}
+var _custom_sizes := {}
 var _finished_chosen := false
 var _gif_playing := false
 var _gif_elapsed := 0.0
@@ -574,6 +578,8 @@ func _choice(parent: Node, choices: Array, node_name: String, callback: Callable
 func _set_mode(index: int) -> void:
 	if index == 1 and animation_request:
 		_end_animation_request()
+	if mode != index and not animation_request:
+		_reset_instructions()
 	if index != mode and (index == 3 or mode == 3):
 		area = Rect2i()
 	mode = index
@@ -628,6 +634,8 @@ func _show_result_actions() -> void:
 
 
 func _pick_provider(index: int) -> void:
+	if provider and provider != _providers[index]:
+		_remember_custom_size()
 	provider = _providers[index]
 	_provider_menu.select(index)
 	_ask.text = "Review AI request" if provider.online else "Create on this computer"
@@ -648,10 +656,13 @@ func _pick_provider(index: int) -> void:
 	for quality: String in provider.qualities:
 		_quality.add_item(quality)
 	if _size.item_count > 0:
-		var preferred := int(_size_choices.get(provider.provider_id, -1))
+		var preferred := int(_size_choices.get(_choice_key(), -1))
 		_size.select(preferred if preferred >= 0 and preferred < _size.item_count else (_size.item_count - 1 if animation_request and provider.supports_animation else 0))
 	if _quality.item_count > 0:
-		_quality.select(clampi(int(_quality_choices.get(provider.provider_id, 1)), 0, _quality.item_count - 1))
+		_quality.select(clampi(int(_quality_choices.get(_choice_key(), 1)), 0, _quality.item_count - 1))
+	var custom: Vector2i = _custom_sizes.get(_choice_key(), Vector2i(816, 816))
+	_creation.width.set_value_no_signal(custom.x)
+	_creation.height.set_value_no_signal(custom.y)
 	_source_info.text = provider.model_title + (" · Uploads selected pictures to %s" % provider.destination if provider.online else " · Runs on this computer")
 	if not provider.supports_references:
 		_source_info.text += " · Text descriptions only"
@@ -703,6 +714,8 @@ func _refresh_actions() -> void:
 
 
 func _clear_pictures() -> void:
+	if not animation_request:
+		_reset_instructions()
 	pictures.clear()
 	names.clear()
 	source_path = ""
@@ -732,7 +745,9 @@ func _load_picture(path: String, append: bool) -> void:
 		set_source(loaded.image, path.get_file(), path)
 
 
-func set_source(image: Image, title: String, protected_path := "", drawing_id := 0, revision := 0) -> void:
+func set_source(image: Image, title: String, protected_path := "", drawing_id := 0, revision := 0, same_intent := false) -> void:
+	if not animation_request and not same_intent:
+		_reset_instructions()
 	approved_reference = false
 	approved_motion = null
 	_automatic_reference = ""
@@ -753,7 +768,7 @@ func set_source(image: Image, title: String, protected_path := "", drawing_id :=
 		_fit.select(0)
 	_conversion_changed()
 	_reset_inspection()
-	if provider and not provider.sizes.is_empty() and not animation_request and not _size_choices.has(provider.provider_id) and _size.selected < provider.sizes.size():
+	if provider and not same_intent and not provider.sizes.is_empty() and not animation_request and not _size_choices.has(_choice_key()) and _size.selected < provider.sizes.size():
 		var ratio := float(image.get_width()) / image.get_height()
 		var closest := 0
 		var best := INF
@@ -797,6 +812,7 @@ func begin_layer_request(context: Dictionary, description: String, image: Image,
 		return
 	pose_context = {}
 	_end_animation_request()
+	_reset_instructions()
 	layer_context = context
 	layer_context.reference_id = image.get_instance_id() if image else 0
 	_leave_layer.show()
@@ -821,9 +837,52 @@ func leave_layer_request() -> void:
 
 func _end_animation_request() -> void:
 	if animation_request:
+		_remember_custom_size()
 		animation_request = false
+		_reset_instructions()
+		_prompt.clear()
+		_creation.reset_movement()
+		animation_destination = {}
+		approved_motion = null
+		approved_reference = false
 		if provider:
 			_pick_provider(_provider_menu.selected)
+
+
+func _reset_instructions() -> void:
+	prompt_override = ""
+	_override_context = ""
+	reference_destination = {}
+	character_preparation = {}
+
+
+func start_directional(project: MotionProject, direction: String) -> bool:
+	if not active.is_empty() or _work or _unarchived_result or direction not in project.directions:
+		_set_status("Finish or save the current result before starting a new reference.")
+		return false
+	var image := project.master_picture()
+	if not image:
+		return false
+	_end_animation_request()
+	leave_layer_request()
+	_reset_instructions()
+	_reject_result()
+	_set_mode(2)
+	set_source(image, project.master.name, "", 0, 0, true)
+	_width.set_value_no_signal(project.dimensions.x)
+	_height.set_value_no_signal(project.dimensions.y)
+	_finished_chosen = true
+	_creation.style.select(0)
+	_creation.detail.select(0)
+	options = {}
+	_display_size.text = project.preparation.get("display", "")
+	character_preparation = project.preparation.duplicate(true)
+	reference_destination = {"project": project.get_instance_id(), "revision": project.revision, "direction": direction,
+		"character": project.character_name if not project.character_name.is_empty() else project.master.name, "guides": project.guides.duplicate(true)}
+	_prompt.text = "Create one full-body standing reference of %s, facing %s. Match the approved character's identity, proportions, outfit, coloring, rendering style and apparent scale. Show the correct anatomy for this view and reconstruct hidden surfaces only as needed. Use a fixed camera and leave room around the figure." % [reference_destination.character, direction]
+	_set_status("Finish this standing picture, then approve it for the %s view in Character Production." % direction)
+	_update_price()
+	return true
 
 
 func _toggle_ai_animation() -> void:
@@ -846,10 +905,11 @@ func start_animation(finished_size := Vector2i.ZERO) -> void:
 	_automatic_reference = ""
 	_reject_result()
 	_creation.reset_movement()
-	prompt_override = ""
+	_reset_instructions()
 	_prompt.clear()
 	animation_destination = {}
 	var was_animation := animation_request
+	_remember_custom_size()
 	animation_request = true
 	_set_mode(0)
 	options.background = "auto"
@@ -1036,7 +1096,7 @@ func _flip_comparison() -> void:
 	_update_inspection()
 
 
-func _job() -> Dictionary:
+func _job(use_override := true) -> Dictionary:
 	var draft := _prompt.text.strip_edges().left(4000)
 	if draft.is_empty() and animation_request and not _creation.movement_name.text.strip_edges().is_empty():
 		draft = "Create this movement: " + _creation.movement_name.text.strip_edges()
@@ -1060,13 +1120,22 @@ func _job() -> Dictionary:
 		var style := _creation.prompt_instructions(not pictures.is_empty(), options.get("background") == "transparent" and provider != null and provider.supports_transparency)
 		if not style.is_empty():
 			prompt += "\n" + style
-	if not prompt_override.is_empty():
-		prompt = prompt_override
+		var preferences := Artwork.Preparation.instructions(character_preparation)
+		if not preferences.is_empty():
+			prompt += "\n" + preferences
 	var job := {"prompt": prompt, "draft": draft, "images": pictures.duplicate(), "names": names.duplicate(), "size": target, "drawing_size": _drawing_size(),
 		"quality": _quality.selected, "mode": mode, "background": options.get("background", "auto"), "area": area if mode == 3 else Rect2i(),
 		"source_path": source_path, "source_id": source_id, "source_revision": source_revision, "fit": _fit.selected, "options": options.duplicate(),
 		"protect": _protect.button_pressed, "provider": provider.provider_id if provider else "", "provider_label": provider.provider_title if provider else "", "model": provider.model_title if provider else ""}
 	job.intended_display = _display_size.text
+	job.pixel_art = _creation.style.selected in [1, 2, 3, 4] or character_preparation.get("pixel_art", false)
+	job.generation_quality = _quality.get_item_text(_quality.selected) if _quality.selected >= 0 else "Provider default"
+	if not character_preparation.is_empty():
+		job.character_preparation = character_preparation.duplicate(true)
+	if not reference_destination.is_empty():
+		job.reference_destination = reference_destination.duplicate(true)
+		job.direction = reference_destination.direction
+		job.character_name = reference_destination.character + " · " + reference_destination.direction
 	if provider and provider.provider_id in ["gemini", "stability", "comfyui"]:
 		job.generation_caption = _size.get_item_text(_size.selected) if _size.selected >= 0 else "Provider chooses output size"
 	if job.background == "transparent" and provider and not provider.supports_transparency and provider.online:
@@ -1085,6 +1154,7 @@ func _job() -> Dictionary:
 		job.character_name = _creation.character_name.text.strip_edges()
 		job.stage_plan = _creation.stages.text.left(3400)
 		job.requested_loop = _creation.loop.button_pressed
+		job.movement_settings = _creation.movement_settings()
 		job.pixel_reference = _creation.enlarge_reference.button_pressed
 		job.animation_destination = animation_destination.duplicate()
 		job.approved_reference = approved_reference
@@ -1120,7 +1190,27 @@ func _job() -> Dictionary:
 		job.pose_context = pose_context.duplicate()
 		if not job.prompt.is_empty() and not job.images.is_empty():
 			job.prompt += "\nShow one complete pose. Keep the face, proportions, outfit, equipment, colors, lighting, and framing of the reference. Keep feet on the same ground line."
+	if use_override and not prompt_override.is_empty():
+		job.prompt = prompt_override
 	return job
+
+
+func _choice_key() -> String:
+	return provider.provider_id + ("/gif" if animation_request else "/still") if provider else ""
+
+
+func _remember_custom_size() -> void:
+	if provider:
+		_custom_sizes[_choice_key()] = Vector2i(int(_creation.width.value), int(_creation.height.value))
+
+
+func _instruction_context() -> String:
+	var current := _job(false)
+	var sources: Array[int] = []
+	for picture in pictures:
+		sources.append(picture.get_instance_id())
+	return str([current.prompt, current.get("format", "still"), current.provider, current.model, current.size,
+		current.drawing_size, current.quality, current.area, sources, current.get("direction", "")]).sha256_text()
 
 
 func _update_price_for_choice(_index: int) -> void:
@@ -1129,13 +1219,13 @@ func _update_price_for_choice(_index: int) -> void:
 
 func _choose_generation_size(index: int) -> void:
 	if provider:
-		_size_choices[provider.provider_id] = index
+		_size_choices[_choice_key()] = index
 	_update_price()
 
 
 func _choose_generation_quality(index: int) -> void:
 	if provider:
-		_quality_choices[provider.provider_id] = index
+		_quality_choices[_choice_key()] = index
 	_update_price()
 
 
@@ -1174,6 +1264,9 @@ func _confirm_request() -> void:
 		_set_status("This practice workspace can prepare descriptions and convert pictures locally. Open your regular Create Artwork workspace to choose whether to send an AI request.")
 		return
 	_sync_direction_reference()
+	if not prompt_override.is_empty() and not _override_context.is_empty() and _override_context != _instruction_context():
+		_open_instruction_tools(true)
+		return
 	var job := _job()
 	if animation_request and not provider.supports_animation:
 		_set_status("This provider creates still pictures. Choose a GIF-capable model explicitly, or add individual poses.")
@@ -1239,7 +1332,7 @@ func _sync_direction_reference() -> void:
 	approved_motion = project
 	approved_reference = true
 	_automatic_reference = requested
-	_creation.reference_direction.text = matching if not matching.is_empty() else project.directions[0]
+	_creation.reference_direction.text = matching if not matching.is_empty() else project.preparation.get("view", project.directions[0])
 
 
 func _review_online(job: Dictionary, chosen: Provider) -> void:
@@ -1255,8 +1348,8 @@ func _review_online(job: Dictionary, chosen: Provider) -> void:
 
 
 func _revise_online(instructions: String, job: Dictionary, chosen: Provider) -> void:
-	var revised := instructions.strip_edges()
-	if revised.is_empty() or revised.length() > 32000:
+	var revised := instructions
+	if revised.strip_edges().is_empty() or revised.length() > 32000:
 		_set_status("Enter between 1 and 32,000 characters in the request instructions and try again.")
 		return
 	var updated := job.merged({"prompt": revised}, true)
@@ -1265,6 +1358,7 @@ func _revise_online(instructions: String, job: Dictionary, chosen: Provider) -> 
 		_set_status(issue)
 		return
 	prompt_override = revised
+	_override_context = _instruction_context()
 	_review_online(updated, chosen)
 
 
@@ -1379,6 +1473,9 @@ func _record_result(picture: Image, job: Dictionary, notice: String) -> void:
 		metadata.instructions = str(job.prompt).left(32000)
 	metadata.accepted = ""
 	metadata.intended_display = job.get("intended_display", "")
+	for key in ["direction", "character_name", "character_preparation", "pixel_art"]:
+		if job.has(key):
+			metadata[key] = job[key]
 	_run_work(store.add_result.bind(picture, job.images, metadata), _history_saved)
 
 
@@ -1391,7 +1488,7 @@ func _record_gif(bytes: PackedByteArray, job: Dictionary) -> void:
 		"provider_label": job.provider_label, "names": job.names, "simulated": job.simulated, "usage": job.usage, "cost": job.cost,
 		"direction": job.direction, "drawing_size": [job.drawing_size.x, job.drawing_size.y], "intended_display": job.intended_display, "accepted": ""}
 	metadata.instructions = str(job.prompt).left(32000)
-	for key in ["frame_count", "frame_duration_ms", "movement_name", "character_name", "stage_plan", "requested_loop", "pixel_reference", "approved_reference"]:
+	for key in ["frame_count", "frame_duration_ms", "movement_name", "character_name", "stage_plan", "requested_loop", "pixel_reference", "approved_reference", "movement_settings", "character_preparation"]:
 		if job.has(key):
 			metadata[key] = job[key]
 	_set_status("Opening the returned pictures locally…")
@@ -1678,11 +1775,12 @@ func _open_guide() -> void:
 	guide.popup_centered()
 
 
-func _open_instruction_tools() -> void:
-	var ui := _dialogs._panel("Full artwork instructions", 640, 438, "Keep these instructions", true)
+func _open_instruction_tools(stale := false) -> void:
+	_sync_direction_reference()
+	var ui := _dialogs._panel("Full artwork instructions", 690, 440, "Keep these instructions", true)
 	var dialog: AcceptDialog = ui[0]
 	var column: VBoxContainer = ui[1]
-	var label := UI.wrapped("Saved edits stay in use when settings change. Restore recommended instructions to rebuild from the current choices.", 13)
+	var label := UI.wrapped("Settings or reference pictures changed since you edited these instructions. Read them again before keeping them, or compare them with the current suggestions." if stale else "These are the full instructions for this request. You can edit them, compare suggestions, or use a saved template.", 13)
 	column.add_child(label)
 	var editor := TextEdit.new()
 	editor.text = _job().prompt
@@ -1693,20 +1791,15 @@ func _open_instruction_tools() -> void:
 	column.add_child(tools)
 	var draft := {"restored": false, "recommended": ""}
 	tools.add_child(UI.button("Restore recommended", "Rebuild the instructions from the current controls.", func() -> void:
-		var kept := prompt_override
-		prompt_override = ""
-		editor.text = _job().prompt
-		prompt_override = kept
+		editor.text = _job(false).prompt
 		draft.restored = true
 		draft.recommended = editor.text
 	))
-	tools.add_child(UI.button("Copy instructions", "Copy these instructions to the clipboard.", func() -> void: DisplayServer.clipboard_set(editor.text)))
-	tools.add_child(UI.button("Save custom template", "Keep these instructions for later requests on this computer.", func() -> void:
-		provider_preferences.set_value("prompt", "custom", editor.text.left(32000))
-		save_providers()
-		label.text = "Custom instructions saved locally."
+	tools.add_child(UI.button("Compare with recommended", "Read the current suggestions without changing your draft.", func() -> void:
+		_dialogs.read_instructions("Recommended instructions", _job(false).prompt, dialog)
 	))
-	tools.add_child(UI.button("Reuse custom template", "Open the last custom instructions saved here.", func() -> void: editor.text = str(provider_preferences.get_value("prompt", "custom", editor.text))))
+	tools.add_child(UI.button("Copy instructions", "Copy these instructions to the clipboard.", func() -> void: DisplayServer.clipboard_set(editor.text)))
+	tools.add_child(UI.button("Saved templates", "Name, find, copy, or reuse instructions stored on this computer.", _prompt_library.bind(editor)))
 	tools.add_child(UI.button("Last submitted instructions", "Read the most recent actual request held in local History.", func() -> void:
 		for entry in store.results:
 			if entry.get("instructions", "") != "":
@@ -1714,10 +1807,132 @@ func _open_instruction_tools() -> void:
 				break
 	))
 	dialog.confirmed.connect(func() -> void:
-		prompt_override = "" if draft.restored and editor.text == draft.recommended else editor.text.strip_edges().left(32000)
+		prompt_override = "" if draft.restored and editor.text == draft.recommended else editor.text.left(32000)
+		_override_context = _instruction_context()
 		_set_status("Saved custom instructions for this request." if not prompt_override.is_empty() else "The next request will use recommended instructions.")
+		if stale:
+			_confirm_request.call_deferred()
 	)
 	dialog.popup_centered_clamped(Vector2i(650, 496))
+
+
+func _prompt_library(editor: TextEdit) -> void:
+	var ui := _dialogs._panel("Saved artwork instruction templates", 660, 434, "Close", false, editor.get_window())
+	var dialog: AcceptDialog = ui[0]
+	var column: VBoxContainer = ui[1]
+	var purposes := ["General artwork", "Character identity", "Directional reference", "Movement"]
+	var entries: Array = provider_preferences.get_value("prompt", "templates", [])
+	entries = entries.duplicate(true)
+	var legacy: String = provider_preferences.get_value("prompt", "custom", "")
+	if not legacy.is_empty():
+		entries.append({"name": "Custom instructions from 1.5", "purpose": 0, "description": "", "text": legacy})
+		provider_preferences.erase_section_key("prompt", "custom")
+		provider_preferences.set_value("prompt", "templates", entries)
+		save_providers()
+	var search := LineEdit.new()
+	search.placeholder_text = "Search by name or description"
+	column.add_child(search)
+	var filter := _choice(column, ["All purposes"] + purposes, "PromptTemplatePurposeFilter", func(_index: int) -> void: pass)
+	var list := ItemList.new()
+	list.custom_minimum_size.y = 82
+	column.add_child(list)
+	var label := LineEdit.new()
+	label.placeholder_text = "Template name"
+	label.max_length = 100
+	column.add_child(label)
+	var purpose := _choice(column, purposes, "PromptTemplatePurpose", func(_index: int) -> void: pass)
+	var description := LineEdit.new()
+	description.placeholder_text = "Short description (optional)"
+	description.max_length = 240
+	column.add_child(description)
+	var content := TextEdit.new()
+	content.text = editor.text
+	content.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	content.custom_minimum_size.y = 124
+	column.add_child(content)
+	var status := UI.wrapped("Save the current request as a template or choose an existing template.", 12)
+	column.add_child(status)
+	var selection := {"index": -1}
+	var refresh := func() -> void:
+		list.clear()
+		for index in entries.size():
+			var item: Dictionary = entries[index]
+			if filter.selected > 0 and int(item.purpose) != filter.selected - 1:
+				continue
+			if not search.text.strip_edges().is_empty() and (item.name + " " + item.description).findn(search.text.strip_edges()) < 0:
+				continue
+			list.add_item(item.name + " · " + purposes[int(item.purpose)])
+			list.set_item_metadata(list.item_count - 1, index)
+			if index == selection.index:
+				list.select(list.item_count - 1)
+	list.item_selected.connect(func(index: int) -> void:
+		selection.index = list.get_item_metadata(index)
+		var item: Dictionary = entries[selection.index]
+		label.text = item.name
+		purpose.select(item.purpose)
+		description.text = item.description
+		content.text = item.text
+	)
+	search.text_changed.connect(func(_value: String) -> void: refresh.call())
+	filter.item_selected.connect(func(_index: int) -> void: refresh.call())
+	var save := func() -> void:
+		provider_preferences.set_value("prompt", "templates", entries)
+		save_providers()
+		refresh.call()
+	var actions := HFlowContainer.new()
+	column.add_child(actions)
+	actions.add_child(UI.button("New from request", "Set up a new template with the current request.", func() -> void:
+		selection.index = -1
+		label.clear()
+		description.clear()
+		content.text = editor.text
+		refresh.call()
+	))
+	actions.add_child(UI.button("Save template", "Save the name, purpose, description, and exact text on this computer.", func() -> void:
+		if label.text.strip_edges().is_empty() or content.text.strip_edges().is_empty() or content.text.length() > 32000:
+			status.text = "Enter a name and between 1 and 32,000 characters of instructions."
+			return
+		var record := {"name": label.text.strip_edges(), "description": description.text, "purpose": purpose.selected, "text": content.text}
+		if selection.index < 0:
+			if entries.size() >= 100:
+				status.text = "Remove a template before saving another. The library holds up to 100 templates."
+				return
+			selection.index = entries.size()
+			entries.append(record)
+		else:
+			entries[selection.index] = record
+		save.call()
+		status.text = "Template saved."
+	))
+	actions.add_child(UI.button("Duplicate", "Give the displayed instructions a new name, then save a copy.", func() -> void:
+		selection.index = -1
+		label.text = (label.text + " copy").left(100)
+		refresh.call()
+	))
+	actions.add_child(UI.button("Remove", "Confirm before deleting this template.", func() -> void:
+		if selection.index < 0:
+			return
+		var index: int = selection.index
+		var confirm := ConfirmationDialog.new()
+		confirm.title = "Remove this template?"
+		confirm.dialog_text = "Remove “" + entries[index].name + "” from the local template library?"
+		dialog.add_child(confirm)
+		confirm.canceled.connect(confirm.queue_free)
+		confirm.confirmed.connect(func() -> void:
+			entries.remove_at(index)
+			selection.index = -1
+			save.call()
+			confirm.queue_free()
+		)
+		confirm.popup_centered()
+	))
+	actions.add_child(UI.button("Copy", "Copy the displayed instructions to the clipboard.", func() -> void: DisplayServer.clipboard_set(content.text)))
+	actions.add_child(UI.button("Use in this request", "Copy the displayed instructions into the request editor for review.", func() -> void:
+		editor.text = content.text
+		dialog.queue_free()
+	))
+	refresh.call()
+	dialog.popup_centered()
 
 
 func _open_options() -> void:
@@ -1783,6 +1998,8 @@ func _open_history() -> void:
 
 
 func _restore_result(entry: Dictionary) -> void:
+	_end_animation_request()
+	_reset_instructions()
 	if entry.has("gif"):
 		var bytes := store.open_gif(entry.gif)
 		if bytes.is_empty():

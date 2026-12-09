@@ -127,12 +127,12 @@ const LESSONS := {
 			["AnimationAiMenu", "Keep an extra movement", "Choose an approved character drawing and use Create another movement when AI is wanted. Or add a movement in the timeline manually. Set a direction and timing and save the editable project.", "save"],
 		]],
 	"produce_character": ["Animation", "Manage a complete character", "Character Production",
-		"Keep an approved drawing separately. Use it to build movements for several views with the same finished size.",
+		"Approve a primary drawing and any directional references. Give related movements the same drawing space and placement guides.",
 		"Open a practice animation. Try turning off a picture, dragging a picture somewhere else, and previewing the finished movement. Use only local tools for this exercise.",
 		"ball", [
-			["CharacterProduction", "Find the character and its movements", "Open a saved character project and select a movement. Use the movement and direction overview to see which combinations exist.", ""],
+			["CharacterProduction", "Find the character and its views", "Use Viewing direction to see its approved picture. A front view and a side view usually have different widths. Use the overview to start a related movement with the same planned stages.", ""],
 			["AnimationStudio", "Correct the loop", "Open the timeline. Drag a picture or Ctrl-select several to move them together. Disable a picture to compare the edited loop without losing the original timing. Use Undo to recover it.", "play", "Animation Studio"],
-			["CharacterProduction", "Keep the character at one scale", "Expand common space if a side pose needs more room. Preview a shared scale before changing all movements. Save the project and preview it before exporting.", "save"],
+			["CharacterProduction", "Keep the character at one scale", "Set the standing height, ground row, and placement point in Character settings. Expand drawing space if a pose needs more room. Save the editable project and preview it before exporting.", "save"],
 		]],
 	"providers": ["AI-assisted artwork", "Compare and configure AI providers", "Create Artwork",
 		"The provider makes the picture. Studio tools can finish, edit, save, and export the artwork on this computer.",
@@ -160,7 +160,7 @@ const LESSONS := {
 }
 
 const HELP := {
-	"Character Production": ["Open one character project to see its finished size, reference artwork, movements and views.", "Choose an approved drawing. Add a directional reference if you have one. Open a movement in the timeline to edit or repair it.", "Preview finished art, compare the loop, and keep an editable project before exporting several movements.", "produce_character"],
+	"Character Production": ["Start with your drawing or open a saved character project. The primary reference holds your approved design. Use a separate reference for a view that needs a different silhouette.", "Set a standing height and ground in Character settings. The origin is the point a game uses to place the character. Open a movement in the timeline to check or repair individual pictures.", "Save the editable project before exporting. Open copies to protect originals. If a returned picture or animation needs another look, reopen it from Create Artwork → Creation History.", "produce_character"],
 	"Manage AI Providers": ["Choose a provider and see what its current model or workflow can create.", "Use the official site if you want to connect an account. Set one allowance per paid provider and review every request.", "Use the installed model for offline art. For ComfyUI, choose a trusted server and compatible workflow. Local editing stays available.", "providers"],
 	"Welcome": ["Choose a starting point from the cards. Draw by hand, work from a picture, or open saved artwork.", "Choose Pixel Art Academy to practice, or start with your own idea.", "Leave an example open if you want to explore its layers. Save useful changes to an editable file.", "first"],
 	"Draw Artwork": ["Use the tools beside the drawing and choose a color or layer. Scroll to look closer. The selected layer receives your marks.", "Use Add layer to keep details separate. Choose Save for layers or Save Finished Image for a picture to share.", "Undo a stroke with Ctrl+Z. If you cannot draw, check the selected layer's lock, visibility, and any selection.", "draw"],

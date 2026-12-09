@@ -55,6 +55,9 @@ static func prepare(source: Dictionary, finish: Vector2i, options: Dictionary, t
 	var source_pixels: int = source.size.x * source.size.y * frames.size()
 	var keep_cleaned := source_pixels <= 2097152 and Artwork.memory_available(source_pixels * 8)
 	var stride := maxi(1, ceili(frames.size() / 8.0))
+	var cleared := 0
+	var sampled := 0
+	var cleanup_active: bool = options.get("background_method", 0) != 0 or int(options.get("fringe", 0)) > 0 or int(options.get("remove_specks", 0)) > 0
 	for index in frames.size():
 		if task and not task.update("Checking background and bounds for picture %d of %d…" % [index + 1, frames.size()]):
 			return {"cancelled": true}
@@ -63,6 +66,15 @@ static func prepare(source: Dictionary, finish: Vector2i, options: Dictionary, t
 			return {"cancelled": true} if task and not task.update() else {"error": "There is not enough memory for background cleanup."}
 		if keep_cleaned:
 			cleaned.append(image)
+		if cleanup_active and index % stride == 0:
+			var original: Image = frames[index].image
+			var grid := Vector2i(ceili(image.get_width() / 32.0), ceili(image.get_height() / 32.0))
+			for y in range(0, image.get_height(), grid.y):
+				for x in range(0, image.get_width(), grid.x):
+					if original.get_pixel(x, y).a > 0:
+						sampled += 1
+						if image.get_pixel(x, y).a == 0:
+							cleared += 1
 		var used := Finish.bounds(image, options.get("ignore_noise", false))
 		visible.append(used)
 		if used.has_area():
@@ -129,7 +141,8 @@ static func prepare(source: Dictionary, finish: Vector2i, options: Dictionary, t
 		if bytes > Project.MAX_MEMORY:
 			return {"error": "The editable pictures need too much memory. Choose a smaller finished size."}
 		edited.append({"art": captured.art, "ms": maxi(Project.MIN_MS, int(frame.ms))})
-	return {"frames": edited, "size": finish, "plays": source.plays, "crop": crop, "palette": shared, "geometry": geometry, "bounds": finished_bounds, "clipping": clipping}
+	return {"frames": edited, "size": finish, "plays": source.plays, "crop": crop, "palette": shared, "geometry": geometry, "bounds": finished_bounds, "clipping": clipping,
+		"cleanup_sample": float(cleared) / maxi(1, sampled) if cleanup_active else -1.0}
 
 
 static func project(result: Dictionary, title: String, direction: String) -> Project:

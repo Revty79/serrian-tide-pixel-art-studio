@@ -21,6 +21,8 @@ An optional finished-image companion lists actual output sizes, file bytes, and 
 
 **Character Production → Export selected** writes the chosen movements as animated PNGs, individual pictures, or sprite sheets. Disabled pictures are excluded unless you choose to include them. The `character-movements.json` companion records each movement's viewing direction, picture order, timings, and enabled count, along with the shared dimensions, origin, and ground row.
 
+Artwork Library's frame, website APNG, Godot, Phaser, and Atlas-ready exports use the same default picture selection. Including disabled pictures keeps their original positions and marks them in the companion file. Playback defaults to the setting saved with each movement. APNG and Phaser can represent a finite play count. Godot's SpriteFrames exposes a loop switch, and the provided importer also returns the finite count in the movement metadata for game code to apply.
+
 ## Godot
 
 The Godot profile writes PNG sheets, the generic version 1 timing companion, and `pixel-studio-import.gd`. Copy them together into your project. Add an AnimatedSprite2D and call the reader with the path to the companion. Use the returned `frames` as its SpriteFrames resource and a returned movement's `key` with `play()`. Origin and baseline remain in the returned metadata, where your project can apply them. Use nearest texture filtering for crisp pixels. The reader accepts up to 64 pages with a 256 MiB decoded texture allowance. Tile connections and interface regions use the generic companions described below. [Godot SpriteFrames](https://docs.godotengine.org/en/4.5/classes/class_spriteframes.html) · [Godot AtlasTexture](https://docs.godotengine.org/en/4.5/classes/class_atlastexture.html)

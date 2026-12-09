@@ -20,6 +20,9 @@ var reference: Image
 var still := false
 var append_to := ""
 var saved_guides := {}
+var saved_preparation := {}
+var requested := {}
+var approval_direction := ""
 var keep: Callable
 var save_original: Callable
 var _worker: Thread
@@ -61,6 +64,7 @@ var _mark: OptionButton
 var _accept_crop: CheckButton
 var _accept_smaller: CheckButton
 var _append: CheckButton
+var _approve_reference: Button
 var _live: CheckButton
 var _live_delay: Timer
 var _visual := {}
@@ -192,11 +196,27 @@ func _ready() -> void:
 		_crop.set_pressed_no_signal(true)
 		if reference:
 			_scale.select(1)
+	if not saved_preparation.is_empty():
+		_crop.set_pressed_no_signal(saved_preparation.get("trim", _crop.button_pressed))
+		_align.set_pressed_no_signal(saved_preparation.get("align", _align.button_pressed))
+		_ignore.set_pressed_no_signal(saved_preparation.get("ignore_noise", false))
+		_specks.set_pressed_no_signal(saved_preparation.get("remove_specks", false))
+		_center.set_value_no_signal(saved_preparation.get("center", _center.value))
+		_padding.set_value_no_signal(saved_preparation.get("margin", 0))
+		if still and saved_preparation.has("standing_height"):
+			_scale.select(4)
+			_character_height.set_value_no_signal(saved_preparation.standing_height)
+		elif not still and reference:
+			var preset: String = requested.get("preset", "")
+			var default_mode := 1 if preset in ["Walking", "Running", "Sprinting", "Sneaking"] else 3
+			var choice := int(saved_preparation.get("scale_mode", default_mode))
+			_scale.select(default_mode if choice == 4 else choice)
 	_steady = _check(settings, "Steady horizontal position")
 	_steady.visible = not still
 	_steady.tooltip_text = "Only use for a fixed-camera action. It can remove deliberate side-to-side travel."
 	_palette = _check(settings, "Use reference colors")
 	_palette.visible = reference != null
+	_palette.set_pressed_no_signal(reference != null and saved_preparation.get("reference_palette", false))
 	_accept_crop = _check(settings, "Accept cutting visible pixels")
 	_accept_crop.tooltip_text = "Review potentially cut artwork before keeping it."
 	_accept_smaller = _check(settings, "Keep this smaller visible size")
@@ -207,6 +227,14 @@ func _ready() -> void:
 			_width.value = maxi(int(_width.value), desired.x)
 			_height.value = maxi(int(_height.value), desired.y)
 	))
+	if not approval_direction.is_empty():
+		title = "Finish the " + approval_direction + " reference"
+		_approve_reference = add_button("Approve " + approval_direction + " reference", true, "approve_reference")
+		_approve_reference.pressed.connect(func() -> void:
+			if _ready_project and not get_ok_button().disabled:
+				_ready_project.set_meta("approve_reference", true)
+				_keep()
+		)
 	_comparison = _choices(settings, ["Compare with original", "Reference next to result", "Reference over result", "Previous finished picture over result"])
 	_comparison.set_item_disabled(1, reference == null)
 	_comparison.set_item_disabled(2, reference == null)
@@ -411,6 +439,20 @@ func _keep() -> void:
 	if not _ready_project:
 		return
 	var result := _ready_project
+	if still:
+		var preparation: Dictionary = saved_preparation.duplicate(true)
+		var prepared_picture := Render.picture(result.sequence(), 0, result.dimensions)
+		if prepared_picture:
+			preparation.merge(Project.Preparation.measure(prepared_picture), true)
+		preparation.merge({"align": _align.button_pressed, "trim": _crop.button_pressed, "ignore_noise": _ignore.button_pressed,
+			"remove_specks": _specks.button_pressed, "reference_palette": _palette.button_pressed,
+			"center": int(_center.value) if _center.value >= 0 else preparation.get("center", result.dimensions.x / 2),
+			"ground": result.guides.ground, "origin": result.guides.origin, "margin": int(_padding.value), "scale_mode": _scale.selected}, true)
+		if not approval_direction.is_empty():
+			preparation.view = approval_direction
+		result.set_meta("finished_preparation", Project.Preparation.clean(preparation, result.dimensions))
+	elif not requested.is_empty():
+		result.sequence().requested = requested.duplicate(true)
 	var groups: Array = source.get("groups", [])
 	if not groups.is_empty():
 		result = null
@@ -484,6 +526,18 @@ func _show_picture(index: int) -> void:
 			_status_detail.text += " %d pictures may be cut." % _visual.clipping
 		elif _visual.geometry.limited:
 			_status_detail.text += " The chosen scale needs %d × %d. Expand the picture or confirm a smaller visible size." % [_visual.geometry.required.x, _visual.geometry.required.y]
+		var cleared: float = _visual.get("cleanup_sample", -1.0)
+		if cleared >= 0.0:
+			if cleared < 0.015:
+				_status_detail.text += "\nLittle visible change in the sampled areas. Pick a color from the original background and check any protected color or area."
+			else:
+				_status_detail.text += "\nAbout %d%% of sampled visible pixels became clear. Check the outline and pale details on a dark preview." % roundi(cleared * 100.0)
+			if _method.selected == 1:
+				_status_detail.text += " Edge cleanup follows connected color. Enclosed patches can remain."
+			elif _method.selected == 2:
+				_status_detail.text += " Whole-picture cleanup can remove matching clothing or highlights. Protect those areas before keeping the result."
+			if area.size == Vector2i.ZERO:
+				_status_detail.text += " This picture is completely clear."
 	_after.queue_redraw()
 
 
@@ -535,3 +589,5 @@ func _exit_tree() -> void:
 
 func _allow_accept() -> void:
 	get_ok_button().disabled = not _ready_project or (_visual.clipping > 0 and not _accept_crop.button_pressed) or (_visual.geometry.limited and not _accept_crop.button_pressed and not _accept_smaller.button_pressed)
+	if _approve_reference:
+		_approve_reference.disabled = get_ok_button().disabled

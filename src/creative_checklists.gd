@@ -2,7 +2,7 @@ extends RefCounted
 
 const TASK_LIMIT := 150
 const EXAMPLES := {
-	"Character": ["Plan the appearance", "Draw body and face", "Make hair and clothing", "Prepare equipment", "Mark connections", "Draw other views", "Create movements", "Check transparency", "Export finished artwork"],
+	"Character": ["Plan the appearance", "Draw body and face", "Make hair and clothing", "Prepare equipment", "Mark connections", "Approve the primary and directional references", "Set standing height, ground and origin", "Create and review movements", "Check transparency", "Save the editable project and export finished artwork"],
 	"Environment": ["Create an overview", "Choose terrain colors", "Draw surface textures and transitions", "Create buildings and props", "Prepare detail sections", "Check adjoining edges", "Export finished artwork"],
 }
 

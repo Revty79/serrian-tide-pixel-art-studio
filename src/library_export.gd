@@ -21,7 +21,7 @@ const CONFLICTS := ["keep", "skip", "replace"]
 static func defaults(profile: String) -> Dictionary:
 	return {"profile": profile, "action": "game", "format": "webp" if profile == "website" else "png", "quality": 90, "lossless": true,
 		"background": "#ffffff", "opaque": false, "sizes": "", "movement": "", "direction": "", "columns": 6, "rows": 0,
-		"padding": 0, "spacing": 1, "names": "{name}", "folder": "", "metadata": true, "conflict": "keep", "loop": true}
+		"padding": 0, "spacing": 1, "names": "{name}", "folder": "", "metadata": true, "conflict": "keep", "include_disabled": false, "playback": "authored"}
 
 
 static func normalize(profile: String, options: Dictionary) -> Dictionary:
@@ -38,6 +38,10 @@ static func normalize(profile: String, options: Dictionary) -> Dictionary:
 		data.format = "png"
 	if data.conflict not in CONFLICTS:
 		data.conflict = "keep"
+	if not options.has("playback") and options.get("loop", true) == false:
+		data.playback = "once"
+	if data.playback not in ["authored", "repeat", "once"]:
+		data.playback = "authored"
 	data.quality = clampi(int(data.quality), 1, 100)
 	data.columns = clampi(int(data.columns), 1, 128)
 	data.rows = clampi(int(data.rows), 0, 128)
@@ -177,12 +181,13 @@ static func _layout(row: Dictionary, base: String, options: Dictionary) -> Dicti
 		return result
 	if ext == "pixelmotion" and action in ["frames", "sheet", "animated", "game"]:
 		var groups: Array = []
-		for movement in row.movements:
+		var current := Source.describe(row.path)
+		for movement in current.get("movements", row.movements):
 			if (options.movement.is_empty() or options.movement.nocasecmp_to(movement.name) == 0) and (options.direction.is_empty() or options.direction.nocasecmp_to(movement.direction) == 0):
 				groups.append(movement)
 		var count := 0
 		for movement in groups:
-			count += int(movement.count)
+			count += int(movement.count if options.include_disabled else movement.get("enabled_count", movement.count))
 		if count < 1:
 			return {"error": "No animation movement or viewing direction matches."}
 		result.groups = groups
@@ -459,11 +464,14 @@ static func _animation(motion: Motion, entry: Dictionary, root: String, options:
 	var groups: Array = []
 	var all: Array[Dictionary] = []
 	for movement in motion.sequences:
+		if Motion.is_placeholder(movement):
+			continue
 		if (not options.movement.is_empty() and options.movement.nocasecmp_to(movement.name) != 0) or (not options.direction.is_empty() and options.direction.nocasecmp_to(movement.direction) != 0):
 			continue
+		var published := Sheet.with_playback(movement, options.playback)
 		var jobs: Array[Dictionary] = []
-		for index in movement.frames.size():
-			jobs.append({"movement": movement, "index": index, "ms": movement.frames[index].ms})
+		for index in Sheet.indices(movement.frames, [], false, options.include_disabled):
+			jobs.append({"movement": published, "index": index, "ms": movement.frames[index].ms})
 		groups.append(jobs)
 		all.append_array(jobs)
 	if all.size() != int(entry.count) or groups.size() != entry.groups.size():
@@ -477,7 +485,7 @@ static func _animation(motion: Motion, entry: Dictionary, root: String, options:
 			if not issue.is_empty():
 				return issue
 			if options.profile == "phaser":
-				return _phaser(base, options.loop)
+				return _phaser(base)
 		"frames":
 			for index in all.size():
 				if task.cancelled():
@@ -488,7 +496,7 @@ static func _animation(motion: Motion, entry: Dictionary, root: String, options:
 				var name: String = entry.files[index]
 				if _write_image(root.path_join(name), pix, entry.size, export_options) < 1:
 					return "Could not write a frame at the selected size."
-				timing.append({"file": name.get_file(), "movement": item.movement.name, "direction": item.movement.direction, "duration_ms": item.ms, "frame": item.index + 1})
+				timing.append(Sheet.frame_metadata(item).merged({"file": name.get_file()}))
 			if not Specialty.write_json(base + ".frames.json", {"format": "pixel-art-studio-frame-images", "version": 1, "size": Details.packed(entry.size), "frames": timing, "origin": guides.origin, "ground": guides.ground}):
 				return "Could not save the frame timings."
 		"animated":
@@ -497,10 +505,12 @@ static func _animation(motion: Motion, entry: Dictionary, root: String, options:
 					return ""
 				var list: Array[Dictionary] = groups[index]
 				var name: String = entry.files[index]
-				var issue := Sheet.save_animated(root.path_join(name), motion.dimensions, list, options.loop, entry.size, _matte(options) if options.opaque else Color.TRANSPARENT)
+				var movement: Dictionary = list[0].movement
+				var issue := Sheet.save_animated(root.path_join(name), motion.dimensions, list, Sheet.play_count(movement) != 1, entry.size, _matte(options) if options.opaque else Color.TRANSPARENT)
 				if not issue.is_empty():
 					return issue
-				timing.append({"file": name.get_file(), "movement": list[0].movement.name, "direction": list[0].movement.direction, "durations_ms": list.map(func(job: Dictionary) -> int: return int(job.ms))})
+				timing.append({"file": name.get_file(), "movement": movement.name, "direction": movement.direction, "movement_id": movement.id, "plays": Sheet.play_count(movement),
+					"durations_ms": list.map(func(job: Dictionary) -> int: return int(job.ms)), "frames": list.map(Sheet.frame_metadata)})
 			if options.metadata and not Specialty.write_json(base + ".timing.json", {"format": "pixel-art-studio-animated-png", "version": 1, "size": Details.packed(entry.size), "movements": timing, "origin": guides.origin, "ground": guides.ground}):
 				return "Could not save the animation descriptions."
 	return ""
@@ -511,7 +521,7 @@ static func _scale_guides(guides: Dictionary, old: Vector2i, target: Vector2i) -
 	return {"origin": Details.packed(Vector2i((Vector2(Details.pair(guides.get("origin"))) * factor).round())), "ground": roundi(float(guides.get("ground", 0)) * factor.y)}
 
 
-static func _phaser(base: String, loop: bool) -> String:
+static func _phaser(base: String) -> String:
 	var data := Sheet.read_companion(base + Sheet.MANIFEST)
 	if data.has("error"):
 		return data.error
@@ -530,7 +540,8 @@ static func _phaser(base: String, loop: bool) -> String:
 		pages[int(row.sheet)][key] = {"frame": {"x": row.x, "y": row.y, "w": row.width, "h": row.height}, "rotated": false, "trimmed": false,
 			"spriteSourceSize": {"x": 0, "y": 0, "w": row.width, "h": row.height}, "sourceSize": dimensions, "pivot": {"x": origin.x, "y": origin.y}}
 		if not animations.has(row.movement_id):
-			animations[row.movement_id] = {"key": stem + "-" + row.movement_id.left(8), "frames": [], "frameRate": 50, "repeat": -1 if loop else 0, "showOnStart": true}
+			var plays := int(row.get("plays", 0))
+			animations[row.movement_id] = {"key": stem + "-" + row.movement_id.left(8), "frames": [], "frameRate": 50, "repeat": plays - 1, "showOnStart": true}
 		animations[row.movement_id].frames.append({"key": name, "frame": key, "duration": int(row.duration_ms) - 20})
 	var list: Array = []
 	for index in data.sheets.size():
@@ -622,5 +633,8 @@ static func _atlas_manifest(root: String, jobs: Array) -> Dictionary:
 					item.animated_tiles.append({"id": tile.id, "tile_name": tile.name, "file": str(clip.path).get_file(), "size": Details.packed(tile.size), "durations_ms": tile.clip.map(func(frame: Dictionary) -> int: return int(frame.ms))})
 		if job.has("sections"):
 			item.sections = str(job.sections).get_file()
+		if job.has("groups") and job.kind == "sheet":
+			item.frame_count = job.count
+			item.sprite_sheet = str(job.base).get_file() + Sheet.MANIFEST
 		entries.append(item)
 	return {"format": "pixel-art-studio-atlas-interchange", "version": 1, "profile": "Atlas-ready artwork", "items": entries}

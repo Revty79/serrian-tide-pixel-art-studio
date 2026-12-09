@@ -1,5 +1,7 @@
 extends VBoxContainer
 
+signal project_changed
+
 signal requested(action: String)
 
 const Project = preload("res://src/animation_project.gd")
@@ -35,6 +37,7 @@ var clipboard: Array[Dictionary] = []
 var clipboard_size := Vector2i.ZERO
 var _cache := {}
 var _thumbs := {}
+var _thumb_sides := {}
 var _full: Texture2D
 var _full_key := ""
 var _worker: Thread
@@ -286,13 +289,8 @@ func _build_timeline() -> void:
 	var size_picker := OptionButton.new()
 	for caption in ["Small previews", "Medium previews", "Large previews"]:
 		size_picker.add_item(caption)
-	size_picker.item_selected.connect(func(index: int) -> void:
-		_thumbnail_size = [76, 100, 132][index]
-		_timeline_scroll.custom_minimum_size.y = _thumbnail_size + 15
-		if project:
-			_build_frames()
-			_focus_frame()
-	)
+	size_picker.name = "AnimationThumbnailSize"
+	size_picker.item_selected.connect(_choose_thumbnail_size)
 	actions.add_child(size_picker)
 	var scrolling := ScrollContainer.new()
 	_timeline_scroll = scrolling
@@ -300,6 +298,13 @@ func _build_timeline() -> void:
 	scrolling.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scrolling)
 	_timeline = UI.row(scrolling, 5)
+
+
+func _choose_thumbnail_size(index: int) -> void:
+	_thumbnail_size = [76, 100, 132][index]
+	_timeline_scroll.custom_minimum_size.y = _thumbnail_size + 15
+	for button in _frame_buttons:
+		button.custom_minimum_size = Vector2(_thumbnail_size, _thumbnail_size - 8)
 
 
 func _number(parent: Node, minimum: float, maximum: float, value: float, step := 1.0) -> SpinBox:
@@ -397,6 +402,7 @@ func changed() -> void:
 	_epoch += 1
 	_cache.clear()
 	_thumbs.clear()
+	_thumb_sides.clear()
 	_render_failed.clear()
 	_full = null
 	_full_key = ""
@@ -413,6 +419,7 @@ func changed() -> void:
 	_build_frames()
 	_focus_frame()
 	set_process(true)
+	project_changed.emit()
 
 
 func _build_frames() -> void:
@@ -439,6 +446,7 @@ func _build_frames() -> void:
 		thumbnail.texture_filter = TEXTURE_FILTER_NEAREST
 		thumbnail.size_flags_vertical = SIZE_EXPAND_FILL
 		thumbnail.mouse_filter = MOUSE_FILTER_IGNORE
+		thumbnail.texture = _thumbs.get(index)
 		content.add_child(thumbnail)
 		var enabled: bool = frames[index].get("enabled", true)
 		thumbnail.modulate.a = 1.0 if enabled else 0.38
@@ -476,9 +484,21 @@ func _frame_drag_over(where: Vector2, data: Variant, button: Button) -> bool:
 
 
 func _drop_frames(where: Vector2, data: Variant, button: Button, index: int) -> void:
+	if not data is Dictionary or data.get("sequence") != project.sequence().id or data.get("revision") != project.revision:
+		return
+	var moved: Array[String] = []
+	for source: int in data.indices:
+		if source >= 0 and source < project.sequence().frames.size():
+			moved.append(project.sequence().frames[source].id)
 	var at := index + int(where.x >= button.size.x * 0.5)
 	if project.reorder_frames(data.indices, at):
 		changed()
+		selected.clear()
+		for picture in project.sequence().frames.size():
+			if project.sequence().frames[picture].id in moved:
+				selected.append(picture)
+		selected_anchor = project.current
+		_focus_frame()
 		notice("Picture order updated. Playback and export follow this order.")
 
 
@@ -736,19 +756,19 @@ func _refresh_preview() -> void:
 	set_process(true)
 
 
-func _launch_preview(index: int, key: String, full: bool) -> void:
-	var draft := pending_pose.duplicate(true) if index == project.current else {}
+func _launch_preview(index: int, key: String, full: bool, thumb_side := 0) -> void:
+	var draft := pending_pose.duplicate(true) if index == project.current and thumb_side == 0 else {}
 	var movement := project.sequence().duplicate(true)
 	_worker = Thread.new()
 	_work_key = key
 	_work_epoch = _epoch
-	if _worker.start(_render.bind(movement, index, project.dimensions, 0 if full else PREVIEW_SIDE, draft)) != OK:
+	if _worker.start(_render.bind(movement, index, project.dimensions, 0 if full else (thumb_side if thumb_side > 0 else PREVIEW_SIDE), draft, thumb_side)) != OK:
 		_worker = null
 		_render_failed[key] = true
 
 
-static func _render(movement: Dictionary, index: int, extent: Vector2i, side: int, draft: Dictionary) -> Dictionary:
-	return {"image": Render.picture(movement, index, extent, side, draft), "index": index, "full": side == 0}
+static func _render(movement: Dictionary, index: int, extent: Vector2i, side: int, draft: Dictionary, thumbnail := 0) -> Dictionary:
+	return {"image": Render.picture(movement, index, extent, side, draft), "index": index, "full": side == 0, "thumbnail": thumbnail}
 
 
 func _process(delta: float) -> void:
@@ -788,9 +808,11 @@ func _process(delta: float) -> void:
 			_launch_preview(at, key, at == index and preview.zoom_mode > 0)
 			return
 	if not playing:
+		var side := _thumbnail_size - 21
 		for at in count:
-			if not _thumbs.has(at) and not _render_failed.has(str(at)):
-				_launch_preview(at, str(at), false)
+			var key := "thumbnail/%d/%d" % [at, side]
+			if _thumb_sides.get(at, 0) != side and not _render_failed.has(key):
+				_launch_preview(at, key, false, side)
 				return
 
 
@@ -801,6 +823,12 @@ func _keep_preview(data: Dictionary) -> void:
 		notice("This picture needs more memory to preview. Try Fit view or a smaller picture.")
 		return
 	var texture := ImageTexture.create_from_image(image)
+	if data.thumbnail > 0:
+		if data.thumbnail == _thumbnail_size - 21:
+			_thumbs[data.index] = texture
+			_thumb_sides[data.index] = data.thumbnail
+			_frame_buttons[data.index].find_child("FrameThumbnail", true, false).texture = texture
+		return
 	if data.full:
 		_full = texture
 		_full_key = _work_key
@@ -810,12 +838,13 @@ func _keep_preview(data: Dictionary) -> void:
 			_cache.erase(_cache.keys()[0])
 	if not _work_key.contains(":") and not _thumbs.has(data.index) and data.index < _frame_buttons.size():
 		var extent := image.get_size()
-		var ratio := minf(1.0, 54.0 / maxi(extent.x, extent.y))
+		var ratio := minf(1.0, float(_thumbnail_size - 21) / maxi(extent.x, extent.y))
 		var size_value := Vector2i((Vector2(extent) * ratio).round()).max(Vector2i.ONE)
 		if size_value != extent:
 			image.resize(size_value.x, size_value.y, Image.INTERPOLATE_NEAREST)
 		var thumbnail := ImageTexture.create_from_image(image)
 		_thumbs[data.index] = thumbnail
+		_thumb_sides[data.index] = _thumbnail_size - 21
 		_frame_buttons[data.index].find_child("FrameThumbnail", true, false).texture = thumbnail
 	_refresh_preview()
 

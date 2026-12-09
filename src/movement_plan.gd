@@ -50,7 +50,7 @@ static func assemble(settings: Dictionary) -> String:
 			parts.append(line)
 	if pixel:
 		parts.append(blocks.pixel[0 if approved else 1])
-	parts.append(template.instruction)
+	parts.append(str(template.instruction).replace("{starting_direction}", "the " + source + " view" if not source.is_empty() else "the starting view").replace("{ending_direction}", "the " + direction + " view" if not direction.is_empty() else "the chosen ending view"))
 	for extra: String in template.extra:
 		parts.append(extra)
 	var plan := str(settings.get("stages", "")).strip_edges()

@@ -31,3 +31,7 @@ The inventory groups related owner requirements by originating pass. The linked 
 ## V2 refinement 5 additions
 
 The current application includes Character Production, directional references, timeline drag and drop, reversible disabled pictures, a shared movement scale, and finished artwork previews. Supported provider and model features are listed with their verification level separately. [V1.5.0 verification](v2-character-production.md) · [AI providers](ai-providers.md)
+
+## V2 refinement 6 additions
+
+Character projects can start with editable artwork, an imported picture, or empty space. Their names, preparation, primary artwork, and independent viewing references persist even before the first movement. Related movements can inherit the original request settings. Local preparation and request reviews preserve artwork and clarify the scope of any online request. Profile continuity, synthetic provider payloads, and export behavior are documented in the release verification. [V1.6.0 verification](v2-character-continuity.md)

@@ -44,6 +44,8 @@ var component_library_path := "user://reusable-artwork"
 var artwork_library_path := "user://artwork-index"
 var recovery_path := "user://recovery"
 var personal_folder := ""
+var _testing_profile := false
+var _folder_issue := ""
 var _editor: Editor
 var _character: Character
 var _construction: ConstructionView
@@ -62,6 +64,7 @@ var _welcome: ScrollContainer
 var _workspace_buttons: Dictionary = {}
 var _workspace := ""
 var _folder := ""
+var _artwork_folder := ""
 var _recent: Array[Dictionary] = []
 var approved_sources := {}
 var _recent_list: VBoxContainer
@@ -91,8 +94,10 @@ func _ready() -> void:
 	get_window().min_size = Vector2i(980, 685)
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.set_icon(UI.icon("brand").get_image())
-	_folder = (personal_folder if not personal_folder.is_empty() else OS.get_user_data_dir()).path_join("Artwork")
+	_artwork_folder = (personal_folder if not personal_folder.is_empty() else OS.get_user_data_dir()).path_join("Artwork")
+	_folder = _artwork_folder
 	if DirAccess.make_dir_recursive_absolute(_folder) != OK:
+		_folder_issue = "The Artwork folder could not be opened. Check the drive or permissions and choose a writable folder when saving. Existing artwork links remain available."
 		_folder = personal_folder if not personal_folder.is_empty() else OS.get_user_data_dir()
 	_load_preferences()
 	var backdrop := ColorRect.new()
@@ -158,6 +163,10 @@ func _ready() -> void:
 	_character_production.name = "CharacterProduction"
 	_character_production.studio = self
 	content.add_child(_character_production)
+	_animation.view.project_changed.connect(func() -> void:
+		if _character_production.visible:
+			_character_production.refresh()
+	)
 	_assisted.pose_requested.connect(_animation.preview_pose)
 	_assisted.gif_requested.connect(_animation.preview_ai_gif)
 	_assisted.finish_picture_requested.connect(_animation.finish_still)
@@ -198,6 +207,7 @@ func _ready() -> void:
 func _configure_data_home() -> bool:
 	var args := OS.get_cmdline_user_args()
 	var index := args.find("--artwork-home")
+	_testing_profile = args.has("--testing-profile") or (not personal_folder.is_empty() and not practice_session)
 	var folder := personal_folder if not personal_folder.is_empty() else (args[index + 1] if index >= 0 and index + 1 < args.size() else "")
 	if personal_folder.is_empty() and index < 0:
 		return true
@@ -217,6 +227,39 @@ func _configure_data_home() -> bool:
 	if recovery_path == "user://recovery":
 		recovery_path = personal_folder.path_join("recovery")
 	return true
+
+
+func _artwork_locations() -> Dictionary:
+	var saved := document.path if document else ""
+	if _animation and _workspace in ["Animation Studio", "Character Production"] and _animation.view.project:
+		saved = _animation.view.project.path
+	return {"data": personal_folder if not personal_folder.is_empty() else OS.get_user_data_dir(), "artwork": _artwork_folder,
+		"saved": saved.get_base_dir() if not saved.is_empty() else _artwork_folder,
+		"profile": "Academy practice" if practice_session else ("Isolated testing" if _testing_profile else ("Custom artwork home" if not personal_folder.is_empty() else "Personal artwork"))}
+
+
+func _show_artwork_locations() -> void:
+	var info := _artwork_locations()
+	var dialog := AcceptDialog.new()
+	dialog.title = "Artwork and app folders"
+	var body := UI.column(dialog, 8)
+	body.custom_minimum_size.x = 530
+	body.add_child(UI.wrapped(info.profile, 16, UI.TEXT))
+	if not _folder_issue.is_empty():
+		body.add_child(UI.wrapped(_folder_issue, 13, UI.ACCENT))
+	for entry in [["Artwork folder", info.artwork], ["Current project's saved folder", info.saved], ["Application data", info.data]]:
+		var folder: String = entry[1]
+		body.add_child(UI.wrapped(entry[0] + "\n" + folder, 13))
+		body.add_child(UI.button("Open folder in Explorer", "See the files at this location.", func() -> void:
+			if DirAccess.dir_exists_absolute(folder):
+				OS.shell_open(folder)
+			else:
+				_report_problem("This folder is unavailable", "Reconnect the drive or locate the saved artwork from Artwork Library.")
+		))
+	add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.close_requested.connect(dialog.queue_free)
+	dialog.popup_centered_clamped(Vector2i(565, 340))
 
 
 func _build_top_bar(parent: Node) -> void:
@@ -301,6 +344,7 @@ func _populate_file_menu() -> void:
 		options[1] = ["Open saved work", "open_any"]
 	if _workspace in ["Draw Artwork", "Animation Studio", "Character Production", "Original Character", "Fashion Studio"] or SpecialtyView.GOALS.has(_workspace):
 		options.append(["Prepare artwork for export…", "unified_export"])
+	options.append(["Artwork and app folders…", "artwork_folders"])
 	for option in options:
 		_file_menu.add_item(option[0])
 		_file_actions.append(option[1])
@@ -439,6 +483,8 @@ func _welcome_card(parent: Node, title: String, summary: String, caption: String
 
 
 func _show_workspace(workspace: String, animation_resume := false) -> void:
+	if workspace == "Animation Studio" and _animation.view.project and Motion.is_placeholder(_animation.view.project.sequence()):
+		workspace = "Character Production"
 	if workspace == "Animation Studio" and _animation.draft and not animation_resume:
 		_animation.visit()
 		return
@@ -653,6 +699,7 @@ func _open_assisted_drawing(picture: Image, original_path: String) -> void:
 		editable.title = "Created artwork"
 		editable.protected_path = original_path
 		editable.layers[0] = Artwork.make_layer("Created picture", picture.duplicate())
+		editable.preparation = Artwork.Preparation.clean(Artwork.Preparation.from_request(creation), editable.dimensions)
 		_install_document(editable)
 		if document == editable:
 			_assisted.mark_accepted(creation, editable.title)
@@ -921,12 +968,15 @@ func _choose_file(heading: String, filter: String, mode: FileDialog.FileMode, ha
 		picker.current_dir = _folder
 	if not suggested.is_empty():
 		picker.current_file = suggested
-	picker.file_selected.connect(func(file_path: String) -> void:
-		_folder = file_path.get_base_dir()
+	var selected := func(file_path: String) -> void:
+		_folder = file_path if mode == FileDialog.FILE_MODE_OPEN_DIR else file_path.get_base_dir()
 		picker.hide()
 		picker.queue_free()
 		handle.call(file_path)
-	)
+	if mode == FileDialog.FILE_MODE_OPEN_DIR:
+		picker.dir_selected.connect(selected)
+	else:
+		picker.file_selected.connect(selected)
 	picker.canceled.connect(picker.queue_free)
 	picker.popup_centered_clamped(Vector2i(770, 510))
 
@@ -1577,6 +1627,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _workspace_action(action: String) -> void:
+	if action == "artwork_folders":
+		_show_artwork_locations()
+		return
 	if action == "unified_export":
 		_library.export_from(_workspace)
 		return

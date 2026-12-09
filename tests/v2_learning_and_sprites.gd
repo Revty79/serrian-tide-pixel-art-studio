@@ -468,6 +468,10 @@ func _export_animation(path: String) -> void:
 	var expected_count: int = workflow.view.project.sequence().frames.size()
 	var expected_plays: int = 0 if workflow.view.loop else 1
 	workflow._export("export_animated")
+	await process_frame
+	var settings := _window("Export finished animation pictures")
+	if settings:
+		settings.confirmed.emit()
 	await _save_choice(path)
 	await _until(func() -> bool: return workflow._worker == null, 45000)
 	var file := FileAccess.open(path, FileAccess.READ)

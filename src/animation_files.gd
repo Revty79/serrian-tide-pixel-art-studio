@@ -25,9 +25,29 @@ static func jobs(project: Project, all: bool, selection: Array, reversed: bool, 
 	var result: Array[Dictionary] = []
 	var movements: Array = project.sequences if all else [project.sequence()]
 	for movement in movements:
+		if Project.is_placeholder(movement):
+			continue
 		for index in indices(movement.frames, [] if all else selection, reversed, include_disabled):
 			result.append({"movement": movement, "index": index, "ms": movement.frames[index].ms})
 	return result
+
+
+static func play_count(movement: Dictionary) -> int:
+	return int(movement.get("plays", 0)) if movement.get("loop", true) else 1
+
+
+static func with_playback(movement: Dictionary, mode: String) -> Dictionary:
+	if mode == "authored":
+		return movement
+	var repeat := mode == "repeat"
+	return movement.merged({"loop": repeat, "plays": 0 if repeat else 1}, true)
+
+
+static func frame_metadata(job: Dictionary) -> Dictionary:
+	var movement: Dictionary = job.movement
+	var frame: Dictionary = movement.frames[job.index]
+	return {"movement": movement.name, "direction": movement.direction, "movement_id": movement.id, "frame": job.index + 1,
+		"frame_id": frame.get("id", ""), "enabled": frame.get("enabled", true), "duration_ms": job.ms, "plays": play_count(movement)}
 
 
 static func layout(extent: Vector2i, count: int, options: Dictionary) -> Dictionary:
@@ -90,11 +110,7 @@ static func render_sheet(extent: Vector2i, pictures: Array[Dictionary], plan: Di
 			sheet.blend_rect(pix, Rect2i(Vector2i.ZERO, cell), at)
 		else:
 			sheet.blit_rect(pix, Rect2i(Vector2i.ZERO, cell), at)
-		frames.append({
-			"x": at.x, "y": at.y, "width": cell.x, "height": cell.y,
-			"duration_ms": job.ms, "movement": job.movement.name, "direction": job.movement.direction,
-			"movement_id": job.movement.id, "frame": job.index + 1, "sheet": page,
-		})
+		frames.append(frame_metadata(job).merged({"x": at.x, "y": at.y, "width": cell.x, "height": cell.y, "sheet": page}))
 	return {"image": sheet, "frames": frames}
 
 
@@ -224,7 +240,8 @@ static func import_companion(path: String) -> Dictionary:
 			var direction := Details.label(entry.get("direction"), 40)
 			if title.is_empty() or direction.is_empty():
 				return {"error": "A companion movement is missing its name or viewing direction."}
-			motions[entry.movement_id] = {"name": title, "direction": direction, "frames": []}
+			var plays := int(Details.number(entry.get("plays"), 0, 0, 65536))
+			motions[entry.movement_id] = {"name": title, "direction": direction, "frames": [], "plays": plays}
 	for page in lists.size():
 		if lists[page].is_empty():
 			continue
@@ -253,7 +270,12 @@ static func import_companion(path: String) -> Dictionary:
 			storage += extracted.frames[0].art.bytes
 			if storage > Project.MAX_MEMORY:
 				return {"error": "This imported animation needs more room. Try importing fewer pictures."}
-			move.frames.append(extracted.frames[0])
+			var frame: Dictionary = extracted.frames[0]
+			frame.enabled = entry.get("enabled", true) == true
+			move.frames.append(frame)
+	for movement in motions.values():
+		if Project.active_indices(movement.frames).is_empty():
+			movement.frames[0].enabled = true
 	return {"size": extent, "movements": motions.values(), "origin": data.get("origin"), "ground": data.get("ground"), "sources": sources}
 
 

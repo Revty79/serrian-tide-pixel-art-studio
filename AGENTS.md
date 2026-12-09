@@ -57,6 +57,7 @@
 - Keep source, Godot project files, demonstration artwork sources, tests, documentation, and completion reports in the repository. Keep credentials, API keys, engine downloads, caches, build output, and test-generated artwork out of Git.
 - For Windows release refinements, verify the exact extracted portable package and place the requested ZIP directly on the owner's Windows Desktop. Record the location, size, and SHA-256.
 - Run every developer walkthrough and automated test with its own artwork home. Keep developer, automated test, Academy practice, and normal user locations separate. Inventory and back up identified index records before cleanup. Preserve uncertain entries and the artwork files behind removed links.
+- The standard source launcher and the portable executable use the same default personal profile. Run provider regression tests and portable upgrade tests with synthetic artwork, synthetic credentials, and explicitly simulated responses.
 
 ## Game-ready sprites and movements
 
@@ -68,3 +69,4 @@
 - After completing a refinement, put the verified portable Windows ZIP on the owner's Desktop as `Pixel Art Studio <version> - Portable.zip`. Verify the file and the extracted application, and record the exact location, size, and SHA-256.
 - Keep the [V1 requirements inventory](docs/v1-requirements.md) and [beginner guide](docs/beginner-guide.md) aligned with verified workflows.
 - Make it easy to find saved drawings, character projects, and animations. Preserve approved artwork independently. Keep timeline corrections reversible and keep scale, canvas, and origin explicit across directions and movements.
+- Store character preparation and approved viewing references inside the existing editable formats. Preserve the approved snapshot when its original changes. Keep finished exports consistent about excluding disabled pictures, preserving authored playback, and allowing explicit overrides.

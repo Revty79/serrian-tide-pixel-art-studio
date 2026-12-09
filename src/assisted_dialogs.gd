@@ -11,7 +11,7 @@ static func money(amount: int) -> String:
 	return "$%.2f" % (amount / 1000000.0)
 
 
-func _panel(title: String, width: int, height: int, button: String, confirm := false) -> Array:
+func _panel(title: String, width: int, height: int, button: String, confirm := false, parent: Window = null) -> Array:
 	var dialog := AcceptDialog.new()
 	dialog.title = title
 	dialog.theme = theme
@@ -20,7 +20,10 @@ func _panel(title: String, width: int, height: int, button: String, confirm := f
 		dialog.add_cancel_button("Cancel")
 	dialog.canceled.connect(dialog.queue_free)
 	dialog.confirmed.connect(dialog.queue_free)
-	add_child(dialog)
+	if parent:
+		parent.add_child(dialog)
+	else:
+		add_child(dialog)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(width, height)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -32,29 +35,21 @@ func _panel(title: String, width: int, height: int, button: String, confirm := f
 
 
 func confirm_online(job: Dictionary, destination: String, output: int, hold: int, store: History, send: Callable, revise := Callable()) -> void:
-	var ui := _panel("Review your %s request" % destination, 548, 295, "Send to %s" % destination, true)
+	var ui := _panel("Review your %s request" % destination, 690, 455, "Send to %s" % destination, true)
 	var dialog: AcceptDialog = ui[0]
 	var column: VBoxContainer = ui[1]
 	var gif: bool = job.get("format") == "gif"
 	var dimensions: String = job.get("generation_caption", "Provider chooses frame size" if job.size == Vector2i.ZERO else "%d × %d" % [job.size.x, job.size.y])
 	column.add_child(UI.label(("%d GIF pictures · %s" % [job.frame_count, dimensions]) if gif else "One picture · " + dimensions, 18, UI.TEXT, "heading"))
 	column.add_child(UI.wrapped(str(job.get("model", destination)) + (" · %d ms per picture requested" % job.frame_duration_ms if gif else ""), 13))
-	var preview := TextEdit.new()
-	preview.text = job.prompt
-	preview.editable = false
-	preview.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	preview.custom_minimum_size.y = 105
-	column.add_child(preview)
+	column.add_child(UI.wrapped("Generation quality · " + str(job.get("generation_quality", "Provider default")), 13))
+	column.add_child(UI.wrapped("Finished artwork %d × %d pixels" % [job.drawing_size.x, job.drawing_size.y], 13))
+	if not str(job.get("movement_name", "")).is_empty() or not str(job.get("direction", "")).is_empty():
+		column.add_child(UI.wrapped(" · ".join([job.get("movement_name", ""), job.get("direction", "")].filter(func(value: String) -> bool: return not value.is_empty())), 13))
 	if job.has("background_note"):
 		column.add_child(UI.wrapped(job.background_note, 13))
 	if job.has("plan_note"):
 		column.add_child(UI.wrapped(job.plan_note, 13))
-	if revise.is_valid():
-		column.add_child(UI.button("Edit these instructions", "Change the full description, then review the updated request and estimate.", func() -> void:
-			dialog.hide()
-			dialog.queue_free()
-			_edit_request_text(job.prompt, revise)
-		))
 	if job.images.is_empty():
 		column.add_child(UI.wrapped("The description and settings will be sent to %s." % destination))
 	else:
@@ -82,7 +77,30 @@ func confirm_online(job: Dictionary, destination: String, output: int, hold: int
 		column.add_child(UI.wrapped("Cancelling after sending may still result in a charge."))
 	else:
 		column.add_child(UI.wrapped("Simulated response. This test makes no live provider request and uses no credits.", 14, UI.ACCENT))
+	var actions := HFlowContainer.new()
+	column.add_child(actions)
+	actions.add_child(UI.button("Read all instructions", "Open a larger, scrollable copy of the exact instructions.", read_instructions.bind("Complete request instructions", job.prompt, dialog)))
+	if revise.is_valid():
+		actions.add_child(UI.button("Edit these instructions", "Change the exact instructions, then review the updated request and estimate.", func() -> void:
+			dialog.hide()
+			dialog.queue_free()
+			_edit_request_text(job.prompt, revise)
+		))
 	dialog.confirmed.connect(send, CONNECT_ONE_SHOT)
+	dialog.popup_centered()
+
+
+func read_instructions(heading: String, instructions: String, parent: Window = null) -> void:
+	var ui := _panel(heading, 703, 440, "Close", false, parent)
+	var dialog: AcceptDialog = ui[0]
+	var column: VBoxContainer = ui[1]
+	var editor := TextEdit.new()
+	editor.text = instructions
+	editor.editable = false
+	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	editor.custom_minimum_size.y = 390
+	column.add_child(editor)
+	column.add_child(UI.button("Copy all instructions", "Copy the complete text to the clipboard.", func() -> void: DisplayServer.clipboard_set(instructions)))
 	dialog.popup_centered()
 
 

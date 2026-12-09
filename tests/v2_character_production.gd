@@ -79,7 +79,9 @@ func _prompts(image: Image) -> void:
 		assist._prompt.text = "Animate this courier."
 		var request: Dictionary = assist._job()
 		var wire_body: Dictionary = JSON.parse_string(OpenAI._make_request(request).body.get_string_from_utf8())
-		_check(wire_body.prompt.contains(Plan.Data.TEMPLATES[index].instruction), "Exact default reaches assembled provider request for " + Plan.IDEAS[index])
+		var expected: String = Plan.Data.TEMPLATES[index].instruction
+		expected = expected.replace("{starting_direction}", "the Front view").replace("{ending_direction}", "the chosen ending view")
+		_check(wire_body.prompt.contains(expected), "Resolved default reaches assembled provider request for " + Plan.IDEAS[index])
 	assist._creation.ideas.item_selected.emit(2)
 	assist._creation.direction.text = "Right"
 	assist._creation.count.value = 4

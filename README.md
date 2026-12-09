@@ -4,7 +4,7 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract **Pixel Art Studio 1.5.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.5.0 verification and package receipt](docs/v2-character-production.md).
+Extract **Pixel Art Studio 1.6.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.6.0 verification and package receipt](docs/v2-character-continuity.md).
 
 ## Learn or plan an artwork project
 
@@ -30,12 +30,12 @@ Select **Quick start** in the app or read the [beginner guide](docs/beginner-gui
 
 ## Run the source project
 
-Double-click **Launch Pixel Art Studio.cmd** in the repository to use its isolated developer profile. On a new development computer, extract the standard Godot 4.5.2 Windows x86-64 build into `.tools`, including its console executable for the verification commands. [Godot 4.5.2 downloads](https://godotengine.org/download/archive/4.5.2-stable/)
+Double-click **Launch Pixel Art Studio.cmd** to use your regular artwork with the source build. Use **Launch Pixel Art Studio Test Profile.cmd** for isolated source testing. On a new development computer, extract the standard Godot 4.5.2 Windows x86-64 build into `.tools`, including its console executable for the verification commands. [Godot 4.5.2 downloads](https://godotengine.org/download/archive/4.5.2-stable/)
 
 From the repository folder on any Windows computer, you can also launch the project from PowerShell.
 
 ```powershell
-& '.\.tools\Godot_v4.5.2-stable_win64.exe' --path . -- --artwork-home "$(Get-Location)\build\development-profile"
+& '.\.tools\Godot_v4.5.2-stable_win64.exe' --path . -- --artwork-home "$(Get-Location)\build\development-profile" --testing-profile
 ```
 
 ## Create an original character
@@ -170,6 +170,9 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/v2_game_sprites.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/v2_game_sprites.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_character_production.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_character_continuity.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/v2_character_continuity.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/v2_character_continuity.gd
 python -B tests/v15_index_cleanup.py
 ```
 

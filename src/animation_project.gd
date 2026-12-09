@@ -3,6 +3,7 @@ extends RefCounted
 const Art = preload("res://src/animation_art.gd")
 const Artwork = preload("res://src/artwork.gd")
 const Details = preload("res://src/component_details.gd")
+const Preparation = preload("res://src/character_preparation.gd")
 const EXTENSION := "pixelmotion"
 const SIGNATURE := "PIXMOT1\n"
 const MAX_SEQUENCES := 24
@@ -27,6 +28,8 @@ var current := 0
 var guides := {}
 var master := {}
 var directional_masters := {}
+var character_name := ""
+var preparation := {}
 var checklists: Array[Dictionary] = []
 var path := ""
 var protected_path := ""
@@ -92,6 +95,43 @@ func frame() -> Dictionary:
 	return sequence().frames[current]
 
 
+func begin_character(title: String, identity: String) -> void:
+	name = Details.label(title, 100)
+	character_name = Details.label(identity, 100)
+	sequences[0].placeholder = true
+
+
+func movement_indices() -> Array[int]:
+	var indices: Array[int] = []
+	for index in sequences.size():
+		if not is_placeholder(sequences[index]):
+			indices.append(index)
+	return indices
+
+
+static func is_placeholder(movement: Dictionary) -> bool:
+	if movement.get("placeholder", false) != true or movement.frames.size() != 1 or not movement.links.is_empty():
+		return false
+	var first: Dictionary = movement.frames[0]
+	var art: Art = first.art
+	return first.ms == DEFAULT_MS and first.poses.is_empty() and art.pieces.is_empty() and art.layers == Art.blank().layers
+
+
+func set_character_details(title: String, identity: String, values: Dictionary) -> bool:
+	var next := Preparation.clean(values, dimensions)
+	var before := _capture()
+	name = Details.label(title, 100)
+	character_name = Details.label(identity, 100)
+	preparation = next
+	if name.is_empty() or character_name.is_empty():
+		_restore(before)
+		edit_problem = "Enter a project name and a character name."
+		return false
+	if next.has("ground") and next.has("origin"):
+		guides = {"enabled": true, "ground": next.ground, "origin": next.origin, "palette": guides.palette}
+	return _apply(before)
+
+
 func dirty() -> bool:
 	return revision != saved_revision
 
@@ -145,6 +185,8 @@ func set_directions(values: Array[String]) -> bool:
 		edit_problem = "Use between one and sixteen named viewing directions."
 		return false
 	for item in sequences:
+		if is_placeholder(item):
+			continue
 		if item.direction not in next and next.size() < 16:
 			next.append(item.direction)
 		elif item.direction not in next:
@@ -160,6 +202,8 @@ func set_directions(values: Array[String]) -> bool:
 		return true
 	var before := _capture()
 	directions = next
+	if is_placeholder(sequence()):
+		sequence().direction = directions[0]
 	return _apply(before)
 
 
@@ -175,10 +219,12 @@ func add_sequence(title: String, direction: String, description: String, copy_cu
 	if copy_current:
 		next.frames = sequence().frames.duplicate(true)
 		next.links = sequence().links.duplicate(true)
+		for key in ["plan", "requested", "plays", "loop"]:
+			if sequence().has(key):
+				next[key] = sequence()[key]
 		for item in next.frames:
 			item.id = Details.new_id()
-	sequences.insert(active + 1, next)
-	active += 1
+	_insert_movement(next)
 	current = 0
 	return _apply(before)
 
@@ -191,10 +237,11 @@ func describe_sequence(title: String, direction: String, description: String) ->
 	sequence().name = Details.label(title)
 	sequence().direction = direction
 	sequence().description = Details.label(description, 500)
+	sequence().erase("placeholder")
 	return _apply(before)
 
 
-func set_master(picture: Image, title: String, direction := "") -> bool:
+func set_master(picture: Image, title: String, direction := "", prepared := {}) -> bool:
 	if not picture or not Artwork.valid_size(picture.get_size()):
 		edit_problem = "Open an approved drawing or picture first."
 		return false
@@ -205,6 +252,7 @@ func set_master(picture: Image, title: String, direction := "") -> bool:
 	var before := _capture()
 	var caption := Details.label(title, 100)
 	var reference := {"name": caption if not caption.is_empty() else "Approved character", "size": picture.get_size(), "png": png}
+	reference.preparation = Preparation.clean(prepared, reference.size)
 	if direction.is_empty():
 		master = reference
 	else:
@@ -212,6 +260,15 @@ func set_master(picture: Image, title: String, direction := "") -> bool:
 			edit_problem = "Add this viewing direction before setting its reference."
 			return false
 		directional_masters = directional_masters.merged({direction: reference}, true)
+	return _apply(before)
+
+
+func remove_directional_reference(direction: String) -> bool:
+	if not directional_masters.has(direction):
+		return false
+	var before := _capture()
+	directional_masters = directional_masters.duplicate()
+	directional_masters.erase(direction)
 	return _apply(before)
 
 
@@ -248,10 +305,18 @@ func append_movement(other, expand := false) -> bool:
 	movement.id = Details.new_id()
 	for frame in movement.frames:
 		frame.id = Details.new_id()
-	sequences.insert(active + 1, movement)
-	active += 1
+	_insert_movement(movement)
 	current = 0
 	return _apply(before)
+
+
+func _insert_movement(movement: Dictionary) -> void:
+	if sequences.size() == 1 and is_placeholder(sequences[0]):
+		sequences[0] = movement
+		active = 0
+	else:
+		sequences.insert(active + 1, movement)
+		active += 1
 
 
 static func scale_movements(state: Dictionary, factor: float) -> Dictionary:
@@ -369,8 +434,14 @@ func move_sequence(offset: int) -> bool:
 
 func delete_sequence() -> bool:
 	if sequences.size() <= 1:
-		edit_problem = "Keep at least one movement in the animation."
-		return false
+		if character_name.is_empty() or is_placeholder(sequence()):
+			edit_problem = "Keep at least one movement in this animation."
+			return false
+		var previous := _capture()
+		sequences[0] = _sequence("First movement", directions[0], "")
+		sequences[0].placeholder = true
+		current = 0
+		return _apply(previous)
 	var before := _capture()
 	sequences.remove_at(active)
 	select_sequence(active)
@@ -604,7 +675,7 @@ static func playback(frames: Array, index: int, elapsed: float, direction: int, 
 
 
 func _capture() -> Dictionary:
-	return {"name": name, "active": active, "current": current, "sequences": sequences.duplicate(true), "directions": directions.duplicate(), "guides": guides.duplicate(), "revision": revision, "checklists": checklists, "master": master, "directional_masters": directional_masters, "dimensions": dimensions}
+	return {"name": name, "active": active, "current": current, "sequences": sequences.duplicate(true), "directions": directions.duplicate(), "guides": guides.duplicate(), "revision": revision, "checklists": checklists, "master": master, "directional_masters": directional_masters, "dimensions": dimensions, "character_name": character_name, "preparation": preparation}
 
 
 func snapshot() -> Dictionary:
@@ -620,6 +691,8 @@ func _restore(state: Dictionary) -> void:
 	guides = state.guides
 	master = state.get("master", {})
 	directional_masters = state.get("directional_masters", {})
+	character_name = state.get("character_name", "")
+	preparation = state.get("preparation", {})
 	dimensions = state.dimensions
 	checklists = state.checklists
 	revision = state.revision
@@ -745,12 +818,12 @@ func save(file_path: String) -> Error:
 		entries.append(packed)
 	var master_record := {}
 	if not master.is_empty():
-		master_record = {"name": master.name, "size": Details.packed(master.size), "index": blobs.size()}
+		master_record = {"name": master.name, "size": Details.packed(master.size), "index": blobs.size(), "preparation": master.get("preparation", {})}
 		blobs.append(master.png)
 	var directional_records := {}
 	for direction in directional_masters:
 		var data: Dictionary = directional_masters[direction]
-		directional_records[direction] = {"name": data.name, "size": Details.packed(data.size), "index": blobs.size()}
+		directional_records[direction] = {"name": data.name, "size": Details.packed(data.size), "index": blobs.size(), "preparation": data.get("preparation", {})}
 		blobs.append(data.png)
 	var checksums: Array[String] = []
 	for image in blobs:
@@ -760,6 +833,9 @@ func save(file_path: String) -> Error:
 		metadata.checklists = checklists
 	if not master_record.is_empty():
 		metadata.master = master_record
+	if not character_name.is_empty() or not preparation.is_empty():
+		metadata.character_name = character_name
+		metadata.preparation = preparation
 	if not directional_records.is_empty():
 		metadata.directional_masters = directional_records
 	var header := JSON.stringify(metadata, "", true, true).to_utf8_buffer()
@@ -822,6 +898,8 @@ static func load_file(file_path: String) -> Dictionary:
 	var project = new(extent)
 	project.checklists = Artwork.Checklists.clean(data.get("checklists", []))
 	project.name = Details.label(data.get("name"), 100)
+	project.character_name = Details.label(data.get("character_name"), 100)
+	project.preparation = Preparation.clean(data.get("preparation", {}), extent)
 	project.directions = _read_directions(data.get("directions"))
 	project.guides = _clean_guides(data.guides if data.get("guides") is Dictionary else {}, extent)
 	if data.has("master"):
@@ -833,7 +911,7 @@ static func load_file(file_path: String) -> Dictionary:
 		var png := blobs[int(reference.index)]
 		if reference_name.is_empty() or not Artwork.decode_png(png, reference_size):
 			return problem
-		project.master = {"name": reference_name, "size": reference_size, "png": png}
+		project.master = {"name": reference_name, "size": reference_size, "png": png, "preparation": Preparation.clean(reference.get("preparation", {}), reference_size)}
 	var directional: Variant = data.get("directional_masters", {})
 	if not directional is Dictionary or directional.size() > 16:
 		return problem
@@ -846,7 +924,7 @@ static func load_file(file_path: String) -> Dictionary:
 		var picture := blobs[int(reference.index)]
 		if caption.is_empty() or not Artwork.decode_png(picture, reference_size):
 			return problem
-		project.directional_masters[direction] = {"name": caption, "size": reference_size, "png": picture}
+		project.directional_masters[direction] = {"name": caption, "size": reference_size, "png": picture, "preparation": Preparation.clean(reference.get("preparation", {}), reference_size)}
 	if project.name.is_empty() or project.directions.is_empty():
 		return problem
 	project.sequences.clear()
@@ -864,6 +942,10 @@ static func load_file(file_path: String) -> Dictionary:
 		var next := {"id": item.id, "name": Details.label(item.name), "direction": item.direction, "description": Details.label(item.get("description"), 500), "links": {}, "frames": [], "loop": item.get("loop", true) != false}
 		if item.get("plan") is String:
 			next.plan = Details.label(item.plan, 3400)
+		if item.get("requested") is Dictionary and JSON.stringify(item.requested).length() < 12000:
+			next.requested = item.requested
+		if item.get("placeholder", false) == true and data.sequences.size() == 1 and not project.character_name.is_empty():
+			next.placeholder = true
 		if Details.whole(item.get("plays")) and item.plays >= 0 and item.plays <= 65536:
 			next.plays = int(item.plays)
 			next.loop = item.plays != 1

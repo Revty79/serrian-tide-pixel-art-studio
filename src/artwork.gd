@@ -3,6 +3,7 @@
 const Selection = preload("res://src/art_selection.gd")
 const Details = preload("res://src/component_details.gd")
 const Checklists = preload("res://src/creative_checklists.gd")
+const Preparation = preload("res://src/character_preparation.gd")
 const MAX_SIDE := 4096
 const MAX_LAYERS := 32
 const SMALL_SIDE := 1024
@@ -36,6 +37,7 @@ var plan: Array[Dictionary] = []
 var asset := {}
 var placements := {}
 var checklists: Array[Dictionary] = []
+var preparation := {}
 var palette: Array[Color] = []
 var sprite_preparation := {}
 var _undo: Array[Dictionary] = []
@@ -135,6 +137,7 @@ func copy_for_variation(preserve_identity := false):
 		copy.asset.name = (str(asset.name) + " copy").left(80)
 	copy.placements = placements.duplicate(true)
 	copy.checklists.assign(checklists.duplicate(true))
+	copy.preparation = preparation.duplicate(true)
 	copy.palette.assign(palette)
 	copy.sprite_preparation = sprite_preparation.duplicate(true)
 	copy.selected = selected
@@ -156,7 +159,7 @@ func _snapshot() -> Dictionary:
 	var entries: Array[Dictionary] = []
 	for layer in layers:
 		entries.append(layer.duplicate())
-	return {"layers": entries, "size": dimensions, "selected": selected, "revision": _revision, "reference": reference, "plan": plan, "asset": asset, "placements": placements, "checklists": checklists, "palette": palette}
+	return {"layers": entries, "size": dimensions, "selected": selected, "revision": _revision, "reference": reference, "plan": plan, "asset": asset, "placements": placements, "checklists": checklists, "palette": palette, "preparation": preparation}
 
 
 func _exchange(state: Dictionary) -> Dictionary:
@@ -170,6 +173,7 @@ func _exchange(state: Dictionary) -> Dictionary:
 		asset = state.asset
 		placements = state.placements
 		checklists = state.checklists
+		preparation = state.get("preparation", {})
 		palette = state.palette
 	else:
 		var image: Image = layers[state.layer].image
@@ -964,6 +968,8 @@ func _project_header(entries: Array, version: int) -> Dictionary:
 	var header := {"format": FORMAT, "version": version, "width": dimensions.x, "height": dimensions.y, "selected": selected, "layers": entries}
 	if not checklists.is_empty():
 		header.checklists = checklists
+	if not preparation.is_empty():
+		header.preparation = Preparation.clean(preparation, dimensions)
 	if not palette.is_empty():
 		header.palette = palette.map(func(color: Color) -> String: return color.to_html())
 	if not sprite_preparation.is_empty():
@@ -1098,6 +1104,7 @@ static func load_project(file_path: String) -> Dictionary:
 				var parent: String = str(note.get("parent", ""))
 				doc.sprite_preparation[id] = {"pivot": Details.packed(Details.pair(pivot).clamp(Vector2i.ZERO, size - Vector2i.ONE)) if Details.valid_pair(pivot) else [], "parent": parent if Details.valid_id(parent) else ""}
 	doc.checklists = Checklists.clean(data.get("checklists", []))
+	doc.preparation = Preparation.clean(data.get("preparation", {}), doc.dimensions)
 	if data.get("palette") is Array:
 		for color in data.palette.slice(0, 24):
 			if color is String and Color.html_is_valid(color):

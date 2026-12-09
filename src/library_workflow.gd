@@ -515,13 +515,15 @@ func _export_form(prefill := {}) -> void:
 		var rows := _text(body, "Rows on one sheet", str(defaults.rows), 4)
 		var padding := _text(body, "Outside margin", str(defaults.padding), 4)
 		var spacing := _text(body, "Space between pictures", str(defaults.spacing), 4)
-		var loop := _toggle(body, "Loop animated PNG and Phaser movements", defaults.loop)
+		var playback_modes := ["authored", "repeat", "once"]
+		var playback := _pick(body, "Movement playback", ["Keep each movement's playback", "Repeat all movements continuously", "Play each movement once"], playback_modes.find(defaults.playback))
+		var include_disabled := _toggle(body, "Include pictures turned off in the timeline", defaults.include_disabled)
 		var read := func() -> Dictionary:
 			return Export.normalize(modes[profile.selected], {"action": Export.OUT_MODES[action.selected], "format": Export.IMAGE_FORMATS[format.selected],
 				"sizes": dimensions.text, "quality": int(quality.text), "lossless": lossless.button_pressed, "opaque": opaque.button_pressed, "background": backing.text,
 				"names": naming.text, "folder": place.text, "conflict": Export.CONFLICTS[collision.selected], "metadata": metadata.button_pressed,
 				"movement": movement.text, "direction": direction.text, "columns": int(columns.text), "rows": int(rows.text),
-				"padding": int(padding.text), "spacing": int(spacing.text), "loop": loop.button_pressed})
+				"padding": int(padding.text), "spacing": int(spacing.text), "playback": playback_modes[playback.selected], "include_disabled": include_disabled.button_pressed})
 		profile.item_selected.connect(func(index: int) -> void:
 			var data: Dictionary = setups[index]
 			action.select(Export.OUT_MODES.find(data.action))
@@ -541,7 +543,8 @@ func _export_form(prefill := {}) -> void:
 			rows.text = str(data.rows)
 			padding.text = str(data.padding)
 			spacing.text = str(data.spacing)
-			loop.button_pressed = data.loop
+			playback.select(playback_modes.find(data.playback))
+			include_disabled.button_pressed = data.include_disabled
 		)
 		body.add_child(UI.button("Choose another destination", "Choose a folder for the planned export.", func() -> void:
 			var state: Dictionary = read.call()

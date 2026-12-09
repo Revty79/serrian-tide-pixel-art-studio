@@ -2,7 +2,7 @@ extends RefCounted
 ## Loads Pixel Art Studio's PNG sheets and timing into Godot 4 SpriteFrames.
 
 
-static func sprite_frames(companion: String, loop := true) -> Dictionary:
+static func sprite_frames(companion: String, loop: Variant = null) -> Dictionary:
 	var file := FileAccess.open(companion, FileAccess.READ)
 	if not file or file.get_length() > 1024 * 1024:
 		return {"error": "Sprite sheet information could not be read."}
@@ -42,7 +42,7 @@ static func sprite_frames(companion: String, loop := true) -> Dictionary:
 				return {"error": "A frame is missing dimensions or timing."}
 		var sheet := int(info.sheet)
 		var box := Rect2i(int(info.x), int(info.y), int(info.width), int(info.height))
-		if sheet < 0 or sheet >= textures.size() or not box.has_area() or not Rect2i(Vector2i.ZERO, Vector2i(textures[sheet].get_size())).encloses(box) or info.duration_ms < 20 or info.duration_ms > 10000:
+		if sheet < 0 or sheet >= textures.size() or not box.has_area() or not Rect2i(Vector2i.ZERO, Vector2i(textures[sheet].get_size())).encloses(box) or info.duration_ms < 10 or info.duration_ms > 655350:
 			return {"error": "A frame is outside its sheet or has invalid timing."}
 		if not movements.has(identity):
 			var readable := "%s · %s" % [info.movement, info.direction]
@@ -52,10 +52,11 @@ static func sprite_frames(companion: String, loop := true) -> Dictionary:
 				label = readable + " %d" % index
 				index += 1
 			used_names[label] = true
-			movements[identity] = {"key": label, "movement": info.movement, "direction": info.direction}
+			var plays := int(info.get("plays", 0)) if loop == null else (0 if loop == true else 1)
+			movements[identity] = {"key": label, "movement": info.movement, "direction": info.direction, "plays": plays}
 			sprite.add_animation(label)
 			sprite.set_animation_speed(label, 1000)
-			sprite.set_animation_loop(label, loop)
+			sprite.set_animation_loop(label, plays != 1)
 		var crop := AtlasTexture.new()
 		crop.atlas = textures[sheet]
 		crop.region = Rect2(box)

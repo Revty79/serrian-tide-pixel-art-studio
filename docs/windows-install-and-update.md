@@ -2,7 +2,7 @@
 
 ## Start the studio
 
-1. Locate **Pixel Art Studio 1.5.0 - Portable.zip** on the Windows Desktop. You can also copy the ZIP to another Windows x64 computer.
+1. Locate **Pixel Art Studio 1.6.0 - Portable.zip** on the Windows Desktop. You can also copy the ZIP to another Windows x64 computer.
 2. In File Explorer, right-click the ZIP, choose **Extract All**, and choose a folder you can write to.
 3. Open the extracted folder and double-click **Pixel Art Studio.exe**. Keep the adjacent **Pixel Art Studio.pck** in the same folder. Pin or shortcut the EXE if you like.
 4. Choose **Help me use this screen** at the top, or select **Explore the Academy** on Welcome to practice. Start with a blank drawing and save it in a folder where you keep your artwork.
@@ -17,7 +17,9 @@ The EXE is unsigned. Windows may show an unknown-publisher warning, especially a
 2. Close the studio. Extract the new ZIP into a new folder. Keep the previous folder until you have verified your work opens.
 3. Start the new EXE and review recent artwork or the Artwork Library. Open a saved drawing before removing the older program folder.
 
-The program folder contains the executable, its data file, and notices. The default studio data is under `%APPDATA%\Godot\app_userdata\Pixel Art Studio` on this Windows account. Keep that folder, any custom library/model folders, and the folders where you saved your artwork. Replacing the application folder preserves these locations and their preferences and recovery copies. Running a second program folder on the same account uses the same default studio data. To keep a test installation separate, a developer can launch with `-- --artwork-home "D:\path\to\test-data"`.
+The program folder contains the executable, its data file, and notices. The default studio data is under `%APPDATA%\Godot\app_userdata\Pixel Art Studio` on this Windows account. Keep that folder, any custom library or model folders, and the folders where you saved your artwork. Replacing the program folder preserves these locations, their preferences, and their recovery copies.
+
+Use **File → Artwork and app folders** to see your Artwork folder, the open project's saved folder, and where the app keeps its preferences and Creation History. **Open folder in Explorer** goes directly to each location. The ordinary source launcher uses the same profile as the portable app. To test separately, use **Launch Pixel Art Studio Test Profile.cmd** or launch with `-- --artwork-home "D:\path\to\test-data" --testing-profile`.
 
 ## Move to another computer
 

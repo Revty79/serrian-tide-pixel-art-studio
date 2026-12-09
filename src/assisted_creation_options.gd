@@ -20,6 +20,8 @@ var width: SpinBox
 var height: SpinBox
 var count: SpinBox
 var delay: SpinBox
+var keep_duration: CheckButton
+var _last_count := 9
 var direction: LineEdit
 var reference_direction: LineEdit
 var subject_turns: CheckButton
@@ -69,6 +71,7 @@ func _ready() -> void:
 			var template: Dictionary = Plan.Data.TEMPLATES[index]
 			movement_name.text = IDEAS[index]
 			count.set_value_no_signal(template.count)
+			_last_count = template.count
 			_preset_stages = Plan.stages(index, int(count.value))
 			stages.text = _preset_stages
 			loop.button_pressed = template.loop
@@ -102,12 +105,19 @@ func _ready() -> void:
 	count = _number(numbers, "Pictures", 2, 16, 9, 1)
 	count.name = "AssistGifFrames"
 	count.value_changed.connect(func(value: float) -> void:
+		if keep_duration and keep_duration.button_pressed:
+			delay.value = roundf(delay.value * _last_count / value / delay.step) * delay.step
+		_last_count = int(value)
 		if _preset_index > 0 and stages.text == _preset_stages:
 			_preset_stages = Plan.stages(_preset_index, int(value))
 			stages.text = _preset_stages
 	)
 	delay = _number(numbers, "Time each, ms", 20, 2000, 200, 10)
 	delay.name = "AssistGifDelay"
+	keep_duration = CheckButton.new()
+	keep_duration.text = "Keep about the same total time when changing picture count"
+	keep_duration.tooltip_text = "Divides the current total time among the new pictures, rounded to the closest available time."
+	animation_panel.add_child(keep_duration)
 	fixed = CheckButton.new()
 	fixed.text = "Keep the camera still"
 	fixed.button_pressed = true
@@ -182,8 +192,57 @@ func reset_movement() -> void:
 	movement_name.clear()
 	direction.clear()
 	reference_direction.clear()
+	character_name.clear()
 	subject_turns.set_pressed_no_signal(false)
+	fixed.set_pressed_no_signal(true)
+	loop.set_pressed_no_signal(true)
+	traveling.set_pressed_no_signal(false)
+	enlarge_reference.set_pressed_no_signal(false)
+	keep_duration.set_pressed_no_signal(false)
+	count.set_value_no_signal(9)
+	_last_count = 9
+	delay.set_value_no_signal(200)
+	for item in preserve:
+		item.set_pressed_no_signal(true)
 	ideas.select(0)
+
+
+func movement_settings() -> Dictionary:
+	return {"preset": IDEAS[_preset_index], "stages": stages.text.left(3400), "count": int(count.value), "delay": int(delay.value),
+		"loop": loop.button_pressed, "travel": traveling.button_pressed, "fixed": fixed.button_pressed, "turn": subject_turns.button_pressed,
+		"style": style.selected, "detail": detail.selected, "enlarge": enlarge_reference.button_pressed,
+		"preserve": preserve.map(func(item: CheckBox) -> bool: return item.button_pressed)}
+
+
+func seed_movement(movement: Dictionary) -> void:
+	var previous: Dictionary = movement.get("requested", {})
+	var heading: String = movement.name
+	var prior_preset := IDEAS.find(previous.get("preset", heading))
+	if prior_preset < 0:
+		var keyword := heading.to_lower().get_slice(" ", 0)
+		var suggested: String = {"walk": "Walking", "run": "Running", "jump": "Jumping", "turn": "Turning", "idle": "Idling"}.get(keyword, heading)
+		prior_preset = IDEAS.find(suggested)
+	_preset_index = maxi(0, prior_preset)
+	ideas.select(_preset_index)
+	var enabled: Array = movement.frames.filter(func(frame: Dictionary) -> bool: return frame.get("enabled", true))
+	var fallback_delay: int = enabled[0].ms if not enabled.is_empty() else 200
+	count.set_value_no_signal(clampi(int(previous.get("count", enabled.size())), 2, 16))
+	_last_count = int(count.value)
+	delay.set_value_no_signal(int(previous.get("delay", fallback_delay)))
+	_preset_stages = Plan.stages(_preset_index, int(count.value))
+	stages.text = str(previous.get("stages", movement.get("plan", _preset_stages)))
+	loop.set_pressed_no_signal(previous.get("loop", movement.get("loop", true)) == true)
+	traveling.set_pressed_no_signal(previous.get("travel", false) == true)
+	fixed.set_pressed_no_signal(previous.get("fixed", true) == true)
+	subject_turns.set_pressed_no_signal(previous.get("turn", false) == true)
+	enlarge_reference.set_pressed_no_signal(previous.get("enlarge", false) == true)
+	style.select(clampi(int(previous.get("style", style.selected)), 0, STYLES.size() - 1))
+	detail.select(clampi(int(previous.get("detail", detail.selected)), 0, DETAILS.size() - 1))
+	var saved: Variant = previous.get("preserve", [])
+	if saved is Array:
+		for index in mini(saved.size(), preserve.size()):
+			preserve[index].set_pressed_no_signal(saved[index] == true)
+	keep_duration.set_pressed_no_signal(true)
 
 
 func prompt_instructions(has_reference := false, transparent := false) -> String:

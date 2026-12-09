@@ -168,7 +168,13 @@ func _simulate_workflow() -> void:
 	assist._creation.stages.text = Plan.stages(2, 8) + "\nKeep the satchel on the same side."
 	assist._creation.enlarge_reference.button_pressed = true
 	var plan: Dictionary = assist._job()
-	_check(plan.drawing_size == SIZE and plan.size == Vector2i(640, 1024) and plan.quality == 0 and plan.prompt.contains("same side"), "The movement preserves approved dimensions, economical settings and a custom stage")
+	_check(plan.drawing_size == SIZE and plan.size == Vector2i.ZERO and plan.quality == 1 and plan.prompt.contains("same side"), "The movement starts with independent GIF generation settings and keeps the drawing size and custom stage")
+	assist._size.select(assist.cloud.sizes.size())
+	assist._choose_generation_size(assist._size.selected)
+	assist._creation.width.value = 640
+	assist._creation.height.value = 1024
+	assist._quality.select(0)
+	assist._choose_generation_quality(0)
 	await _capture("01-approved-movement-plan")
 	await _approve()
 	if assist.animation_preview.is_empty():
