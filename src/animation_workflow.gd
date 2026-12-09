@@ -1254,7 +1254,7 @@ func _show_import_review(result: Dictionary, target: Vector2i, heading: String, 
 							if existing == view.project and existing.revision == destination.revision:
 								studio._show_workspace("Character Production")
 								_approve_drawing(drawing, existing, job.direction, path, false, studio._assisted.mark_accepted.bind(job, drawing.title, drawing.dimensions))
-								studio._remember(path, drawing.title, "Artwork")
+								studio._remember(path, drawing.title, "Drawing")
 						, "Directional reference.pixelstudio")
 						return
 					studio._install_document(drawing)
