@@ -15,6 +15,7 @@ var _reference_actions: VBoxContainer
 var _direction: OptionButton
 var _list: ItemList
 var _empty_movements: Label
+var _capacity: Label
 var _details: Label
 var _actions: Control
 var _matrix: GridContainer
@@ -57,6 +58,8 @@ func _ready() -> void:
 	main.add_child(UI.label("Movements", 17, UI.TEXT, "heading"))
 	_empty_movements = UI.wrapped("Approve a character reference on the left. You can add viewing directions now and make movements when you are ready.", 13)
 	main.add_child(_empty_movements)
+	_capacity = UI.wrapped("", 12)
+	main.add_child(_capacity)
 	_list = ItemList.new()
 	_list.select_mode = ItemList.SELECT_MULTI
 	_list.custom_minimum_size.y = 105
@@ -247,6 +250,7 @@ func refresh() -> void:
 	_actions.visible = project != null
 	_empty_movements.visible = project == null or project.movement_indices().is_empty()
 	_direction.visible = project != null
+	_capacity.visible = project != null
 	if not project:
 		_details.text = "Open a project or start with a drawing, a picture, or a blank character."
 		return
@@ -256,14 +260,18 @@ func refresh() -> void:
 		_direction.add_item(direction)
 	_direction.select(project.directions.find(_view))
 	var names: Array[String] = []
+	var picture_count := 0
 	for index in project.movement_indices():
 		var movement: Dictionary = project.sequences[index]
+		picture_count += movement.frames.size()
 		_list.add_item("%s · %s · %d enabled pictures" % [movement.name, movement.direction, Project.active_indices(movement.frames).size()])
 		_list.set_item_metadata(_list.item_count - 1, {"index": index, "id": movement.id})
 		if movement.id in selected or (selected.is_empty() and index == project.active):
 			_list.select(_list.item_count - 1, false)
 		if movement.name not in names:
 			names.append(movement.name)
+	_capacity.text = "%d of %d movements · %d of %d pictures" % [project.movement_indices().size(), Project.MAX_SEQUENCES, picture_count, Project.MAX_TOTAL_FRAMES]
+	_capacity.tooltip_text = "Artwork in a project can use up to 128 MB of compressed storage. Detailed or multilayer pictures may reach that limit sooner."
 	_matrix.columns = project.directions.size() + 1
 	_matrix.add_child(UI.label("Movement", 13, UI.MUTED))
 	for direction in project.directions:
@@ -309,7 +317,7 @@ func _update_details() -> void:
 	if not has_direction and _view != primary_view:
 		_master.add_child(UI.wrapped("There is no approved " + _view + " reference. A request will have to reconstruct this view from the primary picture.", 13))
 	var count := project.sequences.filter(func(item: Dictionary) -> bool: return not Project.is_placeholder(item) and item.direction == _view).size()
-	_details.text = "%d × %d pixels · %d movements in this view\n%d of %d movements used · Ground row %d\nOrigin %d, %d" % [project.dimensions.x, project.dimensions.y, count, project.movement_indices().size(), Project.MAX_SEQUENCES, project.guides.ground, project.guides.origin[0], project.guides.origin[1]]
+	_details.text = "%d × %d pixels · %d in this view\nGround row %d · Origin %d, %d" % [project.dimensions.x, project.dimensions.y, count, project.guides.ground, project.guides.origin[0], project.guides.origin[1]]
 	for item in [["Create a " + _view + " reference with AI", studio._animation._create_directional.bind(_view), not project.master.is_empty()],
 			["Approve a " + _view + " reference", _choose_master.bind(true), true], ["Choose primary reference", _choose_master.bind(false), true], ["Character settings", _setup.bind(project), true],
 			["Finish an imported " + _view + " picture", _finish_picture.bind(_view), true],

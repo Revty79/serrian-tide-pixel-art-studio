@@ -97,6 +97,7 @@ func read_instructions(heading: String, instructions: String, parent: Window = n
 	var editor := TextEdit.new()
 	editor.text = instructions
 	editor.editable = false
+	editor.add_theme_color_override("font_readonly_color", UI.TEXT)
 	editor.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	editor.custom_minimum_size.y = 390
 	column.add_child(editor)
