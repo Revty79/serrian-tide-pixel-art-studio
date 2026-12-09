@@ -1,0 +1,270 @@
+{
+	"format": "pixel-art-studio-sprite-sheet",
+	"frames": [
+		{
+			"direction": "Front",
+			"duration_ms": 100,
+			"frame": 1,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "cb69a4535a61daaed07237f4d96753b8",
+			"sheet": 0,
+			"width": 80,
+			"x": 0,
+			"y": 0
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 110,
+			"frame": 2,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "cb69a4535a61daaed07237f4d96753b8",
+			"sheet": 0,
+			"width": 80,
+			"x": 80,
+			"y": 0
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 120,
+			"frame": 3,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "cb69a4535a61daaed07237f4d96753b8",
+			"sheet": 0,
+			"width": 80,
+			"x": 160,
+			"y": 0
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 120,
+			"frame": 4,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "cb69a4535a61daaed07237f4d96753b8",
+			"sheet": 0,
+			"width": 80,
+			"x": 240,
+			"y": 0
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 130,
+			"frame": 5,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "cb69a4535a61daaed07237f4d96753b8",
+			"sheet": 0,
+			"width": 80,
+			"x": 320,
+			"y": 0
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 140,
+			"frame": 6,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "cb69a4535a61daaed07237f4d96753b8",
+			"sheet": 0,
+			"width": 80,
+			"x": 400,
+			"y": 0
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 160,
+			"frame": 8,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "cb69a4535a61daaed07237f4d96753b8",
+			"sheet": 0,
+			"width": 80,
+			"x": 0,
+			"y": 128
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 200,
+			"frame": 1,
+			"height": 128,
+			"movement": "Idle",
+			"movement_id": "0eeed9aa482e739adabe387ebd0c3638",
+			"sheet": 0,
+			"width": 80,
+			"x": 80,
+			"y": 128
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 110,
+			"frame": 2,
+			"height": 128,
+			"movement": "Idle",
+			"movement_id": "0eeed9aa482e739adabe387ebd0c3638",
+			"sheet": 0,
+			"width": 80,
+			"x": 160,
+			"y": 128
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 120,
+			"frame": 3,
+			"height": 128,
+			"movement": "Idle",
+			"movement_id": "0eeed9aa482e739adabe387ebd0c3638",
+			"sheet": 0,
+			"width": 80,
+			"x": 240,
+			"y": 128
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 120,
+			"frame": 4,
+			"height": 128,
+			"movement": "Idle",
+			"movement_id": "0eeed9aa482e739adabe387ebd0c3638",
+			"sheet": 0,
+			"width": 80,
+			"x": 320,
+			"y": 128
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 130,
+			"frame": 5,
+			"height": 128,
+			"movement": "Idle",
+			"movement_id": "0eeed9aa482e739adabe387ebd0c3638",
+			"sheet": 0,
+			"width": 80,
+			"x": 400,
+			"y": 128
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 140,
+			"frame": 6,
+			"height": 128,
+			"movement": "Idle",
+			"movement_id": "0eeed9aa482e739adabe387ebd0c3638",
+			"sheet": 0,
+			"width": 80,
+			"x": 0,
+			"y": 256
+		},
+		{
+			"direction": "Front",
+			"duration_ms": 160,
+			"frame": 8,
+			"height": 128,
+			"movement": "Idle",
+			"movement_id": "0eeed9aa482e739adabe387ebd0c3638",
+			"sheet": 0,
+			"width": 80,
+			"x": 80,
+			"y": 256
+		},
+		{
+			"direction": "Right",
+			"duration_ms": 130,
+			"frame": 1,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "429d27945e46a4b48e63e8d6ed096446",
+			"sheet": 0,
+			"width": 80,
+			"x": 160,
+			"y": 256
+		},
+		{
+			"direction": "Right",
+			"duration_ms": 110,
+			"frame": 2,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "429d27945e46a4b48e63e8d6ed096446",
+			"sheet": 0,
+			"width": 80,
+			"x": 240,
+			"y": 256
+		},
+		{
+			"direction": "Right",
+			"duration_ms": 120,
+			"frame": 3,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "429d27945e46a4b48e63e8d6ed096446",
+			"sheet": 0,
+			"width": 80,
+			"x": 320,
+			"y": 256
+		},
+		{
+			"direction": "Right",
+			"duration_ms": 120,
+			"frame": 4,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "429d27945e46a4b48e63e8d6ed096446",
+			"sheet": 0,
+			"width": 80,
+			"x": 400,
+			"y": 256
+		},
+		{
+			"direction": "Right",
+			"duration_ms": 130,
+			"frame": 5,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "429d27945e46a4b48e63e8d6ed096446",
+			"sheet": 0,
+			"width": 80,
+			"x": 0,
+			"y": 384
+		},
+		{
+			"direction": "Right",
+			"duration_ms": 140,
+			"frame": 6,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "429d27945e46a4b48e63e8d6ed096446",
+			"sheet": 0,
+			"width": 80,
+			"x": 80,
+			"y": 384
+		},
+		{
+			"direction": "Right",
+			"duration_ms": 160,
+			"frame": 8,
+			"height": 128,
+			"movement": "Walk",
+			"movement_id": "429d27945e46a4b48e63e8d6ed096446",
+			"sheet": 0,
+			"width": 80,
+			"x": 160,
+			"y": 384
+		}
+	],
+	"ground": 114,
+	"origin": [
+		32,
+		114
+	],
+	"sheets": [
+		{
+			"file": "courier.png",
+			"height": 512,
+			"width": 480
+		}
+	],
+	"version": 1
+}
