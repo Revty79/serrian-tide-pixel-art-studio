@@ -1,6 +1,6 @@
 ﻿# Development roadmap
 
-V1 is the standalone working prototype. The ten passes build the core creative workflows before the owner's extended usability testing and production refinement.
+The ten completed V1 passes established the core workflows. **V1.6.0 is the current release, and the owner's live acceptance testing is still open.** The immediate priorities are owner testing and stabilization of Character Production. This update records development direction. Later passes will be authorized individually. [V1.6.0 delivery and verification](v2-character-continuity.md)
 
 ## Original creation and Fashion Studio
 
@@ -55,11 +55,7 @@ Adding a new artistic detail uses the drawing tools. Optional physical size note
 
 The [Pass 3 completion report](pass-3-completion.md) records measured Windows examples and screenshots. Future gains in crop size, history depth, or layer counts should be justified by actual tests before the studio offers those larger workloads. [Godot 4.5 ImageTexture documentation](https://docs.godotengine.org/en/4.5/classes/class_imagetexture.html)
 
-## Future artwork tools
-
-Production refinement and owner usability review follow the authorized prototype passes. Connected artwork sections use user-chosen positions and footprints. The standalone studio keeps each drawing editable and uses local files.
-
-The [V2 backlog](v2-refinement-backlog.md) is available for review after practical use of V1.
+## Delivered V2 refinements
 
 V2 refinement 1 replaces the 512-pixel photo conversion limit and the frequency-only palette. The converter now preserves decoded pixels by default, uses the same verified 1–4,096 range for each detail and finished side, and shows the actual settings and colors for the current result. This release focuses on picture conversion. [V2 refinement 1 report](v2-picture-conversion.md)
 
@@ -71,4 +67,47 @@ V2 refinement 4 normalizes JPEG orientation, carries the approved finished size 
 
 V2 refinement 5 adds Character Production, approved references by view, group timeline editing, disabled-picture states, and a finished game preview. The owner-supplied movement library builds context-specific requests. Provider management separates credentials, capabilities, and allowances. Developer profiles and verified index cleanup keep test records out of ordinary artwork browsing. [V1.5.0 verification and release receipt](v2-character-production.md)
 
-V2 refinement 6 lets characters hold approved references before producing movements, retains preparation settings, and reuses a movement plan across viewing directions. Normal application launches use the personal workspace. The 24-movement, 720-picture, and compressed-memory limits remain. A future capacity pass can profile independently stored drawings, background thumbnails, undo, and sheet paging with varied casts and longer animation projects before increasing those limits. [V1.6.0 verification](v2-character-continuity.md)
+V2 refinement 6 lets characters hold approved references before producing movements, retains preparation settings, and reuses a movement plan across viewing directions. Normal application launches use the personal workspace. The current animation limits apply. [V1.6.0 verification](v2-character-continuity.md)
+
+## V1.6 follow-up for the next authorized corrective refinement
+
+Ember identified three concerns by inspecting the source. Their runtime impact remains open. Reproduce each case with isolated synthetic artwork and profiles before classifying its impact. Use copies of fixtures for any save or conflict tests.
+
+| Area | What to verify and preserve |
+| --- | --- |
+| Older character projects | Open a saved project with placement guides and approved references but without V1.6 preparation metadata. Verify that Character Settings uses the saved ground and origin and measures the standing size from the approved reference where needed. Reopening or accepting the dialog should preserve the established scale and alignment. |
+| Shared preparation and placement guides | Change project alignment in each workspace and verify the other workspace and subsequent movements use the same saved values. Distinguish shared project alignment from deliberate movement-specific overrides. When the user rescales existing movements, preserve the approved reference and carry forward the effective production scale for future movements. |
+| Directional reference save protection | Compare directional approval with the drawing editor's protected-source checks. Exercise the original reference path and the path of another approved source. Verify that conflict handling preserves both source files and allows the user to save an independent editable copy. |
+
+The owner's practical review with Ember includes detailed character artwork, independent approved views, movement consistency, Equipment Studio, reusable and interchangeable equipment experiments, character and creature compatibility, environment and map artwork, and independent game and website export checks. Use the results to define and authorize later passes. [V2 refinement backlog](v2-refinement-backlog.md)
+
+## Proposed production development
+
+### Shared creation and configurable project profiles
+
+The long-term direction is a standalone 2D studio for original artwork, reusable characters, creatures, equipment, environments, objects, effects, interfaces, and complete animated productions. Potential uses include games, websites, tabletop applications, animated stories, short films, larger productions, and education. Keep the studio independent of any particular game engine, website, commercial AI provider, and other Serrian Tide applications. Beginners should be able to use everyday language, visual previews, optional guidance, and practical lessons to create sophisticated work without programming. Experienced artists retain direct controls. Manual work, guided work, and local automation remain usable without paid AI.
+
+Build on the shared drawing, editing, library, reference, animation, and export systems. Reuse independently editable characters, parts, equipment, environments, movements, and effects across workflows. Keep source files separate from the instances users place, transform, animate, or export. Applying a revised source to existing work requires the user's approval.
+
+Investigate optional project profiles for style and detail, relative character scale, viewing directions, movement definitions, ground alignment and origins, named body and equipment attachments, compatible body families, creature anatomies, fitting and motion behavior, and export requirements. Artists choose the dimensions, proportions, frame counts, slots, and movement lists for each project, including original subjects with custom anatomy. Test fitting by equipment type and by the artwork available. A sword may use a rigid attachment, a cape may need independently animated parts, and fitted armor or a saddle can require body-specific fitting. Flattened AI frames may need manual or separately authored overlays to carry equipment.
+
+### Animation clips and full scenes
+
+Evaluate how frame-by-frame animation and independently movable artwork can work together in the existing Godot studio. A reusable movement clip represents one piece of motion. A production scene can arrange several clips and independently editable characters, props, and backgrounds. Give scenes a place to express timing, framing, and composition beyond the current character movement project.
+
+Potential capabilities include reusable clips, connected moving parts, joints and attachments, keyframes with adjustable easing, layered timelines with independent tracks, several characters and objects, backgrounds, camera movement and framing, lighting and effects, storyboards and scene organization, synchronized audio and dialogue, subtitles, and finished video and animation exports. Evaluate architecture, compatibility, and resource costs before choosing storage formats, animation engines, or major dependencies. Keep the existing Godot application and creative systems as the foundation for that evaluation.
+
+### Production-scale resources
+
+V1.6 safeguards include 24 movements, 120 pictures per movement, 720 pictures per project, 128 MiB of compressed animation artwork, and 96 MiB of animation undo history. The release measured a fixture with shared artwork. Before proposing larger capacities, measure projects with independently stored artwork on representative Windows hardware. Evaluate efficient references and caching, loading only artwork needed for the operation, timeline rendering, memory-efficient undo and redo, incremental saving and recovery, reliable long playback, and large export jobs. Verify data safety and backward compatibility with existing editable files before advertising higher limits. [V1.6.0 capacity evidence](v2-character-continuity.md)
+
+### Application-wide visual artwork browser
+
+Provide a consistent visual picker so users can recognize artwork before opening, importing, placing, approving, or reusing it. Keep ordinary filename-based browsing as an optional alternative. Use the visual picker wherever applicable, especially in Character Production, Animation Studio, Equipment Studio, Fashion Studio, and reusable artwork placement.
+
+- Offer adjustable thumbnails, grid and detailed list views, folder navigation, search, sorting, filters, recent artwork, and favorites. Browse folders and artwork outside the indexed Artwork Library alongside library items.
+- Show transparent artwork clearly and offer enlarged previews and playable previews of saved animations. Display dimensions, artwork type, movement, viewing direction, and other details relevant to the selected file and action.
+- Preview ordinary pictures and applicable native editable drawings, characters, reusable pieces, assemblies, animations, and collections. Reuse the existing file readers, artwork renderers, thumbnails, and library index.
+- Generate previews locally and read source artwork without writing to it. Use bounded caching and background thumbnail preparation to keep folders with many large files responsive. Thumbnail generation uses local rendering and is free of AI requests and charges.
+
+This browser is reserved for a future authorized refinement.
