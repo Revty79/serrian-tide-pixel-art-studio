@@ -4,7 +4,13 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract **Pixel Art Studio 1.6.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.6.0 verification and package receipt](docs/v2-character-continuity.md).
+Extract **Pixel Art Studio 1.7.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md).
+
+## Pose a 3D character or make a drawing movable
+
+Open **Anatomy & Pose Studio** from Welcome or **More studios**. Choose an adult 3D foundation, adjust its appearance, and pose it from different views. Render a local pixel artwork preview and keep it as editable artwork. For an existing picture, choose **Make this character movable** to place joints and connect body-part layers while preserving the original.
+
+In either mode, position the character and choose **Capture Pose as Frame**. Pose again, capture another frame, and choose **Play**. **Save & export** transfers the editable captures to Animation Studio. [Anatomy & Pose Studio guide](docs/anatomy-and-pose-guide.md)
 
 ## Learn or plan an artwork project
 
@@ -110,7 +116,7 @@ The engine supports 1 to 4,096 pixels per side. The amount of painted artwork an
 
 ## Pick a creative goal
 
-From **Welcome**, choose a creative goal. The **More studios** menu also opens any of the ten workspaces. **Walk me through it** gives one suggested step at a time and opens the tools for that step. You can still start by drawing, importing a picture or using it as a sketch, describing an idea, or using artwork you have already saved.
+From **Welcome**, choose a creative goal. The **More studios** menu opens additional workspaces. **Walk me through it** gives one suggested step at a time and opens the tools for that step. You can still start by drawing, importing a picture or using it as a sketch, describing an idea, or using artwork you have already saved.
 
 - **Terrain Studio** repeats your current drawing across, down, or both ways. Red marks show where opposite edges differ. **Move edges into the middle** gives you a layered copy to paint, and **Draw across edges** lets the pencil and eraser wrap. **Match opposite edges** copies strokes along the chosen edges. Compare the repeat again before keeping it as a tile.
 - **Tileset Studio** uses one custom tile width and height per collection. Draw a tile, open a reusable piece and keep its drawing, or choose cells from an imported sheet. In **Name and mark edges**, give touching sides the same label. Enable **Find matching tiles** to use those labels and the selected tile's variation tag. When no tile matches, the test leaves the cell alone and explains the missing join. Paint, fill, erase, replace, and place reusable objects on the temporary grid. A saved animation with the same drawing dimensions can play on a tile. **Export tile sheets** keeps the original pixels and writes a companion description.
@@ -173,6 +179,8 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v2_character_continuity.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/v2_character_continuity.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/v2_character_continuity.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/v17_anatomy.gd
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/v17_anatomy.gd
 python -B tests/v15_index_cleanup.py
 ```
 

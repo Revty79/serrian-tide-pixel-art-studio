@@ -69,6 +69,12 @@ V2 refinement 5 adds Character Production, approved references by view, group ti
 
 V2 refinement 6 lets characters hold approved references before producing movements, retains preparation settings, and reuses a movement plan across viewing directions. Normal application launches use the personal workspace. The current animation limits apply. [V1.6.0 verification](v2-character-continuity.md)
 
+## Anatomy and posing
+
+The V1.7 workspace supports local adult figure construction with a weighted 3D skeleton, reference posture estimation, editable pixel rendering, and integration with the existing animation formats. Movable drawings use independent source and working layers with a separate 2D skeleton. In either workflow, capture poses as editable frames, review their playback, then use Animation Studio for finishing and export. [Workspace guide](anatomy-and-pose-guide.md)
+
+The first version uses a fixed documented adult asset family. Future qualification includes more body families, fitted garment meshes, visible-pixel separation for layered 3D renders, broader photo retargeting, and long-running resource tests on integrated graphics. A movable drawing's other views require other drawings. The current animation and drawing format limits still apply.
+
 ## V1.6 follow-up for the next authorized corrective refinement
 
 Ember identified three concerns by inspecting the source. Their runtime impact remains open. Reproduce each case with isolated synthetic artwork and profiles before classifying its impact. Use copies of fixtures for any save or conflict tests.

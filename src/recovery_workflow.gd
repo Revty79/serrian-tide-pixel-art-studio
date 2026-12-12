@@ -8,11 +8,14 @@ const Collection = preload("res://src/specialty_project.gd")
 const Original = preload("res://src/character_construction.gd")
 const Fashion = preload("res://src/character_profile.gd")
 const UI = preload("res://src/studio_style.gd")
+const Anatomy = preload("res://src/anatomy_project.gd")
+const FlatRig = preload("res://src/anatomy_flat_rig.gd")
 const QUIET_MS := 4000
 const SAVE_INTERVAL_MS := 20000
 const POLL_MS := 750
 const LABELS := {"drawing": "Drawing or assembly", "frame": "Animation frame drawing", "animation": "Animation",
-	"original": "Original character", "fashion": "Fashion character", "collection": "Artwork collection"}
+	"original": "Original character", "fashion": "Fashion character", "collection": "Artwork collection",
+	"anatomy": "3D character", "flat_rig": "Movable drawing", "captured_motion": "Captured animation"}
 
 var studio
 var store: Store
@@ -48,14 +51,16 @@ func _process(_delta: float) -> void:
 func _objects() -> Dictionary:
 	var drawing: Artwork = studio.document if not studio._animation.draft else studio._animation._original_drawing
 	return {"drawing": drawing, "frame": studio._animation.draft, "animation": studio._animation.view.project,
-		"original": studio.construction, "fashion": studio.character, "collection": studio._specialty.project}
+		"original": studio.construction, "fashion": studio.character, "collection": studio._specialty.project,
+		"anatomy": studio._anatomy.project, "flat_rig": studio._anatomy.flat,
+		"captured_motion": studio._anatomy.take if studio._anatomy.take != studio._animation.view.project else null}
 
 
 func _state(kind: String, value: RefCounted) -> Dictionary:
 	match kind:
 		"drawing", "frame":
 			return {"changed": value.is_dirty(), "stamp": value.revision_number(), "title": value.title}
-		"animation":
+		"animation", "captured_motion":
 			return {"changed": value.dirty(), "stamp": value.revision, "title": value.name}
 		"collection":
 			return {"changed": value.is_dirty(), "stamp": value.revision, "title": value.name}
@@ -120,7 +125,7 @@ func _snapshot(kind: String, value: RefCounted) -> Callable:
 		"drawing", "frame":
 			var copy: Artwork = value.copy_for_variation(true)
 			return (func(path: String) -> Error: return copy.save_project(path)) if copy else Callable()
-		"animation", "collection":
+		"animation", "captured_motion", "collection":
 			var copy: RefCounted = value.variation()
 			copy.name = value.name
 			return func(path: String) -> Error: return copy.save(path)
@@ -131,6 +136,9 @@ func _snapshot(kind: String, value: RefCounted) -> Callable:
 		"fashion":
 			var state: PackedByteArray = value.serialize()
 			return func(path: String) -> Error: return Artwork.write_local(path, state)
+		"anatomy", "flat_rig":
+			var copy: RefCounted = value.copy()
+			return func(path: String) -> Error: return copy.save(path)
 	return Callable()
 
 
@@ -292,10 +300,12 @@ func recover(row: Dictionary) -> void:
 				studio._report_problem("Finish the open animation frame", "Keep or close the current frame before opening a recovered drawing.")
 				return
 			studio._protect_changes(_restore.bind(row, path))
-		"animation": studio._animation.protect(_restore.bind(row, path))
+		"animation", "captured_motion": studio._animation.protect(_restore.bind(row, path))
 		"collection": studio._specialty.protect(_restore.bind(row, path))
 		"original": studio._protect_original(_restore.bind(row, path))
 		"fashion": studio._protect_character(_restore.bind(row, path))
+		"anatomy": studio._anatomy._protect_model(_restore.bind(row, path))
+		"flat_rig": studio._anatomy._protect_flat(_restore.bind(row, path))
 
 
 func _restore(row: Dictionary, path: String) -> void:
@@ -327,7 +337,7 @@ func _restore(row: Dictionary, path: String) -> void:
 				value.protected_path = row.source
 				studio._show_demo_fashion()
 				studio._install_character(value)
-		"animation":
+		"animation", "captured_motion":
 			var opened := Motion.load_file(path)
 			if opened.has("project"):
 				value = opened.project
@@ -346,10 +356,22 @@ func _restore(row: Dictionary, path: String) -> void:
 				studio._specialty._swap(value)
 				studio._show_workspace("Tileset Studio" if not value.entries("tile").is_empty() else "Connected Sections")
 				studio._specialty.notify("Recovered a separate collection. Choose a new name to save it.")
+		"anatomy", "flat_rig":
+			var opened := Anatomy.read(path, "character") if kind == "anatomy" else FlatRig.read(path)
+			value = opened.get("project" if kind == "anatomy" else "rig")
+			if value:
+				value._saved = {}
+				value.path = ""
+				value.protected_path = row.source
+				if kind == "anatomy":
+					studio._anatomy.install_model(value)
+				else:
+					studio._anatomy.install_flat(value)
+				studio._anatomy.notice("Recovered an editable copy. Choose a separate name when saving.")
 	if not value:
 		studio._report_problem("Could not recover this copy", "The automatic file is incomplete or damaged. Open the last saved file or choose another recovery copy.")
 		return
-	var track := "drawing" if kind == "frame" else kind
+	var track := "drawing" if kind == "frame" else ("animation" if kind == "captured_motion" else kind)
 	if _active.has(track) and _active[track].id != row.id:
 		_drop(track)
 	var state := _state(track, value)

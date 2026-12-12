@@ -205,7 +205,7 @@ static func _adjust(image: Image, s: Dictionary, area: Rect2i, tone: bool, task:
 		return null
 	var size := image.get_size()
 	var incoming := image.get_data()
-	var painted := incoming
+	var painted := incoming.duplicate()
 	var outline: int = s.outline_color.to_rgba32()
 	var backdrop: int = s.background_color.to_rgba32()
 	var clear_r := backdrop >> 24

@@ -32,6 +32,7 @@ func _ready() -> void:
 	header.add_child(_title)
 	header.add_child(UI.button("Open character project", "Open an editable character or animation project.", _open))
 	header.add_child(UI.button("New character project", "Start with a drawing, a picture, or a blank project.", _new, "primary"))
+	header.add_child(UI.button("Make this character movable", "Prepare a movable copy of the approved artwork.", _make_movable))
 	var layout := UI.row(self, 12)
 	layout.size_flags_vertical = SIZE_EXPAND_FILL
 	var left := ScrollContainer.new()
@@ -88,6 +89,23 @@ func _ready() -> void:
 
 func _project() -> Project:
 	return studio._animation.view.project
+
+
+func _make_movable() -> void:
+	var project: Project = studio._animation.view.project
+	if not project:
+		studio._anatomy.open_picker()
+		return
+	var record: Dictionary = project.directional_masters.get(_view, project.master)
+	var path := _source(record)
+	if not path.is_empty() and FileAccess.file_exists(path):
+		studio._anatomy.open_path(path)
+		return
+	var picture := project.master_picture(_view)
+	if picture:
+		studio._anatomy.use_drawing(studio._anatomy._picture_drawing(picture, project.character_name))
+	else:
+		studio._anatomy.open_picker()
 
 
 func _open() -> void:

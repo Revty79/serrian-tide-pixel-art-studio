@@ -2,3 +2,5 @@
 .tools/
 build/
 *.gd.uid
+*.gdshader.uid
+*.import

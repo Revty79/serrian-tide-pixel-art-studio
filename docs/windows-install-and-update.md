@@ -2,12 +2,12 @@
 
 ## Start the studio
 
-1. Locate **Pixel Art Studio 1.6.0 - Portable.zip** on the Windows Desktop. You can also copy the ZIP to another Windows x64 computer.
+1. Locate **Pixel Art Studio 1.7.0 - Portable.zip** on the Windows Desktop. You can also copy the ZIP to another Windows x64 computer.
 2. In File Explorer, right-click the ZIP, choose **Extract All**, and choose a folder you can write to.
 3. Open the extracted folder and double-click **Pixel Art Studio.exe**. Keep the adjacent **Pixel Art Studio.pck** in the same folder. Pin or shortcut the EXE if you like.
 4. Choose **Help me use this screen** at the top, or select **Explore the Academy** on Welcome to practice. Start with a blank drawing and save it in a folder where you keep your artwork.
 
-The Windows x64 build uses the Compatibility renderer and requires a working OpenGL 3.3 graphics driver. You can use the drawing tools without Godot, an account, an API key, or an AI model. **Create Artwork → Offline AI** checks this computer and offers compatible downloads. Rerun the check on each computer you use. Expect CPU generation to take longer.
+The Windows x64 build uses the Compatibility renderer and requires a working OpenGL 3.3 graphics driver. You can use the drawing and manual posing tools without Godot, an account, an API key, or an AI model. The optional **Pose recognition** folder enables local reference detection in Anatomy & Pose Studio. Keep it alongside the executable to use that feature. **Create Artwork → Offline AI** checks this computer and offers separate image generation downloads.
 
 The EXE is unsigned. Windows may show an unknown-publisher warning, especially after a download. Keep the warning in place if you cannot verify the supplier. If a checksum was provided with the release, you can verify it with PowerShell using `Get-FileHash -Algorithm SHA256 -LiteralPath '<path to the ZIP>'`.
 
@@ -27,4 +27,4 @@ Use **Artwork Library → Portable project** for editable work and the selected 
 
 ## Build from source
 
-Keep the developer launcher in the repository for source work. For a repeatable Windows export, install the Godot 4.5.2 stable Windows x64 release template, fetch the official engine MIT license and notices, and run `tools/build_windows.ps1`. Point `-Godot` to the console executable and `-NoticesDirectory` to a folder containing `Godot-LICENSE.txt` and `Godot-NOTICES.txt`. The script prints the ZIP location and SHA-256. [Godot release templates](https://godotengine.org/download/archive/4.5.2-stable/) · [Godot MIT license](https://github.com/godotengine/godot/blob/4.5.2-stable/LICENSE.txt) · [Godot engine notices](https://github.com/godotengine/godot/blob/4.5.2-stable/COPYRIGHT.txt)
+Keep the developer launcher in the repository for source work. Install the Godot 4.5.2 stable Windows x64 release template and fetch the official engine license and notices. Run `python -B tools/build_pose_runtime.py build/anatomy "build/anatomy/Pose recognition"` to prepare the pinned local pose reader. Run `tools/build_windows.ps1` with `-PoseRuntime "build/anatomy/Pose recognition"`. Point `-Godot` to the console executable and `-NoticesDirectory` to the folder containing the Godot license and notices. The script prints the ZIP location and SHA-256. [Godot release templates](https://godotengine.org/download/archive/4.5.2-stable/) · [Godot MIT license](https://github.com/godotengine/godot/blob/4.5.2-stable/LICENSE.txt) · [Godot engine notices](https://github.com/godotengine/godot/blob/4.5.2-stable/COPYRIGHT.txt)

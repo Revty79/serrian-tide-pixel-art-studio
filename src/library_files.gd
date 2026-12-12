@@ -11,12 +11,16 @@ const Collection = preload("res://src/specialty_project.gd")
 const Pixels = preload("res://src/specialty_pixels.gd")
 const Pictures = preload("res://src/assisted_art.gd")
 const Sheet = preload("res://src/animation_files.gd")
+const Anatomy = preload("res://src/anatomy_project.gd")
+const FlatRig = preload("res://src/anatomy_flat_rig.gd")
+const PoseShelf = preload("res://src/anatomy_pose_shelf.gd")
 const TYPE := {
 	"pixelstudio": "Drawing", "pixelbuild": "Original character", "pixelcharacter": "Fashion character",
 	"pixelpiece": "Reusable artwork", "pixelassembly": "Assembly", "pixelmotion": "Animation",
-	"pixelcollection": "Artwork collection", "png": "Picture", "jpg": "Picture", "jpeg": "Picture",
+	"pixelcollection": "Artwork collection", "pixelanatomy": "3D character", "pixelrig": "Movable drawing", "pixelpose": "Body pose",
+	"png": "Picture", "jpg": "Picture", "jpeg": "Picture",
 }
-const FILTER := "*.pixelstudio, *.pixelbuild, *.pixelcharacter, *.pixelpiece, *.pixelassembly, *.pixelmotion, *.pixelcollection, *.png, *.jpg, *.jpeg ; Artwork"
+const FILTER := "*.pixelstudio, *.pixelbuild, *.pixelcharacter, *.pixelpiece, *.pixelassembly, *.pixelmotion, *.pixelcollection, *.pixelanatomy, *.pixelrig, *.pixelpose, *.png, *.jpg, *.jpeg ; Artwork"
 
 
 static func key(path: String) -> String:
@@ -70,6 +74,26 @@ static func describe(path: String) -> Dictionary:
 	var data := {}
 	var extent := Vector2i.ZERO
 	match ext:
+		"pixelanatomy":
+			var loaded := Anatomy.read(path, "character")
+			if not loaded.has("project"):
+				return {}
+			var state: Dictionary = loaded.project.state
+			info.name = state.name
+			extent = Vector2i(state.render.width, state.render.height)
+		"pixelpose":
+			var loaded := PoseShelf.read(path)
+			if loaded.has("error"):
+				return {}
+			info.name = loaded.name
+			info.category = loaded.category
+		"pixelrig":
+			var loaded := FlatRig.read(path)
+			if not loaded.has("rig"):
+				return {}
+			info.name = loaded.rig.title()
+			extent = loaded.rig.source.dimensions
+			info.layers = loaded.rig.pieces.layers.size()
 		"pixelmotion":
 			data = _header(path, [Motion.SIGNATURE], Motion.MAX_HEADER)
 			if data.get("version") != 1 or not data.get("sequences") is Array:
@@ -135,7 +159,7 @@ static func describe(path: String) -> Dictionary:
 					"relationship_count": data.get("placements", {}).size(), "type": "Assembly" if meta.kind == "assembly" else TYPE[ext]}, true)
 			if ext == "pixelbuild" and data.get("construction") is Dictionary:
 				info.name = Details.label(data.construction.get("name"), 100)
-	if not Artwork.valid_size(extent) and ext != "pixelcollection":
+	if not Artwork.valid_size(extent) and ext not in ["pixelcollection", "pixelpose"]:
 		return {}
 	info.size = Details.packed(extent) if extent != Vector2i.ZERO else []
 	info.name = path.get_file().get_basename() if info.name.is_empty() else info.name
@@ -146,6 +170,15 @@ static func describe(path: String) -> Dictionary:
 
 static func open_artwork(path: String) -> Dictionary:
 	match extension(path):
+		"pixelanatomy":
+			return Anatomy.read(path, "character")
+		"pixelpose":
+			return PoseShelf.read(path)
+		"pixelrig":
+			var loaded := FlatRig.read(path)
+			if not loaded.has("rig"):
+				return loaded
+			return {"rig": loaded.rig, "document": loaded.rig.source}
 		"pixelmotion":
 			var loaded := Motion.load_file(path)
 			return {"motion": loaded.project} if loaded.has("project") else loaded

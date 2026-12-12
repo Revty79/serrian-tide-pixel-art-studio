@@ -26,6 +26,9 @@ const Lessons = preload("res://src/academy_lessons.gd")
 const ChecklistView = preload("res://src/checklist_view.gd")
 const Readiness = preload("res://src/artwork_readiness.gd")
 const CharacterProduction = preload("res://src/character_production.gd")
+const Anatomy = preload("res://src/anatomy_studio.gd")
+const AnatomyFile = preload("res://src/anatomy_project.gd")
+const MovableDrawing = preload("res://src/anatomy_flat_rig.gd")
 
 const PRESETS := [16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 const PROJECT_EXTENSION := "pixelstudio"
@@ -54,6 +57,7 @@ var _layer_work: LayerWorkflow
 var _components: Components
 var _animation: AnimationWorkflow
 var _character_production: CharacterProduction
+var _anatomy: Anatomy
 var _specialty: Specialty
 var _library: ArtworkManager
 var _recovery: Recovery
@@ -197,6 +201,9 @@ func _ready() -> void:
 	_learning.install(content, learning_home)
 	_editor.artwork_marked.connect(_learning.record_action.bind("paint"))
 	_apply_guidance(_learning.level)
+	_anatomy = Anatomy.new()
+	_anatomy.studio = self
+	content.add_child(_anatomy)
 	_recovery = Recovery.new()
 	_recovery.studio = self
 	add_child(_recovery)
@@ -382,7 +389,7 @@ func _build_navigation(parent: Node) -> void:
 	_studios_menu.text = "More studios"
 	_studios_menu.tooltip_text = "Open a workspace for terrain, tiles, creatures, and other original artwork."
 	tabs.add_child(_studios_menu)
-	var studio_names := SpecialtyView.GOALS.keys() + ["Character Production"]
+	var studio_names := SpecialtyView.GOALS.keys() + ["Character Production", Anatomy.WORKSPACE]
 	for workspace in studio_names:
 		_studios_menu.get_popup().add_item(workspace)
 	_studios_menu.get_popup().index_pressed.connect(func(index: int) -> void: _show_workspace(studio_names[index]))
@@ -419,6 +426,9 @@ func _build_welcome(parent: Node) -> void:
 	actions.add_child(animate)
 	actions.add_child(UI.button("Find my artwork", "Organize saved artwork and prepare finished exports.", _show_workspace.bind("Artwork Library"), "ghost"))
 	actions.add_child(UI.button("Character Production", "Open approved character artwork and all its movements.", _show_workspace.bind("Character Production"), "ghost"))
+	var pose := UI.button(Anatomy.WORKSPACE, "Create and pose a 3D character or make a drawing movable.", _show_workspace.bind(Anatomy.WORKSPACE), "ghost")
+	pose.name = "WelcomeAnatomy"
+	actions.add_child(pose)
 	var files := HFlowContainer.new()
 	files.add_theme_constant_override("h_separation", 6)
 	intro.add_child(files)
@@ -520,6 +530,9 @@ func _show_workspace(workspace: String, animation_resume := false) -> void:
 	_character_production.visible = workspace == "Character Production"
 	if _character_production.visible:
 		_character_production.refresh()
+	_anatomy.visible = workspace == Anatomy.WORKSPACE
+	if _anatomy.visible:
+		_anatomy.visit()
 	_sprite.visible = workspace == "Sprite Guide"
 	_learning.academy.visible = workspace == "Pixel Art Academy"
 	if not _animation.view.visible and _animation.view.playing:
@@ -619,6 +632,7 @@ func _request(action: String) -> void:
 	_editor.canvas.finish_gesture()
 	match action:
 		"animate": _animation.from_drawing(document)
+		"make_movable": _anatomy.use_drawing(document)
 		"ai_animation":
 			if not _assisted.active.is_empty() or _assisted._work:
 				_assisted._set_status("Wait for the current request before using another drawing.")
@@ -1000,11 +1014,12 @@ func _open_drawing(file_path: String) -> void:
 
 
 func _open_any_dialog() -> void:
-	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER + "\n" + Components.PORTABLE_FILTER + "\n" + AnimationWorkflow.FILTER + "\n" + Specialty.FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
+	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER + "\n" + Components.PORTABLE_FILTER + "\n" + AnimationWorkflow.FILTER + "\n" + Specialty.FILTER + "\n" + AnatomyFile.FILTER + "\n" + MovableDrawing.FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
 
 
 func _open_saved_path(file_path: String) -> void:
 	match file_path.get_extension().to_lower():
+		AnatomyFile.EXTENSION, AnatomyFile.POSE_EXTENSION, MovableDrawing.EXTENSION: _anatomy.open_path(file_path)
 		Collection.EXTENSION: _specialty.protect(_specialty.open.bind(file_path))
 		Motion.EXTENSION: _animation.protect(_animation.open_file.bind(file_path))
 		PROJECT_EXTENSION, Library.PIECE_EXT, Library.ASSEMBLY_EXT: _protect_changes(_open_drawing.bind(file_path))
@@ -1424,6 +1439,15 @@ func _open_practice(id: String) -> void:
 
 
 func _prepare_practice(id: String) -> void:
+	if id in ["pose_in_3d", "move_a_drawing"]:
+		_show_workspace(Anatomy.WORKSPACE)
+		var saved_character := personal_folder.path_join("exercise.pixelrig" if id == "move_a_drawing" else "exercise.pixelanatomy")
+		if FileAccess.file_exists(saved_character):
+			_anatomy.open_path(saved_character)
+		elif id == "move_a_drawing":
+			_anatomy._practice_flat()
+		_learning.start(id)
+		return
 	var file := personal_folder.path_join("exercise.pixelstudio")
 	var source := Artwork.load_project(file) if FileAccess.file_exists(file) else {}
 	if source.has("document"):
@@ -1458,6 +1482,10 @@ func _prepare_practice(id: String) -> void:
 func _save_practice_progress() -> void:
 	if not practice_session:
 		return
+	if practice_lesson == "pose_in_3d":
+		_anatomy.project.save(personal_folder.path_join("exercise.pixelanatomy"))
+	elif practice_lesson == "move_a_drawing" and _anatomy.flat:
+		_anatomy.flat.save(personal_folder.path_join("exercise.pixelrig"))
 	var practice_drawing := _sprite_original if _sprite_original else document
 	if practice_drawing:
 		practice_drawing.save_project(personal_folder.path_join("exercise.pixelstudio"))
@@ -1465,6 +1493,10 @@ func _save_practice_progress() -> void:
 		var practice_animation: Motion = _animation.view.project.variation()
 		practice_animation.name = _animation.view.project.name
 		practice_animation.save(personal_folder.path_join("exercise.pixelmotion"))
+	elif _anatomy.take:
+		var captured_practice: Motion = _anatomy.take.variation()
+		captured_practice.name = _anatomy.take.name
+		captured_practice.save(personal_folder.path_join("exercise.pixelmotion"))
 
 
 func _close_practice() -> void:
@@ -1631,12 +1663,21 @@ func _workspace_action(action: String) -> void:
 		_show_artwork_locations()
 		return
 	if action == "unified_export":
+		if _workspace == Anatomy.WORKSPACE:
+			_anatomy.open_take("open")
+			return
 		_library.export_from(_workspace)
 		return
 	if _workspace == "Artwork Library" and action in ["open", "open_any", "new"]:
 		_library.action("add" if action in ["open", "open_any"] else "project")
 		return
-	if _workspace in ["Animation Studio", "Character Production"]:
+	if _workspace == Anatomy.WORKSPACE:
+		match action:
+			"new": _anatomy.new_work()
+			"open", "open_any": _anatomy.open_picker()
+			"save", "save_as": _anatomy.save()
+			"export": _anatomy.open_take("open")
+	elif _workspace in ["Animation Studio", "Character Production"]:
 		_animation.action(action)
 	elif SpecialtyView.GOALS.has(_workspace) and action != "open_any":
 		_specialty.action(action)
@@ -1668,13 +1709,16 @@ func _close_studio() -> void:
 		return
 	_protect_changes(func() -> void:
 		_protect_character(func() -> void: _protect_original(func() -> void:
-			_animation.protect(_specialty.protect.bind(_sprite.protect.bind(_finish_close)))
+			_animation.protect(_specialty.protect.bind(_sprite.protect.bind(_anatomy.protect.bind(_finish_close))))
 		))
 	)
 
 
 func _finish_close() -> void:
 	_recovery.finish_session()
+	_anatomy.release_graphics()
+	if DisplayServer.get_name() != "headless":
+		await get_tree().process_frame
 	if practice_session:
 		_close_practice()
 	else:

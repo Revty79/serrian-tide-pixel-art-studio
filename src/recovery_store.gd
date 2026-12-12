@@ -3,7 +3,8 @@ extends RefCounted
 const Artwork = preload("res://src/artwork.gd")
 const Details = preload("res://src/component_details.gd")
 const EXTENSIONS := {"drawing": "pixelstudio", "frame": "pixelstudio", "original": "pixelbuild",
-	"fashion": "pixelcharacter", "animation": "pixelmotion", "collection": "pixelcollection"}
+	"fashion": "pixelcharacter", "animation": "pixelmotion", "collection": "pixelcollection",
+	"anatomy": "pixelanatomy", "flat_rig": "pixelrig", "captured_motion": "pixelmotion"}
 const MAX_TOTAL := 768 * 1024 * 1024
 const MAX_ENTRY := Artwork.MAX_PORTABLE_BYTES
 const MAX_REPORT := 12 * 1024

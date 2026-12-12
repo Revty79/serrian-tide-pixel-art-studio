@@ -75,6 +75,13 @@ func action(value: String) -> void:
 		"create_movement": _create_movement()
 		"sheet_import": protect(func() -> void: studio._choose_assisted_picture(_sheet_import))
 		"sheet_companion": protect(func() -> void: studio._choose_file("Open sprite sheet timing and layout", "*.json ; Sprite sheet companion", FileDialog.FILE_MODE_OPEN_FILE, _companion))
+		"make_movable":
+			if not project:
+				studio._anatomy.open_picker()
+			else:
+				var picture := Render.editable(project.sequence(), project.current, project.dimensions)
+				if picture:
+					studio._anatomy.use_drawing(picture)
 		_:
 			if not project:
 				view.notice("Open or start an animation first.")

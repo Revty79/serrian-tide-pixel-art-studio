@@ -1,5 +1,7 @@
 # V1 requirements reconciliation
 
+The Anatomy & Pose Studio workflow added in V1.7 is documented in the [workspace guide](anatomy-and-pose-guide.md).
+
 The inventory groups related owner requirements by originating pass. The linked completion reports contain earlier coverage and observed limitations. The [Pass 10 report](pass-10-completion.md) records the integration checks run for this release.
 
 | Pass and requirement | Where to use it and what persists | Verification or remaining scope |

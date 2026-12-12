@@ -95,7 +95,7 @@ func _build_header() -> void:
 	_status = UI.label("Make movement from your own artwork.", 12, UI.MUTED)
 	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	titles.add_child(_status)
-	_menu(row, "Start", [["New blank animation", "new"], ["Use current drawing", "drawing"], ["Choose layers from current drawing", "layers"], ["Open saved animation", "open"], ["Use a saved drawing or assembly", "artwork"], ["Use a picture", "picture"], ["Import a sprite sheet", "sheet_import"], ["Use timing from a sprite sheet", "sheet_companion"], ["Make an animation copy", "variation"]])
+	_menu(row, "Start", [["New blank animation", "new"], ["Use current drawing", "drawing"], ["Make this character movable", "make_movable"], ["Choose layers from current drawing", "layers"], ["Open saved animation", "open"], ["Use a saved drawing or assembly", "artwork"], ["Use a picture", "picture"], ["Import a sprite sheet", "sheet_import"], ["Use timing from a sprite sheet", "sheet_companion"], ["Make an animation copy", "variation"]])
 	_button(row, "Save", "save", "Save the editable animation.", true)
 	_menu(row, "Export", [["Preview finished game artwork", "game_preview"], ["Review movement and export readiness", "review_movement"], ["Sprite sheet", "sheet_export"], ["Selected pictures as PNG", "export_frames"], ["Current movement as PNG pictures", "export_sequence"], ["Animated PNG", "export_animated"], ["Save a separate animation file", "save_as"]])
 	_button(row, "Guide", "guide", "Get help choosing which pieces and poses to start with.")
@@ -824,7 +824,7 @@ func _keep_preview(data: Dictionary) -> void:
 		return
 	var texture := ImageTexture.create_from_image(image)
 	if data.thumbnail > 0:
-		if data.thumbnail == _thumbnail_size - 21:
+		if data.thumbnail == _thumbnail_size - 21 and data.index >= 0 and data.index < _frame_buttons.size():
 			_thumbs[data.index] = texture
 			_thumb_sides[data.index] = data.thumbnail
 			_frame_buttons[data.index].find_child("FrameThumbnail", true, false).texture = texture

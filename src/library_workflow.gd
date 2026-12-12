@@ -229,6 +229,12 @@ func action(name: String) -> void:
 		"group_add", "group_remove": _organize(name == "group_add")
 		"filters": _filters()
 		"open", "reference", "reuse": _open_item(name)
+		"make_movable":
+			var row := _selected()
+			if row.get("path", "").is_empty():
+				view.status("Choose a saved drawing, picture, or character first.", true)
+			else:
+				studio._anatomy.open_path(row.path)
 		"sprite":
 			var row := _selected()
 			if row.get("path", "").is_empty():

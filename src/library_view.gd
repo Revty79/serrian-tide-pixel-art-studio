@@ -219,6 +219,7 @@ func _inspector(body: Node) -> void:
 	leave_picker = _button("Back to Reusable artwork", "Return to the reusable artwork shelf.", "leave_picker")
 	column.add_child(leave_picker)
 	column.add_child(_button("Open artwork", "Open the saved editable item in its workspace.", "open", "primary"))
+	column.add_child(_button("Make this character movable", "Prepare a separate rigged copy of the selected artwork.", "make_movable"))
 	column.add_child(_button("Compare selected", "Compare details, color, and proportions across pictures.", "compare"))
 	_make_menu(column, "Artwork actions", [
 		["Name, tags and details", "details"], ["Add to another group", "add_to"], ["Mark or unmark favorite", "favorite"],

@@ -134,6 +134,26 @@ const LESSONS := {
 			["AnimationStudio", "Correct the loop", "Open the timeline. Drag a picture or Ctrl-select several to move them together. Disable a picture to compare the edited loop without losing the original timing. Use Undo to recover it.", "play", "Animation Studio"],
 			["CharacterProduction", "Keep the character at one scale", "Set the standing height, ground row, and placement point in Character settings. Expand drawing space if a pose needs more room. Save the editable project and preview it before exporting.", "save"],
 		]],
+	"pose_in_3d": ["Animation", "Pose a 3D character and make pixel art", "Anatomy & Pose Studio",
+		"Create an adult character, pose it, and turn the view into editable pixel artwork.",
+		"Try two body proportions, view the same pose from the side, and compare your artwork at its actual pixel size.",
+		"character", [
+			["AnatomySection", "Build a character", "In Character, choose an adult foundation and change the height, shoulders, or face. Try both ends of an adjustment, then return to the size you like.", "anatomy_change"],
+			["AnatomySection", "Dress and pose the figure", "Choose Clothing & gear and put a wristband on only one side. In Pose, move the matching arm and observe how the equipment follows.", "anatomy_change"],
+			["AnatomySection", "Use a reference", "In Pose, choose Match a reference picture. Use a single-person picture you have permission to use. Check uncertain joints and correct them by hand.", "anatomy_reference"],
+			["AnatomyPreview", "Study the view and light", "Open Camera & light. Compare the side and three-quarter view. Change the light direction and look for changes in the face and outline.", "anatomy_change"],
+			["AnatomySection", "Make a pixel artwork copy", "In Pixel artwork, choose a finished size and render. Compare the enlarged picture with actual pixels. Keep an editable copy if you want to refine it.", "anatomy_render"],
+			["CapturePoseAsFrame", "Capture two poses", "Capture one pose, move an arm, then capture another. Use Play, then Save & export to open Animation Studio.", "anatomy_capture"],
+		]],
+	"move_a_drawing": ["Animation", "Make a drawing movable", "Anatomy & Pose Studio",
+		"Put editable joints on a separate copy of a layered or flat drawing. Pose it and capture a short movement.",
+		"Use the practice courier. Match named layers, turn an arm, and compare the original drawing with the adjusted pose.",
+		"character", [
+			["AnatomySection", "Make connections", "Choose Movable drawing and Try a practice character. Start with the Human skeleton. Move the dots to shoulders, elbows and wrists, then choose Match clearly named layers.", "anatomy_bind"],
+			["AnatomyPreview", "Repose the artwork", "Choose Move body parts. Turn one shoulder or choose the option that follows a hand. Adjust the joints and verify that the wristband stays on its original side.", "anatomy_change"],
+			["AnatomySection", "Inspect and repair", "Choose Inspect & repair and highlight newly clear areas. Check the overlaps, then open the posed drawing to paint any pixels that were hidden.", ""],
+			["CapturePoseAsFrame", "Capture and export", "Capture the first pose, make a new pose, and capture it. Play both frames. Use Save & export to keep the editable movement and export its transparent sprite sheet.", "anatomy_capture"],
+		]],
 	"providers": ["AI-assisted artwork", "Compare and configure AI providers", "Create Artwork",
 		"The provider makes the picture. Studio tools can finish, edit, save, and export the artwork on this computer.",
 		"Open Manage AI Providers. Compare an installed model with an online service. Read its official setup and terms. Then open the full instructions from a movement idea and edit them without sending a request.",
@@ -160,6 +180,7 @@ const LESSONS := {
 }
 
 const HELP := {
+	"Anatomy & Pose Studio": ["Start a 3D character or open a drawing and make a working copy move. Under Pose, choose a body part and adjust how it bends or turns.", "Use Camera & light for a 3D viewing angle, or check how layered artwork bends in Movable drawing. Check reference estimates and fill in any pixels that were hidden.", "Use Capture Pose as Frame twice with different poses. Play them and choose Save & export to keep the animation or make finished copies.", "pose_in_3d"],
 	"Character Production": ["Start with your drawing or open a saved character project. The primary reference holds your approved design. Use a separate reference for a view that needs a different silhouette.", "Set a standing height and ground in Character settings. The origin is the point a game uses to place the character. Open a movement in the timeline to check or repair individual pictures.", "Save the editable project before exporting. Open copies to protect originals. If a returned picture or animation needs another look, reopen it from Create Artwork → Creation History.", "produce_character"],
 	"Manage AI Providers": ["Choose a provider and see what its current model or workflow can create.", "Use the official site if you want to connect an account. Set one allowance per paid provider and review every request.", "Use the installed model for offline art. For ComfyUI, choose a trusted server and compatible workflow. Local editing stays available.", "providers"],
 	"Welcome": ["Choose a starting point from the cards. Draw by hand, work from a picture, or open saved artwork.", "Choose Pixel Art Academy to practice, or start with your own idea.", "Leave an example open if you want to explore its layers. Save useful changes to an editable file.", "first"],

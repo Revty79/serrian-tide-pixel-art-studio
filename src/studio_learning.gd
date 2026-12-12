@@ -465,7 +465,7 @@ func _snapshot() -> Dictionary:
 		"source": studio._assisted.source_path, "pictures": studio._assisted.pictures.size(),
 		"result": studio._assisted.result, "description": studio._assisted._prompt.text,
 		"save": _actions.get("save", 0), "export": _actions.get("export", 0),
-		"reuse": studio._components.library.records.size(), "project": studio._library.catalog.projects.size() if studio._library.catalog else 0}
+		"reuse": studio._components.library.records.size(), "project": studio._library.catalog.projects.size() if studio._library.catalog else 0}.merged(_actions)
 
 
 func _observed(kind: String) -> bool:

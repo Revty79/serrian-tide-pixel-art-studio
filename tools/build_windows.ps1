@@ -1,6 +1,7 @@
 param(
     [string]$Godot,
-    [string]$NoticesDirectory
+    [string]$NoticesDirectory,
+    [string]$PoseRuntime
 )
 
 $ErrorActionPreference = 'Stop'
@@ -37,8 +38,23 @@ foreach ($notice in @('Godot-LICENSE.txt', 'Godot-NOTICES.txt')) {
 }
 Copy-Item -LiteralPath (Join-Path $root 'docs/windows-install-and-update.md') -Destination (Join-Path $package 'Start here.md')
 $files = @('Pixel Art Studio.exe', 'Pixel Art Studio.pck', 'Godot-LICENSE.txt', 'Godot-NOTICES.txt', 'Start here.md')
+if ($version.Matches[0].Groups[1].Value -eq '1.7.0') {
+    if (-not $PoseRuntime) {
+        throw 'Supply the pinned Windows pose runtime built by tools/build_pose_runtime.py.'
+    }
+    $PoseRuntime = (Resolve-Path -LiteralPath $PoseRuntime).Path
+    foreach ($name in @('pythonw.exe', 'pose_reference.py', 'pose_landmarker_lite.task', 'pose_runtime.lock')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $PoseRuntime $name) -PathType Leaf)) { throw "Pose runtime is missing $name." }
+    }
+    Copy-Item -LiteralPath $PoseRuntime -Destination (Join-Path $package 'Pose recognition') -Recurse
+    Copy-Item -LiteralPath (Join-Path $root 'docs/anatomy-licenses.md') -Destination (Join-Path $package 'Anatomy and pose licenses.md')
+    Copy-Item -LiteralPath (Join-Path $root 'assets/anatomy/MakeHuman-CC0.txt') -Destination $package
+    Copy-Item -LiteralPath (Join-Path $root 'assets/anatomy/MediaPipe-Apache-2.0.txt') -Destination (Join-Path $package 'Pose recognition')
+    $files += @('Anatomy and pose licenses.md', 'MakeHuman-CC0.txt')
+}
 foreach ($file in $files) {
     if (-not (Test-Path -LiteralPath (Join-Path $package $file) -PathType Leaf)) { throw "Release is missing $file." }
 }
-Compress-Archive -LiteralPath ($files | ForEach-Object { Join-Path $package $_ }) -DestinationPath $zip
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[IO.Compression.ZipFile]::CreateFromDirectory($package, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
 Get-FileHash -Algorithm SHA256 -LiteralPath $zip | Format-List
