@@ -46,7 +46,9 @@ if ($version.Matches[0].Groups[1].Value -eq '1.7.0') {
     foreach ($name in @('pythonw.exe', 'pose_reference.py', 'pose_landmarker_lite.task', 'pose_runtime.lock')) {
         if (-not (Test-Path -LiteralPath (Join-Path $PoseRuntime $name) -PathType Leaf)) { throw "Pose runtime is missing $name." }
     }
-    Copy-Item -LiteralPath $PoseRuntime -Destination (Join-Path $package 'Pose recognition') -Recurse
+    $poseFolder = Join-Path $package 'Pose recognition'
+    & robocopy.exe $PoseRuntime $poseFolder /E /XD '__pycache__' /XF '*.pyc' '*.pyo' /NP /NFL /NDL /NJH /NJS
+    if ($LASTEXITCODE -ge 8) { throw 'The pose runtime could not be copied into the package.' }
     Copy-Item -LiteralPath (Join-Path $root 'docs/anatomy-licenses.md') -Destination (Join-Path $package 'Anatomy and pose licenses.md')
     Copy-Item -LiteralPath (Join-Path $root 'assets/anatomy/MakeHuman-CC0.txt') -Destination $package
     Copy-Item -LiteralPath (Join-Path $root 'assets/anatomy/MediaPipe-Apache-2.0.txt') -Destination (Join-Path $package 'Pose recognition')
