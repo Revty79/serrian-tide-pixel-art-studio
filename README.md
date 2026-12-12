@@ -4,7 +4,7 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract **Pixel Art Studio 1.7.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md).
+Extract **Pixel Art Studio 1.7.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.7.0 verification report](docs/v17-anatomy-completion.md).
 
 ## Pose a 3D character or make a drawing movable
 

@@ -48,7 +48,7 @@ func _run() -> void:
 		return
 	var drawing_path := home.path_join("Upgrade artwork.pixelstudio")
 	var motion_path := home.path_join("Upgrade animation.pixelmotion")
-	if expected == "1.5.0":
+	if expected == "1.5.0" or OS.get_cmdline_user_args().has("--seed-existing"):
 		_seed(studio, picture, drawing_path, motion_path)
 	else:
 		await _inspect(studio, picture, drawing_path, motion_path)

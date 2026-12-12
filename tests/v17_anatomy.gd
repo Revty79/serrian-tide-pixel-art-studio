@@ -42,18 +42,15 @@ func run() -> void:
 	folder = arg("--receipt", ProjectSettings.globalize_path("res://build/anatomy/check-" + str(Time.get_ticks_msec())))
 	DirAccess.make_dir_recursive_absolute(folder)
 	var clock := Time.get_ticks_msec()
-	_formats()
+	if DisplayServer.get_name() == "headless" or not OS.get_cmdline_user_args().has("--desktop-only"):
+		_formats()
 	if DisplayServer.get_name() != "headless":
 		await _desktop()
 	print("V17_RESULT passed=", passed, " failed=", failed, " elapsed_ms=", Time.get_ticks_msec() - clock,
 		" godot_static_peak_bytes=", OS.get_static_memory_peak_usage())
-	if app:
-		studio.release_graphics()
-		await process_frame
-		await RenderingServer.frame_post_draw
-		app.queue_free()
-		await process_frame
-		await RenderingServer.frame_post_draw
+	if app and failed == 0:
+		app._finish_close()
+		return
 	quit(1 if failed else 0)
 
 
@@ -142,10 +139,17 @@ func _flexible_artwork() -> void:
 
 
 func _desktop() -> void:
-	app = load("res://studio.tscn").instantiate()
-	app.personal_folder = folder.path_join("profile")
-	root.add_child(app)
-	await process_frame
+	if arg("--artwork-home").is_absolute_path() and OS.get_cmdline_user_args().has("--testing-profile"):
+		if not check(change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")) == OK, "Open the installed launch scene"):
+			return
+		await process_frame
+		await process_frame
+		app = current_scene
+	else:
+		app = load("res://studio.tscn").instantiate()
+		app.personal_folder = folder.path_join("profile")
+		root.add_child(app)
+		await process_frame
 	studio = app._anatomy
 	var entry: Button = app.find_child("WelcomeAnatomy", true, false)
 	if not check(entry != null, "Anatomy & Pose Studio appears on Welcome"):
@@ -156,6 +160,8 @@ func _desktop() -> void:
 	if not check(studio.visible and studio.model and not studio.model.meshes.is_empty(), "Welcome opens a live clothed 3D character"):
 		return
 	await screenshot("01-anatomy")
+	if arg("--through") == "preview":
+		return
 	var start := Time.get_ticks_msec()
 	studio._foundation(1)
 	studio._set_character(0.25, "height", "body")
@@ -187,9 +193,17 @@ func _desktop() -> void:
 	var large_result := await studio.render.picture(large, false)
 	check(large_result.has("picture") and large_result.picture.get_size() == Vector2i(512, 1024), "512 × 1024 exact rendered size")
 	print("V17_RENDER 512x1024_ms=", Time.get_ticks_msec() - start)
+	if arg("--through") == "render":
+		return
 	await _reference()
+	if arg("--through") == "reference":
+		return
 	await _capture_sequence(false)
+	if arg("--through") == "capture":
+		return
 	await _flat_sequence()
+	if arg("--through") == "flat":
+		return
 	await _directional_movement()
 	if OS.get_cmdline_user_args().has("--large"):
 		await _largest_picture()
@@ -376,8 +390,11 @@ func _export(clip: Motion, label: String) -> void:
 
 
 func screenshot(label: String) -> void:
+	if OS.get_cmdline_user_args().has("--no-screenshots"):
+		return
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var capture := root.get_texture().get_image()
 	if capture and not capture.is_empty():
 		capture.save_png(folder.path_join(label + ".png"))
+	await process_frame
