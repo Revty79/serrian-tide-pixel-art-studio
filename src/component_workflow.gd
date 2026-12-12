@@ -58,6 +58,7 @@ func action(name: String) -> void:
 
 func _library_action(name: String, id: String) -> void:
 	match name:
+		"visual": studio._choose_file("Place a reusable piece", PORTABLE_FILTER, FileDialog.FILE_MODE_OPEN_FILE, use_catalog_piece.bind(view.purpose, _return_workspace))
 		"catalog": studio._library.browse_pieces(view.purpose, _return_workspace)
 		"new": studio._protect_changes(studio._new_artwork.bind(_prepare_blank))
 		"picture": studio._protect_changes(func() -> void: studio._choose_assisted_picture(_import_picture))

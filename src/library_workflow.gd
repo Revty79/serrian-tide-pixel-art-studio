@@ -358,22 +358,8 @@ func _exit_tree() -> void:
 
 
 func _add_files() -> void:
-	var picker := FileDialog.new()
-	picker.title = "Choose artwork to add"
-	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILES
-	picker.access = FileDialog.ACCESS_FILESYSTEM
-	picker.filters = [Files.FILTER]
-	studio.add_child(picker)
-	if studio.practice_session:
-		picker.root_subfolder = studio.personal_folder
-	picker.current_dir = studio._folder
-	picker.files_selected.connect(func(paths: PackedStringArray) -> void:
-		picker.hide()
-		picker.queue_free()
-		_register(Array(paths))
-	)
-	picker.canceled.connect(picker.queue_free)
-	picker.popup_centered_clamped(Vector2i(765, 520))
+	studio._choose_file("Choose artwork to add", Files.FILTER, FileDialog.FILE_MODE_OPEN_FILES,
+		func(paths: PackedStringArray): _register(Array(paths)))
 
 
 func _add_folder(path: String) -> void:

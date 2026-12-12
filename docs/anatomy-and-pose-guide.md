@@ -27,8 +27,10 @@ Choose a PNG or JPEG showing an appropriate single person. **Find joint position
 ## Capture and export
 
 1. Position the character and choose **Capture Pose as Frame**. For 3D, the first capture fixes the camera, canvas, visual style, and character setup for the movement. For 2D, the artwork keeps its drawing dimensions and view.
-2. Reposition the character and capture another frame. Use **Play** to review immediately. Choose **Frames** to insert, replace, duplicate, move, or delete a picture, or to render in-betweens from two poses captured in the current session.
+2. Reposition the character and capture another frame. Use **Play** to review immediately. Choose **Frames** to insert, replace, duplicate, move, or delete a picture, or to render in-betweens from two poses. For 3D, make the in-betweens during this capture session. For a saved 2D movement with its joints, choose **Fit to character → Continue posing this movement**.
 3. Change timing on the frame you select. **Edit pixels** opens that picture in Draw Artwork. **Save & export** sends the movement to Animation Studio. There you can save an editable `.pixelmotion` project and use the existing PNG, sprite sheet, animated PNG, or Artwork Library export tools.
 4. To use a 3D movement template, open **Movement**, choose its important poses and timing, then preview it. Rendering creates a separate animation project, with one or more views from the same 3D character. Save named pose plans with the character if you want to reopen and render them again.
+
+For clothing that follows the joints, use **Fit to character** on a movable drawing before capturing frames. Give each sleeve or trouser leg its own picture and choose the joint where it bends. Review the proposed fit, save a fitted copy and choose **Keep fit & pose**. [Outfits, views and corrections](equipment-and-gallery.md)
 
 Capture, manual posing, and local picture conversion use no AI credits. Pixels in a captured frame are independent of every later pose.

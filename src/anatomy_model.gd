@@ -4,8 +4,6 @@ const Project = preload("res://src/anatomy_project.gd")
 const ASSETS := "res://assets/anatomy/"
 const WORLD_SCALE := 0.1
 const FIRST := Vector3(0, 0, 1)
-static var _data := {}
-static var _points := PackedVector3Array()
 
 var scene := Node3D.new()
 var rig := Skeleton3D.new()
@@ -29,15 +27,15 @@ var _for_render := false
 
 
 static func anatomy_data() -> Dictionary:
-	if not _data.is_empty():
-		return _data
+	if Engine.has_meta("studio_anatomy"):
+		return Engine.get_meta("studio_anatomy")
 	var raw := FileAccess.get_file_as_bytes(ASSETS + "human.anatomy")
 	var decoded := raw.decompress_dynamic(24 * 1024 * 1024, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()
 	var value: Variant = JSON.parse_string(decoded)
 	if not value is Dictionary or value.get("version") != 1:
 		return {}
-	_data = value
-	_points = _vectors(_data.points)
+	var _data: Dictionary = value
+	_data.base_points = _vectors(_data.points)
 	for mesh: Dictionary in [_data.body] + _data.meshes.values():
 		mesh.vertices = PackedInt32Array(mesh.vertices)
 		mesh.faces = PackedInt32Array(mesh.faces)
@@ -45,6 +43,7 @@ static func anatomy_data() -> Dictionary:
 		mesh.bones = PackedInt32Array(mesh.bones)
 		mesh.weights = PackedFloat32Array(mesh.weights)
 		mesh.uv = _uvs(mesh.uv)
+	Engine.set_meta("studio_anatomy", _data)
 	return _data
 
 
@@ -114,7 +113,7 @@ func _rebuild(data: Dictionary, value: Dictionary) -> void:
 	for node: Node in meshes.values():
 		node.free()
 	meshes.clear()
-	_points_current = _points.duplicate()
+	_points_current = data.base_points.duplicate()
 	var foundation := "female" if value.foundation == 1 else "male"
 	for region in ["african", "asian", "caucasian"]:
 		_target(data.macros["%s-%s-young" % [region, foundation]], 1.0 / 3.0)

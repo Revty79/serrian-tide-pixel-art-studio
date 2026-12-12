@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Fit = preload("res://src/equipment_fit.gd")
+var fit_warnings := []
 const Artwork = preload("res://src/artwork.gd")
 const Selection = preload("res://src/art_selection.gd")
 const Sprite = preload("res://src/sprite_motion.gd")
@@ -68,6 +70,9 @@ func seed(index: int) -> void:
 	if not bounds.has_area():
 		bounds = Rect2i(Vector2i.ZERO, pieces.dimensions)
 	var next := state.duplicate(true)
+	next.family = STARTERS[index]
+	if next.has("profile"):
+		next.profile.family = next.family
 	next.joints.clear()
 	next.bindings.clear()
 	next.pose.clear()
@@ -210,6 +215,9 @@ func mark(index: int, corners: PackedVector2Array, label: String, id: String) ->
 func set_pose(pose: Dictionary) -> void:
 	var next := state.duplicate(true)
 	next.pose.clear()
+	for item in state.get("equipment", []):
+		if item.mode == 3 and pose.has(item.id):
+			next.pose[item.id] = Project.number(pose[item.id], 0, -180, 180)
 	for row in next.joints:
 		var value := Project.number(pose.get(row.id), 0, row.min, row.max)
 		if not is_zero_approx(value):
@@ -288,7 +296,8 @@ func apply_compatible_pose(values: Dictionary) -> int:
 	return count
 
 
-func pose_image(draft: Dictionary) -> Artwork:
+func pose_image(draft: Dictionary, base_only := false) -> Artwork:
+	fit_warnings.clear()
 	var transforms := world(draft)
 	var out := Artwork.new(pieces.dimensions)
 	out.title = state.name
@@ -321,6 +330,8 @@ func pose_image(draft: Dictionary) -> Artwork:
 			layer.image = (_warp(layer, transform_at, area, flex, state.smooth) if mesh_mode else Render._raster(layer, transform_at, area)) if area.has_area() else null
 			layer.offset = area.position if layer.image else Vector2i.ZERO
 		out.layers.append(layer)
+	if not base_only and not Fit.dress(self, out, transforms, draft, fit_warnings):
+		return null
 	return out
 
 
@@ -417,6 +428,29 @@ func copy():
 	result.source = source
 	result.pieces = pieces
 	return result
+
+
+func packed_copy() -> PackedByteArray:
+	var temp := _scratch()
+	var result := PackedByteArray()
+	if copy().save(temp) == OK:
+		var file := FileAccess.open(temp, FileAccess.READ)
+		if file and file.get_length() <= Artwork.MAX_PNG_BYTES:
+			result = file.get_buffer(file.get_length())
+		file = null
+	_drop_files([temp])
+	return result
+
+
+static func from_packed(bytes: PackedByteArray) -> Dictionary:
+	var temp := _scratch()
+	if bytes.is_empty() or bytes.size() > Artwork.MAX_PNG_BYTES or Artwork.write_local(temp, bytes) != OK:
+		return {"error": "The movement has no usable drawing. Open a saved movable drawing instead."}
+	var loaded := read(temp)
+	_drop_files([temp])
+	if loaded.has("rig"):
+		loaded.rig.path = ""
+	return loaded
 
 
 func save(file_path: String) -> Error:
@@ -539,8 +573,29 @@ static func _clean(data: Dictionary, extent: Vector2i, parts_value: Array) -> Di
 		return {}
 	var positions := {}
 	var result := {"name": Details.label(data.get("name"), 100), "joints": [], "bindings": {}, "pose": {},
-		"view": "Side" if data.get("view") == "Side" else "Front", "deform": int(Project.number(data.get("deform"), 0, 0, 2)),
+		"view": Details.label(data.get("view", "Front"), 40), "deform": int(Project.number(data.get("deform"), 0, 0, 2)),
 		"smooth": data.get("smooth") == true}
+	if result.view.is_empty():
+		result.view = "Front"
+	if data.has("family"):
+		result.family = Details.label(data.family)
+	if data.has("fit_id") and Details.valid_id(data.fit_id):
+		result.fit_id = data.fit_id
+	if data.has("profile"):
+		var setup: Variant = data.profile
+		if not setup is Dictionary or not Details.valid_pair(setup.get("origin")):
+			return {}
+		result.profile = {"family": Details.label(setup.get("family")), "ground": int(Details.number(setup.get("ground"), extent.y-1, 0, extent.y-1)),
+			"origin": Details.packed(Details.pair(setup.origin).clamp(Vector2i.ZERO, extent - Vector2i.ONE))}
+		for key in ["scale", "build", "height"]:
+			result.profile[key] = int(Details.number(setup.get(key), 100, 10, 400))
+	if data.has("equipment"):
+		if not Fit.validate(data.equipment):
+			return {}
+		result.equipment = data.equipment
+		for item in result.equipment:
+			if item.mode == 3 and data.pose.has(item.id):
+				result.pose[item.id] = Project.number(data.pose[item.id], 0, -180, 180)
 	for row in data.joints:
 		if not row is Dictionary or not row.get("id") is String or row.id.is_empty() or row.id.length() > 80 or positions.has(row.id):
 			return {}

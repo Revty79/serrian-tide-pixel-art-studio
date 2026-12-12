@@ -28,6 +28,7 @@ var _buttons := {}
 
 
 func _ready() -> void:
+	add_child(UI.button("Browse folders and place artwork", "Find a saved piece by its picture.", func() -> void: requested.emit("visual", "")))
 	add_child(UI.button("Search the full Artwork Library", "Find reusable pieces in larger libraries, then bring a copy back here.", func() -> void: requested.emit("catalog", "")))
 	var top := UI.panel(UI.HEADER)
 	add_child(top)

@@ -2,6 +2,7 @@ extends VBoxContainer
 
 const UI = preload("res://src/studio_style.gd")
 const Project = preload("res://src/anatomy_project.gd")
+const Moves = preload("res://src/equipment_motion.gd")
 const Flat = preload("res://src/anatomy_flat_rig.gd")
 const Canvas = preload("res://src/anatomy_canvas.gd")
 const Model = preload("res://src/anatomy_model.gd")
@@ -516,11 +517,18 @@ func _render_size(index: int) -> void:
 
 
 func _flat_setup() -> void:
+	_button("Fit to character", studio._equipment.bind(0), "primary")
 	_text("First choose a skeleton, then line up its dots with the places your drawing bends. Existing layers can follow a dot directly.")
 	_line("Character name", flat.title(), _set_flat.bind("name"))
 	_choice(_tools, "Starting skeleton", ["Choose a skeleton…"] + Flat.STARTERS, 0, _seed_flat)
-	_choice(_tools, "Drawn view", ["Front", "Side"], int(flat.state.view == "Side"),
-		func(index: int) -> void: _set_flat(["Front", "Side"][index], "view"))
+	var views: Array = DIRECTIONS.keys() + ["Side"]
+	if flat.state.view not in views:
+		views.append(flat.state.view)
+	_choice(_tools, "Drawn view", views, views.find(flat.state.view),
+		func(index: int) -> void:
+			_set_flat(views[index], "view")
+			if not Flat.Fit.ready(flat):
+				notice("Some clothing is missing this view. Open Fit to character to add drawings."))
 	_flat_parts()
 	var operations := ["Move joint locations", "Draw around a body part", "Pick a joint"]
 	_choice(_tools, "When I click the drawing", operations, clampi(_flat_action, 0, 2), _flat_tool)
@@ -556,6 +564,13 @@ func _flat_layers() -> void:
 
 
 func _flat_pose_controls() -> void:
+	_button("Fit to character", studio._equipment.bind(0))
+	for item in flat.state.get("equipment", []):
+		if item.mode == 3:
+			_number("Swing " + item.name, flat.state.pose.get(item.id, 0), -180, 180, 1, func(value):
+				flat.set_pose(flat.state.pose.merged({item.id: value}, true))
+				_changed()
+			, "°")
 	_text("Drag a joint to turn that part. To raise a hand or move a foot, choose the option that lets the connected parts follow.")
 	_flat_parts()
 	_choice(_tools, "When I drag", ["Turn one body part", "Move a hand or foot and let connected parts follow"], int(_flat_action == 4),
@@ -1115,6 +1130,7 @@ func open_picker() -> void:
 
 func open_path(path: String) -> void:
 	match path.get_extension().to_lower():
+		"pixelfit": studio._equipment(0, path)
 		Project.EXTENSION:
 			var loaded := Project.read(path, "character")
 			if loaded.has("error"):
@@ -1144,6 +1160,12 @@ func open_path(path: String) -> void:
 				converted.protected_path = path
 				converted.layers[0] = Artwork.make_layer("Imported picture", loaded.image)
 				use_drawing(converted)
+			elif loaded.has("collection"):
+				var first := Files.image(loaded)
+				if first:
+					use_drawing(_picture_drawing(first, path.get_file().get_basename()))
+				else:
+					notice("Choose a collection that contains artwork.")
 			elif loaded.has("motion"):
 				var drawn := Film.editable(loaded.motion.sequence(), loaded.motion.current, loaded.motion.dimensions)
 				if drawn:
@@ -1163,6 +1185,12 @@ func install_model(value: Project) -> void:
 	_mode.select(0)
 	_choose_mode(0)
 	_stay_here()
+
+
+func install_fitted(value: Flat) -> void:
+	install_flat(value)
+	_switch_tab(1)
+	_back_to_character()
 
 
 func install_flat(value: Flat) -> void:
@@ -1199,7 +1227,7 @@ func _practice_flat() -> void:
 
 
 func _add_piece_picker() -> void:
-	studio._choose_file("Choose a reusable piece or drawing", Files.FILTER, FileDialog.FILE_MODE_OPEN_FILE, func(path: String) -> void:
+	studio._choose_file("Choose a reusable piece or drawing", "*.pixelstudio,*.pixelpiece,*.pixelassembly,*.pixelcharacter,*.pixelbuild,*.png,*.jpg,*.jpeg,*.webp ; Artwork", FileDialog.FILE_MODE_OPEN_FILE, func(path: String) -> void:
 		var opened := Files.open_artwork(path)
 		var image := Files.image(opened)
 		if not image:
@@ -1266,7 +1294,7 @@ func _save_flat(force_picker := false, proceed := Callable()) -> void:
 
 
 func _save_flat_to(path: String, proceed: Callable) -> void:
-	if not flat.protected_path.is_empty() and studio._same_path(path, flat.protected_path):
+	if path.get_extension().to_lower() != Flat.EXTENSION or (not flat.protected_path.is_empty() and studio._same_path(path, flat.protected_path)):
 		notice("Choose a new name so the source artwork stays available.")
 		return
 	if flat.save(path) != OK:
@@ -1759,6 +1787,32 @@ func _capture_setup() -> Dictionary:
 		"state": snapshot}
 
 
+func resume_rig(project_copy: Motion) -> void:
+	var loaded := Moves.resume(project_copy)
+	if not loaded.has("rig"):
+		notice(loaded.error)
+		studio._report_problem("Could not reopen the skeleton", loaded.error)
+		return
+	var next: Flat = loaded.rig
+	var install := func():
+		install_flat(next)
+		take = project_copy
+		take_mode = 1
+		take_setup = _capture_setup()
+		take_setup.signature = Flat.Fit.signature(flat)
+		take_setup.sequence = take.sequence().id
+		_poses.clear()
+		for frame in take.sequence().frames:
+			if frame.has("rig_pose"):
+				_poses[frame.id] = frame.rig_pose
+		flat.set_pose(take.frame().get("rig_pose", {}))
+		_switch_tab(1)
+		_back_to_character()
+		_notify_take()
+		notice("Skeleton restored. Repose and capture another frame, or preview an outfit change.")
+	_protect_take(_protect_flat.bind(install))
+
+
 func capture() -> void:
 	await _capture_at("append")
 
@@ -1782,6 +1836,12 @@ func _capture_at(operation: String) -> void:
 	if take and take.sequence().frames.size() >= Motion.MAX_FRAMES and operation != "replace":
 		notice("This movement already has 120 pictures. Save it and start a new movement.")
 		return
+	if not new_take and mode == 1 and not _same_take():
+		notice("This fit changed. Refit a movement copy or start a new capture.")
+		return
+	if not new_take and mode == 1 and current.direction != take_setup.direction:
+		notice("This view needs a separate movement. Start a new capture.")
+		return
 	var setup: Dictionary = current if new_take else take_setup
 	var source_pose := _current_pose()
 	_playing = false
@@ -1803,8 +1863,23 @@ func _capture_at(operation: String) -> void:
 		take.set_directions([setup.direction])
 		take.describe_sequence("Captured poses", setup.direction, "Captured from Anatomy & Pose Studio")
 		take.set_guides(false, result.origin.y, result.origin, "")
+		if mode == 1 and flat.state.has("profile"):
+			var profile := Flat.Fit.profile(flat)
+			take.set_guides(true, profile.ground, Catalog.pair(profile.origin), "")
+		if mode == 1:
+			var saved := flat.packed_copy()
+			if not saved.is_empty() and saved.size() + take.resident_bytes() <= Motion.MAX_MEMORY:
+				take.sequence().rig = saved
+			else:
+				notice("The drawing is too large to keep its skeleton in this movement. Save the movable drawing separately.")
+				if flat.state.has("equipment"):
+					take = null
+					return
 		take_mode = mode
 		take_setup = setup
+		if mode == 1:
+			take_setup.signature = Flat.Fit.signature(flat)
+			take_setup.sequence = take.sequence().id
 		var first: Array[int] = [0]
 		take.set_duration(first, time_value)
 	elif operation == "replace":
@@ -1818,6 +1893,8 @@ func _capture_at(operation: String) -> void:
 			notice(take.edit_problem)
 			return
 	_poses[take.frame().id] = source_pose
+	if mode == 1 and take.sequence().has("rig"):
+		take.frame().rig_pose = source_pose
 	studio._learning.record_action("anatomy_capture")
 	_notify_take()
 	notice("Frame %d captured · %s · %d × %d. Repose the character to capture again." %
@@ -1835,6 +1912,8 @@ func _frame_art(setup: Dictionary, pose: Dictionary, angle := INF, lift := 0.0) 
 		drawing = _picture_drawing(result.picture, setup.state.name)
 	else:
 		drawing = flat.pose_image(pose)
+		if drawing and flat.state.has("equipment") and not Flat.Fit.ready(flat):
+			return {"error": "Check the missing views or attachments in Fit to character before capturing."}
 	if not drawing:
 		return {"error": "The current pose needs more memory. Try fewer layers or a smaller drawing."}
 	var captured := Art.capture(drawing)
@@ -2009,12 +2088,26 @@ func _between_dialog() -> void:
 	_finish_dialog(form.dialog, func() -> void: _between(current, int(count.value), ease.selected))
 
 
+func _same_take() -> bool:
+	return flat and take and take_setup.get("owner") == flat.get_instance_id() and take_setup.get("sequence") == take.sequence().id and take_setup.get("signature") == Flat.Fit.signature(flat)
+
+
 func _between(index: int, count: int, easing: int) -> void:
+	if take_mode == 1 and not _same_take():
+		notice("Reopen the matching movement with Continue posing before adding frames.")
+		return
 	if _busy or not take or take.sequence().frames.size() + count > Motion.MAX_FRAMES:
 		notice("This movement has room for fewer frames. Choose a smaller count.")
 		return
 	var first: String = take.sequence().frames[index].id
 	var last: String = take.sequence().frames[index + 1].id
+	if take_mode == 1 and take.sequence().has("rig"):
+		for i in [index, index + 1]:
+			var frame: Dictionary = take.sequence().frames[i]
+			if not frame.has("rig_pose"):
+				notice("A picture has separate edits. Choose two captured poses with stored joints.")
+				return
+			_poses[frame.id] = frame.rig_pose
 	if not _poses.has(first) or not _poses.has(last):
 		return
 	_busy = true
@@ -2040,6 +2133,8 @@ func _between(index: int, count: int, easing: int) -> void:
 	if take.insert_frames(items, index + 1):
 		for i in count:
 			_poses[take.sequence().frames[index + 1 + i].id] = poses[i]
+			if take_mode == 1 and take.sequence().has("rig"):
+				take.sequence().frames[index + 1 + i].rig_pose = poses[i]
 		_notify_take()
 		notice("Added %d in-between frames." % count)
 	else:

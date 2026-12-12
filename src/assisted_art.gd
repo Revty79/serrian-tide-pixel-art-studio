@@ -14,6 +14,13 @@ static func open_picture(path: String) -> Dictionary:
 	var bytes: PackedByteArray = read.bytes
 	var image: Image = Artwork.decode_png(bytes)
 	var orientation := 1
+	if image == null and path.get_extension().to_lower() == "webp":
+		var size := webp_size(bytes)
+		if Artwork.valid_size(size) and Artwork.memory_available(Artwork.pixel_bytes(size) * 4):
+			var decoded := Image.new()
+			if decoded.load_webp_from_buffer(bytes) == OK and decoded.get_size() == size:
+				decoded.convert(Image.FORMAT_RGBA8)
+				image = decoded
 	if image == null:
 		var size := jpeg_size(bytes)
 		if Artwork.valid_size(size) and Artwork.memory_available(Artwork.pixel_bytes(size) * 3):
@@ -24,8 +31,23 @@ static func open_picture(path: String) -> Dictionary:
 				orient(jpeg, orientation)
 				image = jpeg
 	if image == null:
-		return {"error": "Choose a readable PNG or JPEG up to 4,096 pixels wide and tall. For a large picture, try closing other apps first."}
+		return {"error": "Choose a readable PNG, still WebP or JPEG up to 4,096 pixels wide and tall. For a large picture, try closing other apps first."}
 	return {"image": image, "orientation": orientation}
+
+
+static func webp_size(bytes: PackedByteArray) -> Vector2i:
+	if bytes.size() < 30 or bytes.slice(0, 4).get_string_from_ascii() != "RIFF" or bytes.slice(8, 12).get_string_from_ascii() != "WEBP":
+		return Vector2i.ZERO
+	match bytes.slice(12, 16).get_string_from_ascii():
+		"VP8 ":
+			return Vector2i(bytes.decode_u16(26) & 16383, bytes.decode_u16(28) & 16383)
+		"VP8L":
+			var packed := bytes.decode_u32(21)
+			return Vector2i(1 + (packed & 16383), 1 + ((packed >> 14) & 16383))
+		"VP8X":
+			if not (bytes[20] & 2):
+				return Vector2i(1 + bytes.decode_u16(24) + (bytes[26] << 16), 1 + bytes.decode_u16(27) + (bytes[29] << 16))
+	return Vector2i.ZERO
 
 
 static func jpeg_orientation(bytes: PackedByteArray) -> int:

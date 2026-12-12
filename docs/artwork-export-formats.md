@@ -59,3 +59,23 @@ python tests/verify_artwork_package.py atlas '<export folder>/atlas-manifest.jso
 ```
 
 The shared section, tile, and region companion formats are documented in the previous milestone. [Pass 8 file formats](pass-8-completion.md)
+
+## Aligned character and equipment export, version 1
+
+Choose **Fit to character → Export character and equipment…** on a supported posed drawing or captured movement. Choose a parent directory. The application creates a new folder and writes `equipment.json` last. Treat a folder without a complete companion and all listed images as incomplete. Retry in a fresh location. This is a generic exchange format for finished artwork. Keep the editable movement and movable drawing for later changes.
+
+| Field | Meaning |
+| --- | --- |
+| `format`, `version` | `pixel-studio-equipment`, integer 1 |
+| `family`, `movement`, `direction` | The fitting family and the selected movement and view. A posed still uses one frame. |
+| `canvas`, `origin`, `ground` | Frame width and height, an origin pair measured from the frame's upper left, and the ground row. Pixels increase right and down. Use these same values for every layer. |
+| `loop`, `plays` | Authored loop choice and total plays. Zero plays means repeat continuously. |
+| `parts` | Sheet stems `base`, `combined`, then `piece-01` and so on for each visible piece. The base keeps the body under the clothing. |
+| `equipment[]` | Each entry has `layer` (sheet stem), `name`, `category`, `region`, `joint`, `point` (joint in the resting drawing), `side` and `method`. Per-frame placement is already in the pixels. |
+| `frames[]` | Enabled pictures in playback order. `index` is the zero-based exported picture, `source_index` is the editable timeline index, `x` and `y` locate its upper left on every sheet, `ms` is its duration, and `order` lists layer stems from back to front. |
+
+For each stem, read `<stem>.png` at the frame rectangle or load the matching full-size frame, such as `piece-01-000.png`. Start on a transparent canvas. Composite the stems in that frame's `order` using ordinary source-over alpha at (0, 0). Compare the resulting RGBA pixels with `combined`. Never paint the combined frame on top. The [independent Pillow reader](../tests/verify_equipment.py) checks frame and sheet agreement and this composition.
+
+One item occupies one render layer. Give a wraparound garment separate back and front pieces. The exporter refuses an interrupted base stack, a missing piece, a piece spread across multiple layers or a combination that fails its own byte comparison. Use the ordinary combined animation export for those cases. Different renderers can round translucent colors differently. Test the actual consumer before relying on interchangeability.
+
+Each sheet must fit 4,096 × 4,096. The frame area multiplied by the enabled count cannot exceed 16,777,216 pixels. That product times the number of visible pieces plus three must fit 64,000,000 pixels. Available memory can impose a lower limit. Use shorter movements or smaller copies when needed.

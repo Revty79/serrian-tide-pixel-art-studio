@@ -1,5 +1,7 @@
 # Make your first artwork
 
+To find something by sight, choose **Open saved work**. Click its picture to see a larger preview, then choose **Open selected**. To dress a character, try **Fit to character → Prepare equipment for reuse**. The practice courier lets you try the controls before working on a copy of your character. [Find artwork and fit an outfit](equipment-and-gallery.md)
+
 To pose a 3D adult character or add movable joints to a drawing, open **Anatomy & Pose Studio** from Welcome. You can capture different poses as individual editable animation pictures. [Anatomy & Pose Studio guide](anatomy-and-pose-guide.md)
 
 Open **Quick start** in Pixel Art Studio for the in-app guide. You can return to it while you work. The [eight practice projects](learning-exercises.md) give you small things to try with your own subjects and pictures. [Quick start in the Windows app](screenshots/pass-10/01-packaged-quick-start.png)

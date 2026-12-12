@@ -1,5 +1,7 @@
 extends Control
 
+const Fitting = preload("res://src/fitting_room.gd")
+const Browser = preload("res://src/artwork_browser.gd")
 const Artwork = preload("res://src/artwork.gd")
 const Demo = preload("res://src/demo_art.gd")
 const UI = preload("res://src/studio_style.gd")
@@ -286,6 +288,14 @@ func _build_top_bar(parent: Node) -> void:
 	file_menu.tooltip_text = "Create, open, save, import, and export artwork."
 	file_menu.custom_minimum_size = Vector2(49, 32)
 	header.add_child(file_menu)
+	var wardrobe := MenuButton.new()
+	wardrobe.text = "Fit to character"
+	wardrobe.name = "EquipmentMenu"
+	wardrobe.tooltip_text = "Prepare clothing and equipment or try a saved outfit."
+	header.add_child(wardrobe)
+	for choice in ["Fit to character", "Prepare equipment for reuse", "Continue posing this movement", "Export character and equipment…"]:
+		wardrobe.get_popup().add_item(choice)
+	wardrobe.get_popup().index_pressed.connect(_equipment)
 	_file_menu = file_menu.get_popup()
 	_file_menu.about_to_popup.connect(_populate_file_menu)
 	_file_menu.index_pressed.connect(_file_menu_action)
@@ -311,6 +321,54 @@ func _build_top_bar(parent: Node) -> void:
 			3: _artwork_readiness()
 			4: _quick_start()
 	)
+
+
+func _equipment(index: int, outfit := "") -> void:
+	if index < 2:
+		Fitting.new().present(self, index == 1, outfit)
+		return
+	var project: Motion = _anatomy.take if _workspace == Anatomy.WORKSPACE else _animation.view.project
+	if index == 3 and _workspace == Anatomy.WORKSPACE and _anatomy.mode == 1 and _anatomy.flat and (not project or _anatomy.take_setup.get("owner") != _anatomy.flat.get_instance_id()):
+		var rig := _anatomy.flat
+		var drawing := rig.pose_image(rig.state.pose)
+		var frame := Fitting.FrameArt.capture(drawing) if drawing else {}
+		var packed := rig.packed_copy()
+		if frame.has("art") and not packed.is_empty() and MovableDrawing.Fit.ready(rig):
+			project = Motion.new(drawing.dimensions, frame.art)
+			project.set_directions([rig.state.view])
+			project.describe_sequence("Equipped still", rig.state.view, "")
+			project.sequence().rig = packed
+			var data := MovableDrawing.Fit.profile(rig)
+			project.set_guides(true, data.ground, Fitting.Details.pair(data.origin), "")
+		else:
+			project = null
+	if not project or not project.sequence().has("rig") or _animation.draft:
+		_report_problem("Choose a captured movement", "Finish any frame edit. Open an animation captured from a movable drawing with its skeleton.")
+		return
+	if index == 2:
+		_anatomy.resume_rig(project)
+		return
+	var movement := project.sequence()
+	var name := _file_stem(movement.name + "-" + movement.direction) + "-layers"
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Export separate layers and a combined sheet"
+	dialog.dialog_text = "%s · %s · %d enabled pictures at %d × %d\nChoose a parent folder for %s.\nThe studio writes PNG frames, matching sheets and equipment.json.\nUse a new location. Existing folders are protected." % [movement.name, movement.direction, Motion.active_indices(movement.frames).size(), project.dimensions.x, project.dimensions.y, name]
+	dialog.ok_button_text = "Choose folder"
+	add_child(dialog)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.confirmed.connect(func():
+		dialog.queue_free()
+		_choose_file("Choose an export folder", "", FileDialog.FILE_MODE_OPEN_DIR, func(folder):
+			var target: String = folder.path_join(name)
+			_animation._work("Writing aligned artwork…", Fitting.Moves.save_layers.bind(project.variation(), target), func(issue: String):
+				if not issue.is_empty():
+					_report_problem("Could not finish separate layers", issue)
+				else:
+					_report_problem("Equipment export complete", "Saved pictures, sheets and timing in " + target)
+			)
+		)
+	)
+	dialog.popup_centered_clamped(Vector2i(630, 255))
 
 
 func _populate_file_menu() -> void:
@@ -688,7 +746,7 @@ func _show_conversion() -> void:
 
 
 func _choose_assisted_picture(callback: Callable) -> void:
-	_choose_file("Choose a picture to work from", "*.png, *.jpg, *.jpeg ; PNG or JPEG picture", FileDialog.FILE_MODE_OPEN_FILE, callback)
+	_choose_file("Choose a picture to work from", "*.png, *.jpg, *.jpeg, *.webp ; PNG, JPEG or WebP picture", FileDialog.FILE_MODE_OPEN_FILE, callback)
 
 
 func _share_current_drawing() -> void:
@@ -966,20 +1024,29 @@ func _sample_size(target: Vector2i, stretch: bool, alignment: Vector2i) -> Image
 	return image
 
 
-func _choose_file(heading: String, filter: String, mode: FileDialog.FileMode, handle: Callable, suggested := "") -> void:
+func _choose_file(heading: String, filter: String, mode: FileDialog.FileMode, handle: Callable, suggested := "", parent: Node = null) -> void:
+	if not parent:
+		parent = self
+	if mode in [FileDialog.FILE_MODE_OPEN_FILE, FileDialog.FILE_MODE_OPEN_FILES] and not Browser.extensions(filter).is_empty():
+		Browser.new().present(self, heading, filter, mode == FileDialog.FILE_MODE_OPEN_FILES, handle, parent)
+		return
+	_standard_picker(heading, filter, mode, handle, suggested, parent)
+
+
+func _standard_picker(heading: String, filter: String, mode: FileDialog.FileMode, handle: Callable, suggested: String, parent: Node, start := "") -> void:
 	var picker := FileDialog.new()
 	picker.access = FileDialog.ACCESS_FILESYSTEM
 	picker.file_mode = mode
 	picker.filters = filter.split("\n", false)
 	picker.title = heading
-	add_child(picker)
+	parent.add_child(picker)
 	if mode == FileDialog.FILE_MODE_SAVE_FILE and ("finished" in heading.to_lower() or "animated" in heading.to_lower() or "sheet" in heading.to_lower()):
 		picker.add_button("Export help", true, "export_help")
 		picker.custom_action.connect(func(_action: StringName) -> void: _learning.help_window("Export", picker))
 	if practice_session:
 		picker.root_subfolder = personal_folder
-	if DirAccess.dir_exists_absolute(_folder):
-		picker.current_dir = _folder
+	if DirAccess.dir_exists_absolute(start if start != "" else _folder):
+		picker.current_dir = start if start != "" else _folder
 	if not suggested.is_empty():
 		picker.current_file = suggested
 	var selected := func(file_path: String) -> void:
@@ -989,6 +1056,11 @@ func _choose_file(heading: String, filter: String, mode: FileDialog.FileMode, ha
 		handle.call(file_path)
 	if mode == FileDialog.FILE_MODE_OPEN_DIR:
 		picker.dir_selected.connect(selected)
+	elif mode == FileDialog.FILE_MODE_OPEN_FILES:
+		picker.files_selected.connect(func(paths):
+			picker.hide()
+			picker.queue_free()
+			handle.call(paths))
 	else:
 		picker.file_selected.connect(selected)
 	picker.canceled.connect(picker.queue_free)
@@ -1014,23 +1086,25 @@ func _open_drawing(file_path: String) -> void:
 
 
 func _open_any_dialog() -> void:
-	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER + "\n" + Components.PORTABLE_FILTER + "\n" + AnimationWorkflow.FILTER + "\n" + Specialty.FILTER + "\n" + AnatomyFile.FILTER + "\n" + MovableDrawing.FILTER, FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
+	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER + "\n" + Components.PORTABLE_FILTER + "\n" + AnimationWorkflow.FILTER + "\n" + Specialty.FILTER + "\n" + AnatomyFile.FILTER + "\n" + MovableDrawing.FILTER + "\n*.png,*.jpg,*.jpeg,*.webp,*.gif,*.pixelpose,*.pixelfit ; Pictures and poses", FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
 
 
 func _open_saved_path(file_path: String) -> void:
 	match file_path.get_extension().to_lower():
+		"pixelfit": _equipment(0, file_path)
 		AnatomyFile.EXTENSION, AnatomyFile.POSE_EXTENSION, MovableDrawing.EXTENSION: _anatomy.open_path(file_path)
 		Collection.EXTENSION: _specialty.protect(_specialty.open.bind(file_path))
 		Motion.EXTENSION: _animation.protect(_animation.open_file.bind(file_path))
 		PROJECT_EXTENSION, Library.PIECE_EXT, Library.ASSEMBLY_EXT: _protect_changes(_open_drawing.bind(file_path))
 		CharacterProfile.EXTENSION: _protect_character(_open_character.bind(file_path))
 		Construction.EXTENSION: _protect_original(_open_original.bind(file_path))
-		"png", "jpg", "jpeg": _protect_changes(_import_picture.bind(file_path))
+		"gif": _animation.protect(_animation._read_gif.bind(file_path))
+		"png", "jpg", "jpeg", "webp": _protect_changes(_import_picture.bind(file_path))
 		_: _report_problem("Could not open this file", "Choose an editable artwork file. To open a picture, use Import a picture.")
 
 
 func _import_dialog() -> void:
-	_choose_file("Import a picture", "*.png, *.jpg, *.jpeg ; PNG or JPEG picture", FileDialog.FILE_MODE_OPEN_FILE, _import_picture)
+	_choose_file("Import a picture", "*.png, *.jpg, *.jpeg, *.webp ; PNG, JPEG or WebP picture", FileDialog.FILE_MODE_OPEN_FILE, _import_picture)
 
 
 func _import_picture(file_path: String) -> void:
@@ -1077,7 +1151,7 @@ func _save_to(file_path: String, proceed: Callable) -> void:
 	if extension not in [PROJECT_EXTENSION, Library.PIECE_EXT, Library.ASSEMBLY_EXT] or (extension != PROJECT_EXTENSION and document.asset.is_empty()):
 		_report_problem("Choose an editable drawing file", "Keep the suggested file ending so you can open and edit this drawing later.")
 		return
-	if _same_path(file_path, document.protected_path):
+	if _same_path(file_path, document.protected_path) or (document.has_meta("protect_approved") and _animation._protected_reference(file_path, "")):
 		_report_problem("Choose a different file name", "That file is the original drawing. Save the copy under a new name.")
 		return
 	var error := document.save_project(file_path)
@@ -1723,6 +1797,12 @@ func _finish_close() -> void:
 		_close_practice()
 	else:
 		get_tree().quit()
+
+
+func _exit_tree() -> void:
+	if not practice_session and get_tree().root.get_child_count() <= 1:
+		for key in ["studio_icons", "studio_fonts", "studio_scout", "studio_anatomy"]:
+			Engine.remove_meta(key)
 
 
 func _notification(what: int) -> void:

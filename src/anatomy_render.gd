@@ -33,7 +33,7 @@ func status() -> String:
 	return _task.status() if _task else ""
 
 
-func picture(value: Dictionary, study: bool, angle := INF, pose: Variant = null, lift := 0.0) -> Dictionary:
+func picture(value: Dictionary, study: bool, angle := INF, pose: Variant = null, lift := 0.0, gear := "") -> Dictionary:
 	if _busy:
 		return {"error": "A picture is already being prepared. Let it finish or choose Cancel."}
 	if DisplayServer.get_name() == "headless":
@@ -52,6 +52,15 @@ func picture(value: Dictionary, study: bool, angle := INF, pose: Variant = null,
 	if not _viewport.show_character(value, study, true, angle, pose):
 		_busy = false
 		return {"error": "The character model could not be opened. Re-extract the studio and try again."}
+	# Reuse the same camera and skinned pose. Only explicitly wearable
+	# meshes can be isolated. Always restore visibility on subsequent renders.
+	if not gear.is_empty() and (study or gear not in ["helmet", "hat", "armor", "belt", "pendant", "left_glove", "right_glove", "left_hand", "right_hand", "left_band", "right_band", "shoes", "casual_clothes", "training_clothes"]):
+		_busy = false
+		return {"error": "Choose a clothing or equipment item on the character."}
+	for name in _viewport.meshes:
+		_viewport.meshes[name].visible = gear.is_empty() or gear == name
+	for name in _viewport.attachments:
+		_viewport.attachments[name].visible = gear.is_empty() or gear == name
 	if not is_zero_approx(lift):
 		_viewport.apply_pose(value.pose if pose == null else pose, lift)
 	await RenderingServer.frame_post_draw

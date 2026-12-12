@@ -4,7 +4,13 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract **Pixel Art Studio 1.7.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.7.0 verification report](docs/v17-anatomy-completion.md).
+Extract **Pixel Art Studio 1.8.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.8.0 verification report](docs/v18-fitting-completion.md).
+
+## Find a picture or dress a character
+
+Choose **Open saved work** to browse pictures in ordinary folders, your library, projects or collections. Select an animation and press **Play**. Switch to **By filename…** whenever you know the name.
+
+Choose **Fit to character → Prepare equipment for reuse** to start with a practice character or your own movable drawing. Compare a proposed outfit with the original, correct the fit and save an independent copy. Capture poses in Anatomy & Pose Studio to try another outfit on the same movement later. Automatic movement needs matching joints and artwork for the chosen view. [Picture guide and fitting steps](docs/equipment-and-gallery.md) · [Editable formats](docs/anatomy-formats.md) · [Separate export layers](docs/artwork-export-formats.md)
 
 ## Pose a 3D character or make a drawing movable
 
@@ -134,6 +140,23 @@ Open **Artwork Library** or choose **Find my artwork** from Welcome. Saved artwo
 2. Search by name or tags. Use **Filters** for details such as source, artwork type, size, and date added. Select several items and choose **Compare selected** to see them side-by-side.
 3. Choose **Export selected** or **File → Prepare artwork for export** in a creation studio. Choose the files, destination, sizes, and profile. Review the names before writing. PNG and lossless WebP preserve clear areas. JPEG uses your chosen background. Godot and Phaser animation profiles include timing and frame metadata. The Atlas-ready profile writes a documented folder for an independent reader. [Export formats and engine examples](docs/artwork-export-formats.md)
 4. Use **Move & back up** to save a portable project or confirm a backup. Copy the package to another computer, then select **Import artwork package** or **Restore a backup**. Review the contents and choose a separate library or add independent copies. [Package format and transfer guide](docs/portable-artwork-packages.md)
+
+## Verify fitting and the visual browser
+
+Use a new test folder for each window. The following commands exercise the windows, write screenshots and check the exported frames with Python and Pillow. To include local posture estimation, add `--reference` with a licensed picture and `--pose-runtime` with the prepared local Pose recognition directory after `--receipt $run`. On the extracted release, use its executable and folder, and supply the absolute path to the test script. The test runs separately from personal artwork.
+
+```powershell
+foreach ($size in @("980x685", "1440x900")) {
+    $run = Join-Path $PWD ("build/fit-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $run | Out-Null
+    & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution $size --script res://tests/v18_fitting.gd -- --testing-profile --artwork-home "$run/home" --receipt $run
+    if ($LASTEXITCODE) { throw "Studio test failed" }
+    python -B tests/verify_equipment.py "$run/aligned"
+    if ($LASTEXITCODE) { throw "Layer comparison failed" }
+}
+```
+
+For older character alignment and directional save conflicts, run the same command with `res://tests/v18_alignment.gd` and a fresh receipt folder. For additional format coverage, use `res://tests/v18_gallery_formats.gd` with `--samples` pointing to a synthetic folder containing each type named at the top of the script. Include a multi-frame GIF and a PNG sheet with matching `.frames.json`. The [release report](docs/v18-fitting-completion.md) lists the fixtures used.
 
 ## Verify the studio
 

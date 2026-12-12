@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Fit = preload("res://src/equipment_fit.gd")
 const Artwork = preload("res://src/artwork.gd")
 const Details = preload("res://src/component_details.gd")
 const Components = preload("res://src/component_art.gd")
@@ -15,12 +16,12 @@ const Anatomy = preload("res://src/anatomy_project.gd")
 const FlatRig = preload("res://src/anatomy_flat_rig.gd")
 const PoseShelf = preload("res://src/anatomy_pose_shelf.gd")
 const TYPE := {
-	"pixelstudio": "Drawing", "pixelbuild": "Original character", "pixelcharacter": "Fashion character",
+	"pixelfit": "Equipment or outfit", "pixelstudio": "Drawing", "pixelbuild": "Original character", "pixelcharacter": "Fashion character",
 	"pixelpiece": "Reusable artwork", "pixelassembly": "Assembly", "pixelmotion": "Animation",
 	"pixelcollection": "Artwork collection", "pixelanatomy": "3D character", "pixelrig": "Movable drawing", "pixelpose": "Body pose",
-	"png": "Picture", "jpg": "Picture", "jpeg": "Picture",
+	"png": "Picture", "jpg": "Picture", "jpeg": "Picture", "webp": "Picture",
 }
-const FILTER := "*.pixelstudio, *.pixelbuild, *.pixelcharacter, *.pixelpiece, *.pixelassembly, *.pixelmotion, *.pixelcollection, *.pixelanatomy, *.pixelrig, *.pixelpose, *.png, *.jpg, *.jpeg ; Artwork"
+const FILTER := "*.pixelfit, *.pixelstudio, *.pixelbuild, *.pixelcharacter, *.pixelpiece, *.pixelassembly, *.pixelmotion, *.pixelcollection, *.pixelanatomy, *.pixelrig, *.pixelpose, *.png, *.jpg, *.jpeg, *.webp ; Artwork"
 
 
 static func key(path: String) -> String:
@@ -61,6 +62,8 @@ static func _picture_size(path: String) -> Vector2i:
 	if not file or file.get_length() > Artwork.MAX_PNG_BYTES:
 		return Vector2i.ZERO
 	var bytes := file.get_buffer(mini(file.get_length(), 33 if extension(path) == "png" else 256 * 1024))
+	if extension(path) == "webp":
+		return Pictures.webp_size(bytes)
 	return Artwork.png_dimensions(bytes) if extension(path) == "png" else Pictures.jpeg_size(bytes)
 
 
@@ -74,6 +77,14 @@ static func describe(path: String) -> Dictionary:
 	var data := {}
 	var extent := Vector2i.ZERO
 	match ext:
+		"pixelfit":
+			var loaded := Fit.read(path)
+			if not loaded.has("items"):
+				return {}
+			extent = loaded.image.get_size()
+			info.directions = loaded.items[0].views.keys()
+			info.category = loaded.items[0].category
+			info.layers = loaded.items.size()
 		"pixelanatomy":
 			var loaded := Anatomy.read(path, "character")
 			if not loaded.has("project"):
@@ -130,7 +141,7 @@ static func describe(path: String) -> Dictionary:
 			var artwork: Artwork = loaded.character.to_artwork()
 			extent = artwork.dimensions
 			info.layers = artwork.layers.size()
-		"png", "jpg", "jpeg":
+		"png", "jpg", "jpeg", "webp":
 			extent = _picture_size(path)
 			var base := path.get_basename()
 			for suffix in [".frames.json", ".tiles.json", ".regions.json"]:
@@ -170,6 +181,8 @@ static func describe(path: String) -> Dictionary:
 
 static func open_artwork(path: String) -> Dictionary:
 	match extension(path):
+		"pixelfit":
+			return Fit.read(path)
 		"pixelanatomy":
 			return Anatomy.read(path, "character")
 		"pixelpose":
@@ -188,7 +201,7 @@ static func open_artwork(path: String) -> Dictionary:
 		"pixelcharacter":
 			var loaded := Fashion.load_character(path)
 			return {"document": loaded.character.to_artwork()} if loaded.has("character") else loaded
-		"png", "jpg", "jpeg":
+		"png", "jpg", "jpeg", "webp":
 			return Pictures.open_picture(path)
 		_:
 			return Artwork.load_project(path)

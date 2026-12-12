@@ -21,10 +21,6 @@ const ACCESSORIES := ["None", "Scarf", "Belt pouch"]
 const FACES := ["Clean-shaven", "Short beard", "Freckles"]
 const BUILDS := ["Lean arms", "Broad arms"]
 
-static var _scout: Dictionary = {}
-static var _skin_pixels: Array[Vector2i] = []
-static var _hair_pixels: Array[Vector2i] = []
-static var _cloth_pixels: Array[Vector2i] = []
 
 
 static func landscape() -> Artwork:
@@ -113,7 +109,10 @@ static func timeline_frames() -> Array[Image]:
 
 
 static func character(options: Dictionary) -> Dictionary:
-	_prepare_scout()
+	var _scout := _prepare_scout()
+	var _skin_pixels: Array[Vector2i] = _scout.skin
+	var _hair_pixels: Array[Vector2i] = _scout.hair
+	var _cloth_pixels: Array[Vector2i] = _scout.cloth
 	var body: Image = _scout.Body.duplicate()
 	var hair: Image = _scout.Hair.duplicate()
 	var clothing: Image = _scout.Clothing.duplicate()
@@ -142,10 +141,14 @@ static func character(options: Dictionary) -> Dictionary:
 	return {"Body": body, "Clothing": clothing, "Armor": armor, "Hair": hair, "Weapon": weapon, "Shield": shield, "Accessory": accessory}
 
 
-static func _prepare_scout() -> void:
-	if not _scout.is_empty():
-		return
-	_scout = {"Body": Artwork.blank(FIGURE), "Hair": Artwork.blank(FIGURE), "Clothing": Artwork.blank(FIGURE)}
+static func _prepare_scout() -> Dictionary:
+	if Engine.has_meta("studio_scout"):
+		return Engine.get_meta("studio_scout")
+	var _hair_pixels: Array[Vector2i] = []
+	var _skin_pixels: Array[Vector2i] = []
+	var _cloth_pixels: Array[Vector2i] = []
+	var _scout :=  {"Body": Artwork.blank(FIGURE), "Hair": Artwork.blank(FIGURE), "Clothing": Artwork.blank(FIGURE)}
+	_scout.merge({"hair": _hair_pixels, "skin": _skin_pixels, "cloth": _cloth_pixels})
 	var source := Image.new()
 	var bytes := FileAccess.get_file_as_bytes(SCOUT_IMAGE)
 	if bytes.is_empty() or source.load_png_from_buffer(bytes) != OK:
@@ -154,7 +157,7 @@ static func _prepare_scout() -> void:
 			source = imported.get_image()
 	if not Rect2i(Vector2i.ZERO, source.get_size()).encloses(SCOUT_CROP):
 		push_error("Could not load the temporary scout artwork.")
-		return
+		return _scout
 	source = source.get_region(SCOUT_CROP)
 	source.resize(FIGURE.x, FIGURE.y, Image.INTERPOLATE_NEAREST)
 	# Color and silhouette masks are measured against the scout cutout.
@@ -194,6 +197,8 @@ static func _prepare_scout() -> void:
 			if _scout.Hair.get_pixelv(point).a == 1.0 and scalp.get_pixelv(point).a > 0.0:
 				_scout.Body.set_pixelv(point, scalp.get_pixelv(point))
 				_skin_pixels.append(point)
+	Engine.set_meta("studio_scout", _scout)
+	return _scout
 
 
 static func _is_scout_skin(at: Vector2, neckline: PackedVector2Array) -> bool:

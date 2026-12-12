@@ -13,9 +13,6 @@ const ACCENT := Color("#f2b981")
 const ACCENT_INK := Color("#2b211e")
 const DANGER := Color("#ffaeac")
 
-static var _icons: Dictionary = {}
-static var _heading: SystemFont
-static var _mono: SystemFont
 
 
 static func style(color: Color, border := Color.TRANSPARENT, radius := 7, padding := 10) -> StyleBoxFlat:
@@ -35,8 +32,9 @@ static func make_theme() -> Theme:
 	var theme := Theme.new()
 	theme.default_font = _font(["Segoe UI", "Noto Sans", "DejaVu Sans"])
 	theme.default_font_size = 14
-	_heading = _font(["Segoe UI", "Noto Sans", "DejaVu Sans"], 650)
-	_mono = _font(["Cascadia Mono", "Consolas", "DejaVu Sans Mono"])
+	var _heading := _font(["Segoe UI", "Noto Sans", "DejaVu Sans"], 650)
+	var _mono := _font(["Cascadia Mono", "Consolas", "DejaVu Sans Mono"])
+	Engine.set_meta("studio_fonts", {"heading": _heading, "mono": _mono})
 	for type in ["Button", "MenuButton", "OptionButton", "CheckButton"]:
 		theme.set_stylebox("normal", type, style(Color("#242a38"), LINE, 7, 7))
 		theme.set_stylebox("hover", type, style(Color("#30384b"), Color("#48536b"), 7, 7))
@@ -127,10 +125,8 @@ static func label(value: String, size := 14, color := TEXT, kind := "") -> Label
 	view.text = value
 	view.add_theme_font_size_override("font_size", size)
 	view.add_theme_color_override("font_color", color)
-	if kind == "heading":
-		view.add_theme_font_override("font", _heading)
-	elif kind == "mono":
-		view.add_theme_font_override("font", _mono)
+	if kind in ["heading", "mono"] and Engine.has_meta("studio_fonts"):
+		view.add_theme_font_override("font", Engine.get_meta("studio_fonts")[kind])
 	return view
 
 
@@ -179,6 +175,9 @@ static func art_preview(image: Image, minimum: Vector2) -> PixelPreview:
 
 
 static func icon(symbol: String) -> ImageTexture:
+	if not Engine.has_meta("studio_icons"):
+		Engine.set_meta("studio_icons", {})
+	var _icons: Dictionary = Engine.get_meta("studio_icons")
 	if _icons.has(symbol):
 		return _icons[symbol]
 	var image := Image.create_empty(18, 18, false, Image.FORMAT_RGBA8)

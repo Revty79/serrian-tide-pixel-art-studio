@@ -219,7 +219,7 @@ func add_sequence(title: String, direction: String, description: String, copy_cu
 	if copy_current:
 		next.frames = sequence().frames.duplicate(true)
 		next.links = sequence().links.duplicate(true)
-		for key in ["plan", "requested", "plays", "loop"]:
+		for key in ["plan", "requested", "plays", "loop", "rig"]:
 			if sequence().has(key):
 				next[key] = sequence()[key]
 		for item in next.frames:
@@ -325,6 +325,8 @@ static func scale_movements(state: Dictionary, factor: float) -> Dictionary:
 	var at := Vector2(anchor)
 	var total := 0
 	for movement in state.sequences:
+		if movement.has("rig"):
+			return {"error": "Keep the original skeleton with its canvas. Adjust the fitting profile or scale a separate drawing copy."}
 		for record in movement.frames:
 			var art: Art = record.art
 			var key := art.get_instance_id()
@@ -341,12 +343,19 @@ static func scale_movements(state: Dictionary, factor: float) -> Dictionary:
 				pose.x *= factor
 				pose.y *= factor
 				pose.pivot = Details.packed(Vector2i((at + (Vector2(Details.pair(pose.pivot)) - at) * factor).round()).clamp(Vector2i.ZERO, state.dimensions - Vector2i.ONE))
-	return {"sequences": state.sequences}
+	return {"sequences": state.sequences, "factor": factor}
 
 
 func accept_scale(result: Dictionary) -> bool:
 	var before := _capture()
 	sequences = result.sequences
+	if not character_name.is_empty() and result.has("factor"):
+		var picture := master_picture()
+		var values := Preparation.measure(picture).merged(preparation, true) if picture else preparation.duplicate()
+		for key in ["standing_width", "standing_height"]:
+			if values.has(key):
+				values[key] = maxi(1, roundi(values[key] * result.factor))
+		preparation = Preparation.clean(values.merged({"origin": guides.origin, "ground": guides.ground}, true), dimensions)
 	return _apply(before)
 
 
@@ -490,6 +499,8 @@ func insert_frames(items: Array[Dictionary], at: int) -> bool:
 	for item in items:
 		var next := _frame(item.art, item.get("ms", DEFAULT_MS))
 		next.poses = item.get("poses", {}).duplicate(true)
+		if item.has("rig_pose"):
+			next.rig_pose = item.rig_pose.duplicate()
 		if not item.get("enabled", true):
 			next.enabled = false
 		frames.insert(at, next)
@@ -557,6 +568,7 @@ func update_art(replacements: Dictionary, clear_poses := false) -> bool:
 	var before := _capture()
 	for index in replacements:
 		frames[index].art = replacements[index]
+		frames[index].erase("rig_pose")
 		if clear_poses:
 			frames[index].poses = {}
 		else:
@@ -643,6 +655,8 @@ func connect_pieces(child: String, parent: String) -> bool:
 func set_guides(visible: bool, ground: int, origin: Vector2i, palette: String) -> bool:
 	var before := _capture()
 	guides = _clean_guides({"enabled": visible, "ground": ground, "origin": Details.packed(origin), "palette": palette}, dimensions)
+	if not character_name.is_empty():
+		preparation = preparation.merged({"ground": guides.ground, "origin": guides.origin}, true)
 	return _apply(before)
 
 
@@ -701,6 +715,8 @@ func _restore(state: Dictionary) -> void:
 static func _entries(movements: Array) -> Dictionary:
 	var data := {}
 	for movement in movements:
+		if movement.has("rig"):
+			data["rig-" + movement.id] = movement.rig.size()
 		for item in movement.frames:
 			data[item.art.get_instance_id()] = item.art.bytes
 	return data
@@ -805,6 +821,9 @@ func save(file_path: String) -> Error:
 	var entries: Array[Dictionary] = []
 	for movement in sequences:
 		var packed := movement.duplicate()
+		if movement.has("rig"):
+			packed.rig = blobs.size()
+			blobs.append(movement.rig)
 		var frames: Array[Dictionary] = []
 		for item in movement.frames:
 			var id: int = item.art.get_instance_id()
@@ -940,6 +959,10 @@ static func load_file(file_path: String) -> Dictionary:
 		if total_frames > MAX_TOTAL_FRAMES or item.links.size() > Artwork.MAX_LAYERS:
 			return problem
 		var next := {"id": item.id, "name": Details.label(item.name), "direction": item.direction, "description": Details.label(item.get("description"), 500), "links": {}, "frames": [], "loop": item.get("loop", true) != false}
+		if item.has("rig"):
+			if not Details.whole(item.rig) or item.rig < 0 or item.rig >= blobs.size():
+				return problem
+			next.rig = blobs[int(item.rig)]
 		if item.get("plan") is String:
 			next.plan = Details.label(item.plan, 3400)
 		if item.get("requested") is Dictionary and JSON.stringify(item.requested).length() < 12000:
@@ -962,6 +985,14 @@ static func load_file(file_path: String) -> Dictionary:
 				return problem
 			ids[record.id] = true
 			var frame_value := {"id": record.id, "art": drawings[index], "ms": clampi(int(record.ms), MIN_MS, MAX_MS), "poses": {}}
+			if record.has("rig_pose") and next.has("rig"):
+				if not record.rig_pose is Dictionary or record.rig_pose.size() > 104:
+					return problem
+				frame_value.rig_pose = {}
+				for key in record.rig_pose:
+					if key.length() > 80:
+						return problem
+					frame_value.rig_pose[key] = Details.number(record.rig_pose[key], 0, -180, 180)
 			if record.get("enabled", true) == false:
 				frame_value.enabled = false
 			for id in record.poses:

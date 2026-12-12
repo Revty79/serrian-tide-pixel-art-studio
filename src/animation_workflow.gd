@@ -799,6 +799,15 @@ func finish_still(image: Image, job: Dictionary) -> void:
 	_show_import_review(Animated.still_frame(image), job.get("drawing_size", image.get_size()), str(job.get("character_name", "Finished sprite")), job.get("direction", ""), [], job, Callable(), true)
 
 
+func _protected_reference(path: String, original: String) -> bool:
+	if studio._same_path(path, original):
+		return true
+	for source in studio.approved_sources.values():
+		if source is String and studio._same_path(path, source):
+			return true
+	return false
+
+
 func _assign_master(path: String, project: Project, direction := "") -> void:
 	if view.project != project:
 		return
@@ -1255,6 +1264,11 @@ func _show_import_review(result: Dictionary, target: Vector2i, heading: String, 
 							_problem("The character project changed", "Open the picture from History and approve it from Character Production.")
 							return
 						studio._choose_file("Save the editable directional reference", studio.ART_FILTER, FileDialog.FILE_MODE_SAVE_FILE, func(path: String) -> void:
+							if _protected_reference(path, drawing.protected_path):
+								drawing.set_meta("protect_approved", true)
+								studio._install_document(drawing)
+								_problem("Save a separate copy", "This file is a source or approved reference. Your new picture is open in Draw Artwork. Save it under a new name, then choose it for approval.")
+								return
 							if path.get_extension().to_lower() != "pixelstudio" or drawing.save_project(path) != OK:
 								_problem("Could not save the editable reference", "Choose a writable location and keep the .pixelstudio ending.")
 								return

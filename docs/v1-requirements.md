@@ -1,5 +1,7 @@
 # V1 requirements reconciliation
 
+The V1.8 visual browser opens pictures from ordinary folders and the local library. **Fit to character** prepares independent pieces and outfits, supports joint-based motion on compatible movable drawings and exports aligned layers when they can reproduce the combined picture. Check the [fitting and browsing guide](equipment-and-gallery.md) and [verification limits](v18-fitting-completion.md) before relying on a combination.
+
 The Anatomy & Pose Studio workflow added in V1.7 is documented in the [workspace guide](anatomy-and-pose-guide.md).
 
 The inventory groups related owner requirements by originating pass. The linked completion reports contain earlier coverage and observed limitations. The [Pass 10 report](pass-10-completion.md) records the integration checks run for this release.

@@ -1,6 +1,6 @@
 ﻿# Development roadmap
 
-The ten completed V1 passes established the core workflows. **V1.6.0 is the current release, and the owner's live acceptance testing is still open.** The immediate priorities are owner testing and stabilization of Character Production. This update records development direction. Later passes will be authorized individually. [V1.6.0 delivery and verification](v2-character-continuity.md)
+The ten completed V1 passes established the core workflows. **V1.8.0 is ready for comprehensive owner testing.** Further refinements depend on that review and separate authorization. [V1.6 character continuity](v2-character-continuity.md) · [V1.7 Anatomy & Pose](v17-anatomy-completion.md) · [V1.8 fitting and gallery](v18-fitting-completion.md)
 
 ## Original creation and Fashion Studio
 
@@ -75,9 +75,9 @@ The V1.7 workspace supports local adult figure construction with a weighted 3D s
 
 The first version uses a fixed documented adult asset family. Future qualification includes more body families, fitted garment meshes, visible-pixel separation for layered 3D renders, broader photo retargeting, and long-running resource tests on integrated graphics. A movable drawing's other views require other drawings. The current animation and drawing format limits still apply.
 
-## V1.6 follow-up for the next authorized corrective refinement
+## V1.6 concerns to recheck in owner testing
 
-Ember identified three concerns by inspecting the source. Their runtime impact remains open. Reproduce each case with isolated synthetic artwork and profiles before classifying its impact. Use copies of fixtures for any save or conflict tests.
+Ember identified three concerns by inspecting the source. V1.8 addresses shared alignment and protects directional sources in the fitting workflows. Keep the full scenarios below open for review, including the older file and conflict dialogs. Reproduce each case with isolated synthetic artwork and profiles before classifying its impact. Use copies of fixtures for any save or conflict tests.
 
 | Area | What to verify and preserve |
 | --- | --- |
@@ -107,13 +107,10 @@ Potential capabilities include reusable clips, connected moving parts, joints an
 
 V1.6 safeguards include 24 movements, 120 pictures per movement, 720 pictures per project, 128 MiB of compressed animation artwork, and 96 MiB of animation undo history. The release measured a fixture with shared artwork. Before proposing larger capacities, measure projects with independently stored artwork on representative Windows hardware. Evaluate efficient references and caching, loading only artwork needed for the operation, timeline rendering, memory-efficient undo and redo, incremental saving and recovery, reliable long playback, and large export jobs. Verify data safety and backward compatibility with existing editable files before advertising higher limits. [V1.6.0 capacity evidence](v2-character-continuity.md)
 
-### Application-wide visual artwork browser
+### V1.8 fitting and gallery delivered for owner testing
 
-Provide a consistent visual picker so users can recognize artwork before opening, importing, placing, approving, or reusing it. Keep ordinary filename-based browsing as an optional alternative. Use the visual picker wherever applicable, especially in Character Production, Animation Studio, Equipment Studio, Fashion Studio, and reusable artwork placement.
+Use the shared gallery to open, import, place, approve or reuse a picture in the existing workspaces. It reads folders and library records locally and remembers each workflow's location. The standard picker remains available. Saved movements can play in the preview. Large previews and files without their own pixels have limits.
 
-- Offer adjustable thumbnails, grid and detailed list views, folder navigation, search, sorting, filters, recent artwork, and favorites. Browse folders and artwork outside the indexed Artwork Library alongside library items.
-- Show transparent artwork clearly and offer enlarged previews and playable previews of saved animations. Display dimensions, artwork type, movement, viewing direction, and other details relevant to the selected file and action.
-- Preview ordinary pictures and applicable native editable drawings, characters, reusable pieces, assemblies, animations, and collections. Reuse the existing file readers, artwork renderers, thumbnails, and library index.
-- Generate previews locally and read source artwork without writing to it. Use bounded caching and background thumbnail preparation to keep folders with many large files responsive. Thumbnail generation uses local rendering and is free of AI requests and charges.
+Fit clothing to compatible movable drawings. Keep prepared items and outfits separate from individual character copies. Captured 2D joint movements support new outfits on reopening. The separate layer export checks recombination. Flat pictures still need placement by hand. See the [guide](equipment-and-gallery.md), [format notes](anatomy-formats.md) and [test evidence and open issues](v18-fitting-completion.md).
 
-This browser is reserved for a future authorized refinement.
+The next step is comprehensive owner testing, including character alignment, protected references, outfit quality, gallery usability, and stability during long sessions and shutdown. Further changes require separate authorization.

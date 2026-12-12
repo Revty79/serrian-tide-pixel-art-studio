@@ -174,6 +174,12 @@ func _setup(project: Project = null, drawing: Artwork = null, initial := {}) -> 
 	var height: SpinBox = work._number(sizes, "Height in pixels", 1, 4096, extent.y)
 	sizes.visible = project == null
 	var values: Dictionary = project.preparation.merged(initial, true) if project else initial
+	if project:
+		var approved := project.master_picture()
+		if approved:
+			values = Preparation.measure(approved).merged(values, true)
+		values.ground = initial.get("ground", project.guides.ground)
+		values.origin = initial.get("origin", project.guides.origin)
 	if drawing:
 		var picture := drawing.composite()
 		if picture:
@@ -400,6 +406,7 @@ func _open_master(variation: bool) -> void:
 		drawing.preparation = drawing.preparation.merged(saved.get("preparation", {}), true)
 		drawing.path = ""
 		drawing.protected_path = source
+		drawing.set_meta("protect_approved", true)
 		drawing.title = saved.name + (" · variation" if variation else " · reference copy")
 		studio._install_document(drawing)
 	)
