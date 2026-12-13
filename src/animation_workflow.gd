@@ -301,7 +301,7 @@ func save(force_picker := false, proceed := Callable()) -> void:
 	if not force_picker and not project.path.is_empty():
 		_save_to(project.path, proceed)
 		return
-	studio._choose_file("Save editable animation", FILTER, FileDialog.FILE_MODE_SAVE_FILE, _save_to.bind(proceed), studio._file_stem(project.name) + "." + Project.EXTENSION)
+	studio._choose_file("Save editable animation", FILTER, FileDialog.FILE_MODE_SAVE_FILE, _save_to.bind(proceed), studio._file_stem(project.name) + "." + Project.EXTENSION, null, {"current": project.path, "preview": studio.Browser.motion_preview(project), "protected": [project.protected_path]})
 
 
 func _save_to(path: String, proceed := Callable()) -> void:
@@ -584,7 +584,7 @@ func separate_draft() -> void:
 			return
 		studio._remember(path, draft.title, "Drawing")
 		studio._editor.set_notice("Separate editable drawing saved. Keep frame edits if you also want this in the animation.")
-	, studio._file_stem(draft.title) + ".pixelstudio")
+	, studio._file_stem(draft.title) + ".pixelstudio", null, {"preview": studio.Browser.drawing_preview(draft)})
 
 
 func _ai(action_name: String) -> void:
@@ -772,7 +772,7 @@ func _save_pose_drawing(image: Image) -> void:
 			_problem("Could not save the AI picture", "Choose a writable folder. The existing result can be reopened from History.")
 			return
 		studio._remember(path, path.get_file().get_basename(), "Drawing")
-	, "AI-picture.pixelstudio")
+	, "AI-picture.pixelstudio", null, {"preview": image})
 
 
 func preview_ai_gif(bytes: PackedByteArray, job: Dictionary) -> void:
@@ -789,7 +789,7 @@ func _review_returned_gif(result: Dictionary, bytes: PackedByteArray, job: Dicti
 		if not str(value).strip_edges().is_empty():
 			captions.append(str(value))
 	var title := " · ".join(captions) if not captions.is_empty() else "AI animation"
-	_show_import_review(result, target, title, job.get("direction", ""), [], job, save_original_gif.bind(bytes))
+	_show_import_review(result, target, title, job.get("direction", ""), [], job, save_original_gif.bind(bytes, result.frames[0].image if not result.get("frames", []).is_empty() else null))
 
 
 func finish_still(image: Image, job: Dictionary) -> void:
@@ -1276,7 +1276,7 @@ func _show_import_review(result: Dictionary, target: Vector2i, heading: String, 
 								studio._show_workspace("Character Production")
 								_approve_drawing(drawing, existing, job.direction, path, false, studio._assisted.mark_accepted.bind(job, drawing.title, drawing.dimensions))
 								studio._remember(path, drawing.title, "Drawing")
-						, "Directional reference.pixelstudio")
+						, "Directional reference.pixelstudio", null, {"preview": studio.Browser.drawing_preview(drawing), "protected": [drawing.protected_path]})
 						return
 					studio._install_document(drawing)
 					studio._assisted.mark_accepted(job, drawing.title, drawing.dimensions)
@@ -1322,11 +1322,15 @@ func _keep_appended(existing: Project, added: Project, job: Dictionary, expand: 
 		studio._show_workspace("Character Production")
 
 
-func save_original_gif(bytes: PackedByteArray) -> void:
+func save_original_gif(bytes: PackedByteArray, preview: Image = null) -> void:
+	if not preview and studio._assisted.animation_result == bytes and not studio._assisted.animation_preview.get("frames", []).is_empty():
+		preview = studio._assisted.animation_preview.frames[0].image
 	studio._choose_file("Save original GIF", "*.gif ; Animated GIF", FileDialog.FILE_MODE_SAVE_FILE, func(path: String) -> void:
 		if path.get_extension().to_lower() != "gif" or Artwork.write_local(path, bytes) != OK:
 			_problem("Could not save original GIF", "Keep the .gif extension and choose a writable folder.")
-	, "original-animation.gif")
+		else:
+			studio.Browser.remember_artwork(studio._artwork_locations().data, path)
+	, "original-animation.gif", null, {"preview": preview})
 
 
 func ai_for_draft_selection() -> void:
@@ -1639,7 +1643,7 @@ func _choose_sheet_destination(plan: Dictionary) -> void:
 		if not _safe_export(path):
 			return
 		_work("Writing sprite sheet and timing…", Files.save_sheet.bind(path, project.dimensions, plan.batch, plan.plan, plan.opaque, project.guides.duplicate()), _exported.bind(path))
-	, studio._file_stem(project.name) + "-sheet.png")
+	, studio._file_stem(project.name) + "-sheet.png", null, {"protected": _sources, "companion": Files.MANIFEST})
 
 
 func _export(kind: String) -> void:
@@ -1676,7 +1680,7 @@ func _save_export(project: Project, batch: Array[Dictionary], animated: bool) ->
 			return
 		var job := Files.save_animated.bind(path, project.dimensions, batch, Files.play_count(batch[0].movement) != 1) if animated else Files.save_frames.bind(path, project.dimensions, batch)
 		_work("Writing the selected animation pictures…", job, _exported.bind(path))
-	, studio._file_stem(project.name + "-" + project.sequence().name) + ".png")
+	, studio._file_stem(project.name + "-" + project.sequence().name) + ".png", null, {"protected": _sources, "preview": studio.Browser.motion_preview(project)})
 
 
 func _safe_export(path: String) -> bool:
@@ -1695,6 +1699,8 @@ func _exported(problem: String, path := "") -> void:
 		view.notice("Export finished. Your editable animation stays available.")
 		if not path.is_empty():
 			studio._last_export = path
+			if FileAccess.file_exists(path):
+				studio.Browser.remember_artwork(studio._artwork_locations().data, path)
 		studio._learning.record_action("export")
 	else:
 		_problem("Could not finish export", problem)

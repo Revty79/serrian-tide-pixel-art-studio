@@ -1,5 +1,7 @@
 # Make your first artwork
 
+**Save your first picture** with **Ctrl+S**. Pick a folder by its thumbnail, type a name and check the destination under it. Later, **Save** updates the same file. Use **Ctrl+Shift+S** for a separate copy. If that name is taken, choose **Keep both**. To find a picture, press **Ctrl+O** or go to **File → Open saved work → Places & projects → Recent artwork**. [See the save window and how to compare two files](equipment-and-gallery.md#save-by-picture)
+
 For a picture you want to move, try **Original Character → Animation-ready**, or open a drawing and choose **Make this character movable → Guide me through preparation**. Check which way it faces. Line up the dots, separate the visible parts and bend an elbow to check the clothing underneath. Save a movable copy. [Follow the six steps](character-preparation.md) · [Choose an offline model](offline-model-review.md)
 
 To find something by sight, choose **Open saved work**. Click its picture to see a larger preview, then choose **Open selected**. To dress a character, try **Fit to character → Prepare equipment for reuse**. The practice courier lets you try the controls before working on a copy of your character. [Find artwork and fit an outfit](equipment-and-gallery.md)

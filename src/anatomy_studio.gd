@@ -1157,7 +1157,12 @@ func new_work() -> void:
 
 func open_picker() -> void:
 	studio._choose_file("Open a character or artwork", Project.FILTER + "\n" + Flat.FILTER + "\n" + Files.FILTER,
-		FileDialog.FILE_MODE_OPEN_FILE, open_path)
+		FileDialog.FILE_MODE_OPEN_FILE, func(path: String):
+			if Files.extension(path) == Motion.EXTENSION:
+				studio._open_saved_path(path)
+			else:
+				open_path(path)
+	)
 
 
 func open_path(path: String, direction := "") -> void:
@@ -1327,11 +1332,13 @@ func _add_piece_picker() -> void:
 	)
 
 
-func save() -> void:
+func save(force_picker := false) -> void:
 	if mode == 0:
-		_save_model()
+		_save_model(force_picker)
 	elif flat:
-		_save_flat()
+		_save_flat(force_picker)
+	else:
+		notice("Open or prepare a movable drawing before saving.")
 
 
 func _save_model(force_picker := false, proceed := Callable()) -> void:
@@ -1339,7 +1346,7 @@ func _save_model(force_picker := false, proceed := Callable()) -> void:
 		_save_model_to(project.path, proceed)
 	else:
 		studio._choose_file("Save editable 3D character", "*.pixelanatomy ; Editable 3D character", FileDialog.FILE_MODE_SAVE_FILE,
-			_save_model_to.bind(proceed), studio._file_stem(project.title()) + "." + Project.EXTENSION)
+			_save_model_to.bind(proceed), studio._file_stem(project.title()) + "." + Project.EXTENSION, null, {"current": project.path, "protected": [project.protected_path]})
 
 
 func _save_model_to(path: String, proceed: Callable) -> void:
@@ -1350,7 +1357,7 @@ func _save_model_to(path: String, proceed: Callable) -> void:
 		notice("The character could not be saved. Check that the folder is writable.")
 		return
 	studio._remember(path, project.title(), "3D character")
-	notice("Editable 3D character saved.")
+	notice("Saved 3D character in " + path)
 	if proceed.is_valid():
 		proceed.call()
 
@@ -1360,7 +1367,7 @@ func _save_flat(force_picker := false, proceed := Callable()) -> void:
 		_save_flat_to(flat.path, proceed)
 	else:
 		studio._choose_file("Save movable drawing", Flat.FILTER, FileDialog.FILE_MODE_SAVE_FILE, _save_flat_to.bind(proceed),
-			studio._file_stem(flat.title()) + "." + Flat.EXTENSION)
+			studio._file_stem(flat.title()) + "." + Flat.EXTENSION, null, {"current": flat.path, "protected": [flat.protected_path]})
 
 
 func _save_flat_to(path: String, proceed: Callable) -> void:
@@ -1371,7 +1378,7 @@ func _save_flat_to(path: String, proceed: Callable) -> void:
 		notice("The movable drawing could not be saved. Check the folder, available space, and the number of drawing layers.")
 		return
 	studio._remember(path, flat.title(), "Movable drawing")
-	notice("Movable drawing and original layers saved together.")
+	notice("Movable drawing and original layers saved in " + path)
 	if proceed.is_valid():
 		proceed.call()
 
@@ -1797,7 +1804,7 @@ func _save_drawing(drawing: Artwork) -> void:
 			if error == OK:
 				studio._remember(path, drawing.title, "Drawing")
 			notice("Editable drawing saved in Artwork Library." if error == OK else "The drawing could not be saved. Check that the folder is writable.")
-	, studio._file_stem(drawing.title) + ".pixelstudio")
+	, studio._file_stem(drawing.title) + ".pixelstudio", null, {"preview": studio.Browser.drawing_preview(drawing)})
 
 
 func _fashion_copy() -> void:
@@ -2227,21 +2234,24 @@ func _blend_capture(first: Dictionary, last: Dictionary, time: float) -> Diction
 	return result
 
 
-func _save_take(proceed: Callable) -> void:
+func _save_take(proceed: Callable, force_picker := false) -> void:
 	if not take:
 		return
 	var current := take
 	var save_action := func(path: String) -> void:
+		if studio._same_path(path, current.protected_path):
+			notice("Choose a different name to keep the original movement.")
+			return
 		if current.save(path) == OK:
 			studio._remember(path, current.name, "Animation")
-			notice("Editable movement saved.")
+			notice("Saved movement in " + path)
 			if proceed.is_valid():
 				proceed.call()
 		else:
 			notice("The movement could not be saved. Check that the folder has space and is writable.")
-	if current.path.is_empty():
+	if force_picker or current.path.is_empty():
 		studio._choose_file("Save captured movement", "*.pixelmotion ; Editable animation", FileDialog.FILE_MODE_SAVE_FILE,
-			save_action, studio._file_stem(current.name) + ".pixelmotion")
+			save_action, studio._file_stem(current.name) + ".pixelmotion", null, {"current": current.path, "preview": studio.Browser.motion_preview(current), "protected": [current.protected_path]})
 	else:
 		save_action.call(current.path)
 

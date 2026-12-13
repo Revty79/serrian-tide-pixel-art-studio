@@ -200,12 +200,7 @@ func _comfy(item: Comfy) -> void:
 
 
 func _choose_workflow(text_node: LineEdit) -> void:
-	var picker := FileDialog.new()
-	picker.access = FileDialog.ACCESS_FILESYSTEM
-	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	picker.filters = PackedStringArray(["*.json ; ComfyUI API workflow"])
-	add_child(picker)
-	picker.file_selected.connect(func(path: String) -> void:
+	assist.file_chooser.call("Choose a ComfyUI workflow", "*.json ; ComfyUI API workflow", FileDialog.FILE_MODE_OPEN_FILE, func(path: String) -> void:
 		var input := Artwork.read_local(path, Comfy.MAX_WORKFLOW)
 		var decoded: Variant = JSON.parse_string(input.bytes.get_string_from_utf8()) if input.has("bytes") else null
 		if not decoded is Dictionary:
@@ -217,7 +212,4 @@ func _choose_workflow(text_node: LineEdit) -> void:
 				if decoded[id] is Dictionary and decoded[id].get("class_type") == "CLIPTextEncode":
 					text_node.text = id
 					break
-		picker.queue_free()
-	)
-	picker.canceled.connect(picker.queue_free)
-	picker.popup_centered_clamped(Vector2i(620, 430))
+	, "", self, {"private": true})

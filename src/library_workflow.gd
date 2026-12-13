@@ -398,19 +398,7 @@ func _register(paths: Array) -> void:
 
 
 func _folder(title: String, callback: Callable) -> void:
-	var picker := FileDialog.new()
-	picker.title = title
-	picker.access = FileDialog.ACCESS_FILESYSTEM
-	picker.file_mode = FileDialog.FILE_MODE_OPEN_DIR
-	studio.add_child(picker)
-	picker.current_dir = export_folder if not export_folder.is_empty() else studio._folder
-	picker.dir_selected.connect(func(path: String) -> void:
-		picker.hide()
-		picker.queue_free()
-		callback.call(path)
-	)
-	picker.canceled.connect(picker.queue_free)
-	picker.popup_centered_clamped(Vector2i(765, 505))
+	studio._choose_file(title, "", FileDialog.FILE_MODE_OPEN_DIR, callback, "", null, {"start": export_folder if title == "Choose a folder for finished artwork" else ""})
 
 
 func _form(title: String, okay: String, make: Callable, height := 450) -> ConfirmationDialog:

@@ -4,7 +4,11 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract **Pixel Art Studio 1.8.1 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.8.1 verification report](docs/v181-preparation-completion.md).
+Extract **Pixel Art Studio 1.8.2 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.8.2 file browser report](docs/v182-file-browser-completion.md).
+
+## Save and open by picture
+
+Use **File → Open saved work** or **Ctrl+O** from any studio. First save and **Save As** use the same thumbnail grid, places, search and preview. Check the full destination below the name. If another file has that name, **Keep both** makes a numbered copy. **Ctrl+S** updates a named file. **Ctrl+Shift+S** lets you choose a different location or name. [Saving and finding artwork](docs/equipment-and-gallery.md#save-by-picture)
 
 ## Prepare a character for animation
 
@@ -12,7 +16,7 @@ Choose **Original Character → Animation-ready** for a new layered character. F
 
 ## Find a picture or dress a character
 
-Choose **Open saved work** to browse pictures in ordinary folders, your library, projects or collections. Select an animation and press **Play**. Switch to **By filename…** whenever you know the name.
+Choose **Open saved work** to browse pictures in ordinary folders, your library, projects or collections. Select an animation and press **Play**. Choose **By filename…** to enter a name or path in the browser.
 
 Choose **Fit to character → Prepare equipment for reuse** to start with a practice character or your own movable drawing. Compare a proposed outfit with the original, correct the fit and save an independent copy. Capture poses in Anatomy & Pose Studio to try another outfit on the same movement later. Automatic movement needs matching joints and artwork for the chosen view. [Picture guide and fitting steps](docs/equipment-and-gallery.md) · [Editable formats](docs/anatomy-formats.md) · [Separate export layers](docs/artwork-export-formats.md)
 
@@ -144,6 +148,25 @@ Open **Artwork Library** or choose **Find my artwork** from Welcome. Saved artwo
 2. Search by name or tags. Use **Filters** for details such as source, artwork type, size, and date added. Select several items and choose **Compare selected** to see them side-by-side.
 3. Choose **Export selected** or **File → Prepare artwork for export** in a creation studio. Choose the files, destination, sizes, and profile. Review the names before writing. PNG and lossless WebP preserve clear areas. JPEG uses your chosen background. Godot and Phaser animation profiles include timing and frame metadata. The Atlas-ready profile writes a documented folder for an independent reader. [Export formats and engine examples](docs/artwork-export-formats.md)
 4. Use **Move & back up** to save a portable project or confirm a backup. Copy the package to another computer, then select **Import artwork package** or **Restore a backup**. Review the contents and choose a separate library or add independent copies. [Package format and transfer guide](docs/portable-artwork-packages.md)
+
+## Verify the thumbnail browser
+
+Run the following from the repository root on Windows. Only the restart check reuses a home within its pair. Each run makes its own synthetic files. The test refuses to start in an existing Artwork folder. Check the printed failure count and the exit code.
+
+```powershell
+foreach ($size in @('980x685','1440x900')) {
+    $run = "$pwd/build/files-$size-$([guid]::NewGuid())"
+    New-Item -ItemType Directory -Path $run | Out-Null
+    $engine = '.\.tools\Godot_v4.5.2-stable_win64_console.exe'
+    $options = @('--path', '.', '--resolution', $size, '--script', 'res://tests/v182_files.gd', '--', '--testing-profile', '--artwork-home', "$run/home", '--receipt', $run)
+    & $engine @options
+    if ($LASTEXITCODE -ne 0) { throw 'Check the file test log.' }
+    & $engine @options --reopen
+    if ($LASTEXITCODE -ne 0) { throw 'Check the restart test log.' }
+    & $engine --path . --resolution $size --script res://tests/v182_save_as.gd -- --testing-profile --artwork-home "$run/other-studios"
+    if ($LASTEXITCODE -ne 0) { throw 'Check the other studios.' }
+}
+```
 
 ## Verify preparation and repair
 

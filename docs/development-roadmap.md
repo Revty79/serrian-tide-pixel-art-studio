@@ -1,6 +1,6 @@
 ﻿# Development roadmap
 
-The ten completed V1 passes established the core workflows. **V1.8.1 is ready for continued owner testing.** Further refinements depend on that review and separate authorization. [V1.6 character continuity](v2-character-continuity.md) · [V1.7 Anatomy & Pose](v17-anatomy-completion.md) · [V1.8 fitting and gallery](v18-fitting-completion.md)
+The ten completed V1 passes established the core workflows. **[V1.8.2](v182-file-browser-completion.md) is ready for continued owner testing.** This file-handling refinement follows the guided preparation and repair release. Further refinements depend on that review and separate authorization. [V1.6 character continuity](v2-character-continuity.md) · [V1.7 Anatomy & Pose](v17-anatomy-completion.md) · [V1.8 fitting and gallery](v18-fitting-completion.md)
 
 ## Guided preparation and repair
 

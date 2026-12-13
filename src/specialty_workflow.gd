@@ -130,7 +130,7 @@ func save(force := false, proceed := Callable()) -> void:
 	if not force and not project.path.is_empty():
 		_save_to(project.path, proceed)
 	else:
-		studio._choose_file("Save an editable collection", FILTER, FileDialog.FILE_MODE_SAVE_FILE, _save_to.bind(proceed), studio._file_stem(project.name) + "." + Project.EXTENSION)
+		studio._choose_file("Save an editable collection", FILTER, FileDialog.FILE_MODE_SAVE_FILE, _save_to.bind(proceed), studio._file_stem(project.name) + "." + Project.EXTENSION, null, {"current": project.path, "protected": [project.protected_path]})
 
 
 func _save_to(path: String, proceed: Callable = Callable()) -> void:
@@ -1437,7 +1437,7 @@ func _export(value: String) -> void:
 				if target == Vector2i.ZERO and not chosen.panel.is_empty():
 					outputs.append(path.get_basename() + ".regions.json")
 				_publish(outputs, Export.panel.bind(path, chosen, target))
-			, studio._file_stem(row.name) + ("-resized" if target != Vector2i.ZERO else "") + ".png")
+			, studio._file_stem(row.name) + ("-resized" if target != Vector2i.ZERO else "") + ".png", null, {"preview": studio.Browser.drawing_preview(chosen.art.restore(chosen.size, false)), "protected": _protected_sources})
 		"export_sections", "export_layout":
 			var full := value == "export_sections"
 			var selected := view.selected_ids()
@@ -1474,7 +1474,7 @@ func _sheet_export() -> void:
 					notify("Use the .png file ending for the sheets.", true)
 					return
 				_publish(Export.tile_sheet_paths(path, rows.size(), plan), Export.tiles.bind(path, rows, extent, plan))
-			, studio._file_stem(project.name) + "-tiles.png")
+			, studio._file_stem(project.name) + "-tiles.png", null, {"preview": studio.Browser.drawing_preview(rows[0].art.restore(rows[0].size, false))})
 			return true
 	)
 

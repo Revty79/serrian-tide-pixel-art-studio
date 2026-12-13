@@ -86,7 +86,11 @@ func _library_action(name: String, id: String) -> void:
 			if item.is_empty():
 				return
 			var ext := Library.PIECE_EXT if item.asset.kind == "piece" else Library.ASSEMBLY_EXT
-			studio._choose_file("Save a portable copy", "*.%s ; Editable reusable artwork" % ext, FileDialog.FILE_MODE_SAVE_FILE, _export_portable.bind(id), studio._file_stem(item.asset.name) + "." + ext)
+			var opened := library.open(id)
+			if opened.has("error"):
+				_report("Could not open artwork", opened.error)
+				return
+			studio._choose_file("Save a portable copy", "*.%s ; Editable reusable artwork" % ext, FileDialog.FILE_MODE_SAVE_FILE, _export_portable.bind(id), studio._file_stem(item.asset.name) + "." + ext, null, {"preview": studio.Browser.drawing_preview(opened.document)})
 		"png": _export_png(id)
 		"open", "variation":
 			studio._protect_changes(_open_saved.bind(id, name == "variation"))
@@ -312,6 +316,7 @@ func _export_portable(path: String, id: String) -> void:
 	if not issue.is_empty():
 		_report("Could not save a portable copy", issue)
 	else:
+		studio._remember(path, path.get_file().get_basename(), "Drawing")
 		view._help.text = "Portable copy saved. Open it on another computer to keep editing."
 
 
@@ -323,7 +328,7 @@ func _export_png(id: String) -> void:
 	var drawing: Artwork = loaded.document
 	studio._write_finished_image("Save reusable artwork as PNG", drawing.asset.name, "", func() -> Image: return drawing.composite(), func() -> void:
 		view._help.text = "Finished picture saved with clear areas preserved."
-	)
+	, drawing.protected_images, studio.Browser.drawing_preview(drawing))
 
 
 func _import_portable(path: String, separate := false) -> void:

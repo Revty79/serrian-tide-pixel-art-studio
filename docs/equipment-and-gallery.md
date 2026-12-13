@@ -2,11 +2,27 @@
 
 ## Choose by picture
 
-1. Use **Open saved work**, **Import a picture**, or a workspace's artwork chooser. The gallery shows the kinds of files that action can use. To find an animation when approving a still picture, return to Welcome and use **Open saved work**.
+1. Use **Open saved work**, **Import a picture**, or a workspace's artwork chooser. The gallery shows the kinds of files that action can use. Use **File → Open saved work** or **Ctrl+O** for the full range of artwork, including animations.
 2. Click a folder, type a folder location and press Enter, or use **Places & projects** to go to a drive, the Artwork Library, a project, a collection, reusable artwork, Favorites or Recent artwork. Your pictures can stay where they are. **Artwork** returns to the default folder. Use **Up**, **Back**, **Forward** and **Refresh** to navigate.
 3. Search the current location by name, narrow the type, change the sort order or switch between **Grid** and **List**. Small, medium and large change the preview size only. Choose **Favorite folder** to pin the location. **Favorite** keeps a shortcut to a single file. These shortcuts are local. Library favorites also appear here.
 4. Select a picture. The squares behind it mean the area is clear. Choose **1:1** to inspect original pixels where available. Scroll over the picture to zoom or drag to pan. **Fit** shows the full picture. **Play** previews a saved movement or supported GIF. Check the view, timing and file location below the picture. Use **Open selected** to confirm. A multi-file chooser lets you toggle several items on the same page.
-5. **By filename…** opens the standard picker. A file icon can mean no preview is available. Refresh if a file moved. For a very large file use its usual workspace. A pose without artwork needs a matching movable drawing.
+5. **By filename…** focuses the name or location field in this window. Type the name or paste a full path, then press Enter to locate the file. A file icon can mean no preview is available. Refresh if a file moved. For a very large file use its usual workspace. A pose without artwork needs a matching movable drawing.
+
+## Save by picture
+
+1. Press **Ctrl+S** for a new drawing or choose **File → Save drawing as…** for a separate copy. For a character or animation use the corresponding Save As command. **Ctrl+Shift+S** opens Save As. Once work has a file, ordinary **Save** updates it.
+2. Choose a folder in the same thumbnail grid you use to open pictures. **New folder** creates a folder and enters it. **Places & projects** includes Desktop, Documents, Pictures and Downloads. If you find a picture in Recent artwork or Favorites, select it and use **Show in folder** to save alongside it.
+3. Check **Your work**, enter a **File name** and read the destination below. The studio adds the file ending. Select another thumbnail for a closer look. A matching file type also fills in its name, so check the name again. **My preview** returns to your work.
+4. Choose **Save**. If you see an existing file with that name, **Keep both** saves a numbered copy. **Cancel** returns to the browser. **Replace existing** removes the earlier contents. Protected originals and files that require separate copies cannot be replaced here.
+5. Use **File → Open saved work** to return to the most recent artwork folder. For a different folder, use **Places & projects → Recent artwork**. The name on the Welcome shortcut matches the saved filename. A shortcut points to the file on disk. Moving that file can break the shortcut.
+
+In **Anatomy & Pose Studio**, choose **Save movable drawing as…** to keep a new pose in an editable character. Choose **Save captured movement as…** for the animation. Opening a saved animation brings back its timeline. **Make this character movable** can still use a single frame as starting artwork.
+
+**Save finished image** writes a picture that other programs can display. Save your editable drawing as well to keep its layers. For an export that makes several files, review the list of names in the export tool. The destination chooser lets you inspect the folder before you use it.
+
+![Save by picture with the current artwork and destination](screenshots/v182-files/save.png)
+
+![Compare the two pictures before choosing Keep both](screenshots/v182-files/keep-both.png)
 
 ## Fit one item
 

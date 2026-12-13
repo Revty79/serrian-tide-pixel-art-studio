@@ -1,6 +1,7 @@
 extends Control
 
 const Fitting = preload("res://src/fitting_room.gd")
+const RecentArtwork = preload("res://src/recent_artwork.gd")
 const Browser = preload("res://src/artwork_browser.gd")
 const Artwork = preload("res://src/artwork.gd")
 const Demo = preload("res://src/demo_art.gd")
@@ -73,7 +74,7 @@ var _folder := ""
 var _artwork_folder := ""
 var _recent: Array[Dictionary] = []
 var approved_sources := {}
-var _recent_list: VBoxContainer
+var _recent_list: RecentArtwork
 var _tips := true
 var _file_menu: PopupMenu
 var _file_actions: Array[String] = []
@@ -136,6 +137,7 @@ func _ready() -> void:
 	_construction.action_requested.connect(_request_original)
 	_assisted = AssistedView.new()
 	_assisted.name = "CreateArtwork"
+	_assisted.file_chooser = _choose_file
 	_assisted.theme = theme
 	_assisted.history_directory = creation_history_path
 	_assisted.offline_directory = offline_ai_path
@@ -239,9 +241,20 @@ func _configure_data_home() -> bool:
 
 
 func _artwork_locations() -> Dictionary:
-	var saved := document.path if document else ""
+	var saved := document.path if document and _drawing_workspace() else ""
 	if _animation and _workspace in ["Animation Studio", "Character Production"] and _animation.view.project:
 		saved = _animation.view.project.path
+	elif _workspace == Anatomy.WORKSPACE:
+		if _anatomy.mode == 1 and _anatomy.flat:
+			saved = _anatomy.flat.path
+		elif _anatomy.mode == 0 and _anatomy.project:
+			saved = _anatomy.project.path
+	elif _workspace == "Original Character" and construction:
+		saved = construction.path
+	elif _workspace == "Fashion Studio" and not _fashion_custom and character:
+		saved = character.path
+	elif SpecialtyView.GOALS.has(_workspace) and _specialty.project:
+		saved = _specialty.project.path
 	return {"data": personal_folder if not personal_folder.is_empty() else OS.get_user_data_dir(), "artwork": _artwork_folder,
 		"saved": saved.get_base_dir() if not saved.is_empty() else _artwork_folder,
 		"profile": "Academy practice" if practice_session else ("Isolated testing" if _testing_profile else ("Custom artwork home" if not personal_folder.is_empty() else "Personal artwork"))}
@@ -405,8 +418,22 @@ func _populate_file_menu() -> void:
 			["Save creation as…", "save_as"], ["Save finished picture", "export"],
 			["Make a variation", "duplicate"], ["Make a drawing copy", "draw"],
 		]
-	elif _workspace != "Draw Artwork":
-		options[1] = ["Open saved work", "open_any"]
+	elif _workspace == Anatomy.WORKSPACE:
+		options = [["New character", "new"], ["Open a character or artwork", "open"]]
+		if _anatomy.mode == 0 or _anatomy.flat:
+			var subject := "movable drawing" if _anatomy.mode == 1 else "3D character"
+			options.append(["Save " + subject, "save"])
+			options.append(["Save " + subject + " as…", "save_as"])
+		if _anatomy.take:
+			options.append(["Save captured movement", "save_take"])
+			options.append(["Save captured movement as…", "save_take_as"])
+			options.append(["Open movement in Animation Studio", "export"])
+	elif _workspace == "Artwork Library":
+		options = [["Add artwork to library", "open"], ["New project", "new"]]
+	elif not _drawing_workspace():
+		options = [["New drawing", "new"], ["Import a picture", "import"]]
+	if not options.any(func(item): return item[1] == "open_any"):
+		options.insert(0, ["Open saved work", "open_any"])
 	if _workspace in ["Draw Artwork", "Animation Studio", "Character Production", "Original Character", "Fashion Studio"] or SpecialtyView.GOALS.has(_workspace):
 		options.append(["Prepare artwork for export…", "unified_export"])
 	options.append(["Artwork and app folders…", "artwork_folders"])
@@ -496,7 +523,7 @@ func _build_welcome(parent: Node) -> void:
 	var fashion := UI.button("Fashion Studio", "Dress and customize a character using available artwork.", _show_workspace.bind("Fashion Studio"), "ghost")
 	fashion.name = "WelcomeCharacter"
 	files.add_child(fashion)
-	files.add_child(UI.button("Open saved work", "Open a saved drawing or character.", _request.bind("open_any"), "ghost", "folder"))
+	files.add_child(UI.button("Open saved work", "Browse saved artwork, characters and animations by picture.", _request.bind("open_any"), "ghost", "folder"))
 	var picture_actions := HFlowContainer.new()
 	picture_actions.add_theme_constant_override("h_separation", 6)
 	intro.add_child(picture_actions)
@@ -523,7 +550,9 @@ func _build_welcome(parent: Node) -> void:
 	var recent := UI.panel(UI.PANEL, 10)
 	recent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cards.add_child(recent)
-	_recent_list = UI.column(UI.margin(recent, 13, 10, 13, 10), 3)
+	_recent_list = RecentArtwork.new()
+	_recent_list.add_theme_constant_override("separation", 3)
+	UI.margin(recent, 13, 10, 13, 10).add_child(_recent_list)
 	_refresh_recent()
 	_welcome_card(cards, "Pixel Art Academy", "Try lessons on drawing, color, animation, and preparing artwork to share.", "Explore the Academy", func() -> void: _learning.open_academy())
 	welcome.add_child(UI.label("Start with a creative goal", 18, UI.TEXT, "heading"))
@@ -1024,47 +1053,57 @@ func _sample_size(target: Vector2i, stretch: bool, alignment: Vector2i) -> Image
 	return image
 
 
-func _choose_file(heading: String, filter: String, mode: FileDialog.FileMode, handle: Callable, suggested := "", parent: Node = null) -> void:
-	if not parent:
-		parent = self
-	if mode in [FileDialog.FILE_MODE_OPEN_FILE, FileDialog.FILE_MODE_OPEN_FILES] and not Browser.extensions(filter).is_empty():
-		Browser.new().present(self, heading, filter, mode == FileDialog.FILE_MODE_OPEN_FILES, handle, parent)
-		return
-	_standard_picker(heading, filter, mode, handle, suggested, parent)
+func _choose_file(heading: String, filter: String, mode: FileDialog.FileMode, handle: Callable, suggested := "", parent: Node = null, settings := {}) -> void:
+	var options := settings.duplicate()
+	options.mode = mode
+	options.suggested = suggested
+	if mode == FileDialog.FILE_MODE_SAVE_FILE:
+		options.help = suggested.get_extension() in ["png", "gif"]
+		if not options.has("preview"):
+			options.preview = _save_preview(suggested.get_extension())
+		if not options.has("protected") and _drawing_workspace() and document:
+			var originals := document.protected_images.duplicate()
+			originals.append(document.protected_path)
+			options.protected = originals
+		var current: String = settings.get("current", "")
+		if current.is_absolute_path() and current.get_extension().to_lower() == suggested.get_extension().to_lower():
+			options.start = current.get_base_dir()
+			options.suggested = current.get_file()
+		if suggested.get_extension() in ["pixelfit", "pixelpack", "pixelbackup"]:
+			options.new_only = true
+	var browser := Browser.new()
+	if options.has("node_name"):
+		browser.name = options.node_name
+	browser.present(self, heading, filter, mode == FileDialog.FILE_MODE_OPEN_FILES, handle, parent if parent else self, options)
 
 
-func _standard_picker(heading: String, filter: String, mode: FileDialog.FileMode, handle: Callable, suggested: String, parent: Node, start := "") -> void:
-	var picker := FileDialog.new()
-	picker.access = FileDialog.ACCESS_FILESYSTEM
-	picker.file_mode = mode
-	picker.filters = filter.split("\n", false)
-	picker.title = heading
-	parent.add_child(picker)
-	if mode == FileDialog.FILE_MODE_SAVE_FILE and ("finished" in heading.to_lower() or "animated" in heading.to_lower() or "sheet" in heading.to_lower()):
-		picker.add_button("Export help", true, "export_help")
-		picker.custom_action.connect(func(_action: StringName) -> void: _learning.help_window("Export", picker))
-	if practice_session:
-		picker.root_subfolder = personal_folder
-	if DirAccess.dir_exists_absolute(start if start != "" else _folder):
-		picker.current_dir = start if start != "" else _folder
-	if not suggested.is_empty():
-		picker.current_file = suggested
-	var selected := func(file_path: String) -> void:
-		_folder = file_path if mode == FileDialog.FILE_MODE_OPEN_DIR else file_path.get_base_dir()
-		picker.hide()
-		picker.queue_free()
-		handle.call(file_path)
-	if mode == FileDialog.FILE_MODE_OPEN_DIR:
-		picker.dir_selected.connect(selected)
-	elif mode == FileDialog.FILE_MODE_OPEN_FILES:
-		picker.files_selected.connect(func(paths):
-			picker.hide()
-			picker.queue_free()
-			handle.call(paths))
-	else:
-		picker.file_selected.connect(selected)
-	picker.canceled.connect(picker.queue_free)
-	picker.popup_centered_clamped(Vector2i(770, 510))
+func _save_preview(ext: String) -> Image:
+	# Only use the artwork that belongs to the active operation.
+	if ext in ["pixelbackup", "pixelpack", "json", "pixelskeleton", "pixelpose"]:
+		return null
+	if ext == "pixelbuild" and construction:
+		return Browser.drawing_preview(construction.to_artwork())
+	if ext == "pixelcharacter" and character:
+		return _character.preview_image()
+	if ext == "pixelrig" and _anatomy.flat:
+		return Browser.drawing_preview(_anatomy.flat.pose_image(_anatomy.flat.state.pose))
+	if ext in ["pixelanatomy", "pixelappearance"]:
+		if _anatomy._last_token.get("state") == _anatomy.project.state and not _anatomy._last_token.get("study", true) and not _anatomy.study:
+			return _anatomy._last_picture
+		return null
+	if _workspace == "Sprite Guide":
+		return Browser.drawing_preview(_sprite.drawing)
+	if _workspace == "Original Character" and construction:
+		return Browser.drawing_preview(construction.to_artwork())
+	if _workspace == "Fashion Studio" and not _fashion_custom and character:
+		return _character.preview_image()
+	if _workspace in ["Animation Studio", "Character Production"] and _animation.view.project:
+		return Browser.motion_preview(_animation.view.project)
+	if SpecialtyView.GOALS.has(_workspace) and _specialty.project:
+		return Browser.Files.image({"collection": _specialty.project}, 360)
+	if _drawing_workspace():
+		return Browser.drawing_preview(document)
+	return null
 
 
 func _open_project_dialog() -> void:
@@ -1078,6 +1117,8 @@ func _open_drawing(file_path: String) -> void:
 		return
 	var opened: Artwork = result.document
 	_install_document(opened, "Fashion Studio" if opened.asset.get("kind") == "character" else "Draw Artwork")
+	if document != opened:
+		return
 	if not document.asset.is_empty():
 		document.title = document.asset.name
 		_editor._refresh_layers(false)
@@ -1086,7 +1127,7 @@ func _open_drawing(file_path: String) -> void:
 
 
 func _open_any_dialog() -> void:
-	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER + "\n" + Components.PORTABLE_FILTER + "\n" + AnimationWorkflow.FILTER + "\n" + Specialty.FILTER + "\n" + AnatomyFile.FILTER + "\n" + MovableDrawing.FILTER + "\n*.png,*.jpg,*.jpeg,*.webp,*.gif,*.pixelpose,*.pixelfit ; Pictures and poses", FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path)
+	_choose_file("Open saved work", ART_FILTER + "\n" + CHARACTER_FILTER + "\n" + CONSTRUCTION_FILTER + "\n" + Components.PORTABLE_FILTER + "\n" + AnimationWorkflow.FILTER + "\n" + Specialty.FILTER + "\n" + AnatomyFile.FILTER + "\n" + MovableDrawing.FILTER + "\n*.png,*.jpg,*.jpeg,*.webp,*.gif,*.pixelpose,*.pixelfit ; Pictures and poses", FileDialog.FILE_MODE_OPEN_FILE, _open_saved_path, "", null, {"last_artwork": true})
 
 
 func _open_saved_path(file_path: String) -> void:
@@ -1143,7 +1184,7 @@ func _save(force_picker := false, proceed := Callable()) -> void:
 	if not document.asset.is_empty():
 		extension = Library.PIECE_EXT if document.asset.kind == "piece" else Library.ASSEMBLY_EXT
 	_choose_file("Save editable artwork", ART_FILTER + "\n" + Components.PORTABLE_FILTER, FileDialog.FILE_MODE_SAVE_FILE,
-		_save_to.bind(proceed), _file_stem(document.title) + "." + extension)
+		_save_to.bind(proceed), _file_stem(document.title) + "." + extension, null, {"current": document.path})
 
 
 func _save_to(file_path: String, proceed: Callable) -> void:
@@ -1278,7 +1319,7 @@ func _save_original(force_picker := false, proceed := Callable()) -> void:
 		_save_original_to(construction.path, proceed)
 		return
 	_choose_file("Save original character", CONSTRUCTION_FILTER, FileDialog.FILE_MODE_SAVE_FILE,
-		_save_original_to.bind(proceed), _file_stem(construction.title()) + "." + Construction.EXTENSION)
+		_save_original_to.bind(proceed), _file_stem(construction.title()) + "." + Construction.EXTENSION, null, {"current": construction.path, "protected": [construction.protected_path]})
 
 
 func _save_original_to(file_path: String, proceed: Callable) -> void:
@@ -1359,7 +1400,7 @@ func _save_character(force_picker := false, proceed := Callable()) -> void:
 		_save_character_to(character.path, proceed)
 		return
 	_choose_file("Save an editable character", CHARACTER_FILTER, FileDialog.FILE_MODE_SAVE_FILE,
-		_save_character_to.bind(proceed), _file_stem(character.title()) + "." + CharacterProfile.EXTENSION)
+		_save_character_to.bind(proceed), _file_stem(character.title()) + "." + CharacterProfile.EXTENSION, null, {"current": character.path, "protected": [character.protected_path]})
 
 
 func _save_character_to(file_path: String, proceed: Callable) -> void:
@@ -1380,7 +1421,7 @@ func _save_character_to(file_path: String, proceed: Callable) -> void:
 		proceed.call()
 
 
-func _write_finished_image(heading: String, title: String, protected_path: String, render: Callable, done: Callable, protected_images: Array[String] = []) -> void:
+func _write_finished_image(heading: String, title: String, protected_path: String, render: Callable, done: Callable, protected_images: Array[String] = [], preview: Image = null) -> void:
 	_choose_file(heading, PNG_FILTER, FileDialog.FILE_MODE_SAVE_FILE,
 		func(file_path: String) -> void:
 			if file_path.get_extension().to_lower() != "png":
@@ -1396,9 +1437,10 @@ func _write_finished_image(heading: String, title: String, protected_path: Strin
 				_report_problem("Could not save finished image", "Choose a folder with enough space. If this file is open in another app, close it and try again.", error_string(error))
 				return
 			_last_export = file_path
+			Browser.remember_artwork(_artwork_locations().data, file_path)
 			_learning.record_action("export")
 			done.call()
-	, _file_stem(title) + "-finished.png")
+	, _file_stem(title) + "-finished.png", null, {"preview": preview if preview else _save_preview("png"), "protected": [protected_path] + protected_images})
 
 
 func _load_preferences() -> void:
@@ -1416,7 +1458,7 @@ func _load_preferences() -> void:
 		for entry in recent:
 			if _recent.size() >= 5:
 				break
-			if entry is Dictionary and entry.get("path") is String and entry.get("title") is String and entry.get("kind") in ["Drawing", "Character", "Original character", "Animation"]:
+			if entry is Dictionary and entry.get("path") is String and entry.get("title") is String and entry.get("kind") in ["Drawing", "Character", "Original character", "Animation", "Movable drawing", "3D character", "Equipment", "Body pose", "Collection"]:
 				_recent.append(entry)
 
 
@@ -1433,6 +1475,9 @@ func _save_preferences() -> void:
 
 
 func _remember(file_path: String, title: String, kind: String) -> void:
+	if not preferences_path.is_empty() and file_path.is_absolute_path():
+		_folder = file_path.get_base_dir()
+		Browser.remember_artwork(_artwork_locations().data, file_path)
 	if _library and (not preferences_path.is_empty() or artwork_library_path != "user://artwork-index"):
 		_library.remember(file_path, title)
 	_recent = _recent.filter(func(entry: Dictionary) -> bool: return not _same_path(file_path, entry.path))
@@ -1582,6 +1627,7 @@ func _close_practice() -> void:
 
 
 func _refresh_recent() -> void:
+	_recent_list.reset()
 	for child in _recent_list.get_children():
 		_recent_list.remove_child(child)
 		child.queue_free()
@@ -1590,10 +1636,10 @@ func _refresh_recent() -> void:
 		_recent_list.add_child(UI.wrapped("Drawings, characters, and animations will appear here after you open or save them.", 13))
 		return
 	for entry in _recent:
-		var button := UI.button("%s · %s" % [entry.title, entry.kind], "Open this %s." % entry.kind.to_lower(), _open_recent.bind(entry.path), "ghost", "file")
+		var button := UI.button("%s · %s" % [entry.path.get_file().get_basename(), entry.kind], entry.title + "\n" + entry.path, _open_recent.bind(entry.path), "ghost", "file")
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_recent_list.add_child(button)
+		_recent_list.add_shortcut(button, entry.path)
 
 
 func _open_recent(file_path: String) -> void:
@@ -1674,7 +1720,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_command_or_control_pressed():
 		match event.keycode:
 			KEY_N: _workspace_action("new")
-			KEY_O: _workspace_action("open" if _workspace != "Welcome" else "open_any")
+			KEY_O: _workspace_action("open_any")
 			KEY_S: _workspace_action("save_as" if event.shift_pressed else "save")
 			KEY_Z:
 				if _workspace == Anatomy.WORKSPACE:
@@ -1738,6 +1784,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _workspace_action(action: String) -> void:
+	if action == "open_any":
+		_open_any_dialog()
+		return
 	if action == "artwork_folders":
 		_show_artwork_locations()
 		return
@@ -1747,18 +1796,22 @@ func _workspace_action(action: String) -> void:
 			return
 		_library.export_from(_workspace)
 		return
-	if _workspace == "Artwork Library" and action in ["open", "open_any", "new"]:
-		_library.action("add" if action in ["open", "open_any"] else "project")
+	if action in ["save", "save_as"] and not _drawing_workspace() and _workspace not in [Anatomy.WORKSPACE, "Animation Studio", "Character Production", "Fashion Studio", "Original Character"] and not SpecialtyView.GOALS.has(_workspace):
+		_report_problem("Choose what to save", "Open your drawing, character or animation first. You can save it from the File menu there.")
+		return
+	if _workspace == "Artwork Library" and action in ["open", "new"]:
+		_library.action("add" if action == "open" else "project")
 		return
 	if _workspace == Anatomy.WORKSPACE:
 		match action:
 			"new": _anatomy.new_work()
-			"open", "open_any": _anatomy.open_picker()
-			"save", "save_as": _anatomy.save()
+			"open": _anatomy.open_picker()
+			"save", "save_as": _anatomy.save(action == "save_as")
+			"save_take", "save_take_as": _anatomy._save_take(Callable(), action == "save_take_as")
 			"export": _anatomy.open_take("open")
 	elif _workspace in ["Animation Studio", "Character Production"]:
 		_animation.action(action)
-	elif SpecialtyView.GOALS.has(_workspace) and action != "open_any":
+	elif SpecialtyView.GOALS.has(_workspace):
 		_specialty.action(action)
 	elif _workspace == "Fashion Studio" and not _fashion_custom:
 		_request_character(action)

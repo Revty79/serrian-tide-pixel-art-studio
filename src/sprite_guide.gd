@@ -125,7 +125,7 @@ func _save_preparation(proceed: Callable) -> void:
 		studio._remember(path, drawing.title, "Drawing")
 		draft_changed = false
 		proceed.call()
-	, studio._file_stem(drawing.title) + "-prepared.pixelstudio")
+	, studio._file_stem(drawing.title) + "-prepared.pixelstudio", null, {"preview": studio.Browser.drawing_preview(drawing), "protected": [source_path] + drawing.protected_images})
 
 
 func _install_source(source: Artwork) -> void:

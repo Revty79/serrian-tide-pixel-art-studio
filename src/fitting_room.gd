@@ -743,7 +743,7 @@ func _save(outfit: bool) -> void:
 				return
 			studio._remember(path, path.get_file().get_basename(), "Equipment")
 			status.text = "Saved a reusable copy in " + path.get_base_dir()
-	, studio._file_stem(name_suggestion) + ".pixelfit", self)
+	, studio._file_stem(name_suggestion) + ".pixelfit", self, {"preview": after.image if outfit else Fit.picture(items[0].views.values()[0])})
 
 
 func _save_rig() -> void:
@@ -754,7 +754,7 @@ func _save_rig() -> void:
 				return
 			studio._remember(path, rig.title(), "Movable drawing")
 			status.text = "Saved a separate fitted character in " + path.get_base_dir()
-	, studio._file_stem(rig.title()) + "-fitted.pixelrig", self)
+	, studio._file_stem(rig.title()) + "-fitted.pixelrig", self, {"preview": after.image, "new_only": true})
 
 
 func _accept() -> void:

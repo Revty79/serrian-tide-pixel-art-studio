@@ -9,6 +9,7 @@ signal model_selected(id: String)
 signal test_requested(id: String)
 signal help_requested(parent: Node)
 
+var file_chooser: Callable
 var install: Installation
 var _computer: Label
 var _availability: Label
@@ -187,25 +188,14 @@ func _choose_existing() -> void:
 	var device := _backend_id()
 	var model := Catalog.model_package(id)
 	var runtime := Catalog.runtime_package(device)
-	var picker := FileDialog.new()
-	picker.name = "OfflinePackagePicker"
-	picker.title = "Choose a downloaded offline package"
-	picker.theme = theme
-	picker.access = FileDialog.ACCESS_FILESYSTEM
-	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	picker.filters = PackedStringArray(["*.safetensors, *.gguf, *.zip ; Model or processing package"])
-	picker.file_selected.connect(func(path: String) -> void:
-		picker.queue_free()
+	file_chooser.call("Choose a downloaded offline package", "*.safetensors, *.gguf, *.zip ; Model or processing package", FileDialog.FILE_MODE_OPEN_FILE, func(path: String) -> void:
 		if path.get_extension().to_lower() in ["safetensors", "gguf"]:
 			install.import_verified_package(path, model)
 		elif path.get_extension().to_lower() == "zip":
 			install.import_verified_package(path, runtime)
 		else:
 			_status.text = "Choose the model or processing package for these settings."
-	)
-	picker.canceled.connect(picker.queue_free)
-	add_child(picker)
-	picker.popup_centered(Vector2i(700, 435))
+	, "", self, {"private": true, "node_name": "OfflinePackagePicker"})
 
 
 func _confirm_remove(runtime: bool) -> void:

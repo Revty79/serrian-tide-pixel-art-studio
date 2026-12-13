@@ -250,6 +250,9 @@ func save_providers() -> void:
 		provider_preferences.save(history_directory.path_join("providers.cfg"))
 
 
+var file_chooser: Callable
+
+
 func manage_providers() -> void:
 	var panel := ProviderPanel.new()
 	panel.assist = self
@@ -1964,6 +1967,7 @@ func _open_offline_setup() -> void:
 		return
 	var setup := OfflineSetup.new()
 	setup.install = offline_install
+	setup.file_chooser = file_chooser
 	setup.help_requested.connect(func(parent: Node) -> void: help_requested.emit("Offline AI setup", parent))
 	setup.model_selected.connect(_select_offline_model)
 	setup.test_requested.connect(_test_offline_model)

@@ -7,13 +7,14 @@ const Model = preload("res://src/anatomy_project.gd")
 const Motion = preload("res://src/animation_project.gd")
 const Pixels = preload("res://src/specialty_pixels.gd")
 const Details = preload("res://src/component_details.gd")
+const ATTACHMENTS := {"pixelpack": "Artwork package", "pixelbackup": "Backup", "json": "Settings or layout", "gguf": "Model", "safetensors": "Model", "zip": "Archive"}
 const TYPES := {"gif": "Animated GIF", "pixelskeleton": "Skeleton", "pixelappearance": "Appearance", "pixelfit": "Equipment or outfit"}
 const LARGE := 64 * 1024 * 1024
 
 
 static func kind(path: String) -> String:
 	var ext := Files.extension(path)
-	return TYPES.get(ext, Files.TYPE.get(ext, "Artwork"))
+	return TYPES.get(ext, ATTACHMENTS.get(ext, Files.TYPE.get(ext, "Artwork")))
 
 
 static func stamp(path: String) -> String:
@@ -48,6 +49,8 @@ static func load_picture(path: String, detail: bool, guard: RefCounted) -> Dicti
 	var file := FileAccess.open(path, FileAccess.READ)
 	if not file:
 		return {"error": "This file moved or is unavailable. Refresh or choose another file."}
+	if ATTACHMENTS.has(ext):
+		return {"notes": "%s · %s\nThis file has no picture preview." % [kind(path), String.humanize_size(file.get_length())]}
 	if file.get_length() > LARGE:
 		return {"error": "Preview skipped for a file over 64 MiB. Open it in its workspace to check it."}
 	var limit := 0 if detail else 160
