@@ -142,6 +142,8 @@ var _extra_result_rows: Array[Control] = []
 var _choose_more: Button
 var _variation: Button
 var _pixelate_result: Button
+var part_guide
+var return_part: Button
 var _accept_new: Button
 var _accept_layer: Button
 var _place_result: Button
@@ -473,6 +475,11 @@ func _build_review(body: Node) -> void:
 	_accept_new = UI.button("Open as new drawing", "Paint and save the accepted result as an editable drawing.", _open_new, "primary")
 	_accept_new.name = "AssistAccept"
 	actions.add_child(_accept_new)
+	return_part = UI.button("Review on character","Inspect this result as a separate part or repair.",func():
+		if is_instance_valid(part_guide):
+			part_guide.return_picture(self),"primary")
+	return_part.hide()
+	actions.add_child(return_part)
 	_gif_review = UI.button("Continue to finishing", "Clean, align, and size the returned pictures locally.", _review_gif, "primary")
 	_gif_review.name = "AssistReviewGif"
 	actions.add_child(_gif_review)
@@ -694,7 +701,9 @@ func _refresh_actions() -> void:
 	_gif_info.visible = not animation_preview.is_empty()
 	_finish_picture.visible = ready and not result_job.has("pose_context") and not _protected_result()
 	_finish_picture.disabled = busy
-	_accept_new.visible = animation_result.is_empty()
+	return_part.visible = is_instance_valid(part_guide) and ready and result_job.get("source_id",0)==part_guide.get_instance_id()
+	return_part.disabled = busy
+	_accept_new.visible = animation_result.is_empty() and not return_part.visible
 	_accept_new.disabled = not ready or busy
 	_accept_new.text = "Review animation pose" if result_job.has("pose_context") else "Open as new drawing"
 	_accept_layer.disabled = not ready or (_protected_result() and int(result_job.get("source_id", 0)) == 0)

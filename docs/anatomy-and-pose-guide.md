@@ -12,6 +12,8 @@ Open **Anatomy & Pose Studio** from Welcome or **More studios**. Choose **3D cha
 
 ## Make a drawing movable
 
+**Guide me through preparation** offers [six steps for existing and new characters](character-preparation.md). Confirm the drawn view before capture. Try the local joint suggestions and check each selection before keeping it. Bend the forearm in **Repair** to find holes and patch a still layer underneath. Use **Build parts** for missing limbs. The manual route remains available below.
+
 Choose **Make this character movable** from Draw Artwork's Animate menu, Artwork Library, Character Production, or Animation Studio. You can also open a picture or saved drawing directly in the studio. Try the layered courier to learn the controls.
 
 1. Choose a starting skeleton. Its dots are suggestions. Drag them onto the joints in the drawing. Give unusual parts their own joints and choose what each new joint follows.

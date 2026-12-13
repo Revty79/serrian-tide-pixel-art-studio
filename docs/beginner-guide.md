@@ -1,5 +1,7 @@
 # Make your first artwork
 
+For a picture you want to move, try **Original Character → Animation-ready**, or open a drawing and choose **Make this character movable → Guide me through preparation**. Check which way it faces. Line up the dots, separate the visible parts and bend an elbow to check the clothing underneath. Save a movable copy. [Follow the six steps](character-preparation.md) · [Choose an offline model](offline-model-review.md)
+
 To find something by sight, choose **Open saved work**. Click its picture to see a larger preview, then choose **Open selected**. To dress a character, try **Fit to character → Prepare equipment for reuse**. The practice courier lets you try the controls before working on a copy of your character. [Find artwork and fit an outfit](equipment-and-gallery.md)
 
 To pose a 3D adult character or add movable joints to a drawing, open **Anatomy & Pose Studio** from Welcome. You can capture different poses as individual editable animation pictures. [Anatomy & Pose Studio guide](anatomy-and-pose-guide.md)

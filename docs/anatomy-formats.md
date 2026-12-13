@@ -8,6 +8,8 @@
 
 `.pixelrig` begins with eight ASCII bytes `PIXRIG1\n`, a little-endian 32-bit JSON length, and the UTF-8 JSON header. The header contains version 1, the ordered stable IDs of the separated layers, and the joint layout, drawing view, layer links, draw order, bend method, filtering, and pose. Two independent editable `.pixelstudio` payloads follow. Each is preceded by its little-endian 64-bit length. The first payload is the preserved source with its original layers. The second holds the working layers. Each payload uses the existing drawing validation and size rules. The load path checks the lengths and rejects unmatched layer IDs and cyclic joint connections. The format remains within the existing library package cap when included in an Artwork Library backup.
 
+V1.8.1 retains the signature and payloads. Optional `starter` and `customized` record the applied template and changes. `view_confirmed` distinguishes a suggested direction from an approved one. Existing drawings without that flag keep their recorded view. `parts_revision` distinguishes accepted pixel changes for movement setup comparisons. Repair layers have their own IDs, pixels and bindings in the working payload. Hidden pieces and approved copies are ordinary independent layers. The preserved source stays separate. Draft selections, recognition marks, temporary bends, requests and local model settings are excluded. Older builds can omit newer optional metadata when saving again.
+
 `.pixelskeleton` contains version 1 and ordered joint records. Points are normalized to the drawing's width and height so a template can be placed on a separate drawing. Applying it gives that copy its own joint layout and layer assignments.
 
 ## Reusable poses and editable animation

@@ -4,7 +4,11 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract **Pixel Art Studio 1.8.0 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.8.0 verification report](docs/v18-fitting-completion.md).
+Extract **Pixel Art Studio 1.8.1 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.8.1 verification report](docs/v181-preparation-completion.md).
+
+## Prepare a character for animation
+
+Choose **Original Character → Animation-ready** for a new layered character. For an existing picture choose **Make this character movable → Guide me through preparation**. Check the direction, place joints, review the suggested layers and try a bend. Mend the clothing underneath and add hidden pieces independently. [Illustrated walkthrough and limits](docs/v181-preparation-completion.md) · [Step-by-step guide](docs/character-preparation.md) · [Offline model tests and licenses](docs/offline-model-review.md)
 
 ## Find a picture or dress a character
 
@@ -140,6 +144,28 @@ Open **Artwork Library** or choose **Find my artwork** from Welcome. Saved artwo
 2. Search by name or tags. Use **Filters** for details such as source, artwork type, size, and date added. Select several items and choose **Compare selected** to see them side-by-side.
 3. Choose **Export selected** or **File → Prepare artwork for export** in a creation studio. Choose the files, destination, sizes, and profile. Review the names before writing. PNG and lossless WebP preserve clear areas. JPEG uses your chosen background. Godot and Phaser animation profiles include timing and frame metadata. The Atlas-ready profile writes a documented folder for an independent reader. [Export formats and engine examples](docs/artwork-export-formats.md)
 4. Use **Move & back up** to save a portable project or confirm a backup. Copy the package to another computer, then select **Import artwork package** or **Restore a backup**. Review the contents and choose a separate library or add independent copies. [Package format and transfer guide](docs/portable-artwork-packages.md)
+
+## Verify preparation and repair
+
+Use a fresh test folder for each run. The desktop checks use the licensed developer reference and the existing pose runtime described in [Anatomy licenses](docs/anatomy-licenses.md). The online return is simulated. The CPU pose reader is real.
+
+```powershell
+foreach ($size in @('980x685','1440x900')) {
+    $run = "$pwd/build/prepare-$size-$([guid]::NewGuid())"
+    & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution $size --script res://tests/v181_preparation.gd -- --testing-profile --artwork-home "$run/home" --receipt "$run" --pose-runtime "$pwd/build/anatomy/Pose recognition" --reference "$pwd/build/anatomy/licensed-reference.jpg"
+    python -B tests/verify_prepared_walk.py $run
+}
+```
+
+The separate genuine image test requires an already verified developer installation, graphics runtime and sufficient memory. It has no online mode. Use an absolute path to that test store and a new output directory. The independent image checks use Pillow.
+
+```powershell
+foreach ($model in @('sd15','sdxl')) {
+    $run = "$pwd/build/local-$model-$([guid]::NewGuid())"
+    New-Item -ItemType Directory -Path $run | Out-Null
+    & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/v181_local.gd -- --testing-profile --artwork-home "$run/home" --receipt $run --model-store "$pwd/build/offline-ai-validation/store" --model $model
+}
+```
 
 ## Verify fitting and the visual browser
 

@@ -136,6 +136,8 @@ func _refresh() -> void:
 	_choice_info.text = "%s\nModel storage %s. %s\n%s" % [model.description, Catalog.package_size(model.bytes),
 		"The graphics card usually works faster." if backend == "vulkan" else "The processor works without a separate graphics card. A picture can take several minutes or longer.",
 		"Try Stable Diffusion 1.5 first if this is your first installation." if id == "sdxl" else "Recommended first model."]
+	_choice_info.text += "\nPlan for %d GB of memory and %d GB of graphics memory if using a card. One picture can guide a change. Expect a solid background and changes throughout the picture. Check hands and matching details." % [model.ram_gib,model.vram_gib]
+	_choice_info.text += "\n%s allows commercial art with conditions. Respect privacy and rights. Harmful uses are restricted. Read the terms before sharing the model." % model.license
 	var parts := "%s · %s" % ["Model installed" if ready_model else "Model download needed", "Processing files installed" if ready_runtime else "Processing files download needed"]
 	_availability.text = parts if issue.is_empty() else parts + "\n" + issue
 	_status.text = install.message

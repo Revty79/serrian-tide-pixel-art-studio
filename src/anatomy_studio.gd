@@ -1,5 +1,7 @@
 extends VBoxContainer
 
+const Guide = preload("res://src/preparation_guide.gd")
+const Body = preload("res://src/body_preparation.gd")
 const UI = preload("res://src/studio_style.gd")
 const Project = preload("res://src/anatomy_project.gd")
 const Moves = preload("res://src/equipment_motion.gd")
@@ -24,6 +26,9 @@ const DIRECTIONS := {"Front": 0.0, "Front right": 45.0, "Right": 90.0, "Back rig
 	"Back left": -135.0, "Left": -90.0, "Front left": -45.0}
 
 var studio
+var undo_key: Button
+var redo_key: Button
+var guide
 var project := Project.new()
 var flat: Flat
 var mode := 0
@@ -106,8 +111,10 @@ func _ready() -> void:
 	top.add_child(UI.button("New", "Start a separate character or movable drawing.", new_work, "ghost"))
 	top.add_child(UI.button("Open", "Open a saved character, movable drawing, or original artwork.", open_picker, "ghost", "folder"))
 	top.add_child(UI.button("Save", "Keep the editable character and pose.", save, "ghost", "file"))
-	top.add_child(UI.button("Undo", "Undo the latest character or posing change.", _history.bind(false), "ghost"))
-	top.add_child(UI.button("Redo", "Redo a character or posing change.", _history.bind(true), "ghost"))
+	undo_key = UI.button("Undo", "Reverse the last change (Ctrl+Z).", _history.bind(false), "", "undo")
+	redo_key = UI.button("Redo", "Restore the last change (Ctrl+Y or Ctrl+Shift+Z).", _history.bind(true), "", "redo")
+	top.add_child(undo_key)
+	top.add_child(redo_key)
 	_capture = UI.button("Capture Pose as Frame", "Keep this pose as independent animation pixels.", capture, "primary", "plus")
 	_capture.name = "CapturePoseAsFrame"
 	top.add_child(_capture)
@@ -231,6 +238,7 @@ func _rebuild() -> void:
 	elif not flat:
 		_text("Open a drawing, picture, or assembled character to keep a separate movable copy.")
 		_button("Make this character movable", _choose_flat, "primary")
+		_button("Create an animation-ready character", create_ready)
 		_button("Try a practice character", _practice_flat)
 	else:
 		match tab:
@@ -517,16 +525,24 @@ func _render_size(index: int) -> void:
 
 
 func _flat_setup() -> void:
-	_button("Fit to character", studio._equipment.bind(0), "primary")
-	_text("First choose a skeleton, then line up its dots with the places your drawing bends. Existing layers can follow a dot directly.")
+	_button("Guide me through preparation", open_guide, "primary")
+	_text(("No skeleton yet. Choose one below or try the guide." if flat.state.joints.is_empty() else "%d joints · %d connections. Review parts and gaps in the guide." % [flat.state.joints.size(),flat.state.bindings.size()]))
+	if not flat.state.get("view_confirmed",true):
+		_text("Check the suggested direction in the guide or choose the drawn view below.")
 	_line("Character name", flat.title(), _set_flat.bind("name"))
-	_choice(_tools, "Starting skeleton", ["Choose a skeleton…"] + Flat.STARTERS, 0, _seed_flat)
+	var skeletons := ["Choose a skeleton…"] + Flat.STARTERS
+	var active: int = flat.state.get("starter",Flat.STARTERS.find(flat.state.get("family","")))+1
+	if not flat.state.joints.is_empty() and (flat.state.get("customized",false) or active==0):
+		skeletons.append("Customized · " + (str(skeletons[active]) if active>0 else "My joints"))
+		active = skeletons.size()-1
+	_choice(_tools, "Starting skeleton", skeletons, active, _seed_flat)
 	var views: Array = DIRECTIONS.keys() + ["Side"]
 	if flat.state.view not in views:
 		views.append(flat.state.view)
 	_choice(_tools, "Drawn view", views, views.find(flat.state.view),
 		func(index: int) -> void:
-			_set_flat(views[index], "view")
+			if views[index]!="Unconfirmed":
+				_set_flat(views[index], "view")
 			if not Flat.Fit.ready(flat):
 				notice("Some clothing is missing this view. Open Fit to character to add drawings."))
 	_flat_parts()
@@ -535,6 +551,11 @@ func _flat_setup() -> void:
 	_flat_layers()
 	_button("Make this layer follow the joint", _bind_flat, "primary")
 	_button("Match clearly named layers", _match_layers)
+	_button("Automatically place joints", open_guide.bind(1))
+	_button("Automatically separate body parts", open_guide.bind(2))
+	_button("Repair missing artwork", open_guide.bind(3))
+	_button("Create an animation-ready character", open_guide.bind(4))
+	_button("Fit to character", studio._equipment.bind(0))
 	_button("Separate the marked pixels", _split_flat)
 	_button("Use artwork from the library", _add_piece_picker)
 	_button("Add a joint", _add_joint)
@@ -548,13 +569,13 @@ func _flat_setup() -> void:
 
 func _flat_parts() -> void:
 	var rows: Array = flat.state.joints
-	var names: Array = rows.map(func(value: Dictionary) -> String: return value.label)
+	var names: Array = rows.map(func(value: Dictionary) -> String: return Body.label(value))
 	var ids: Array = rows.map(func(value: Dictionary) -> String: return value.id)
 	if ids.is_empty():
 		return
 	if _flat_joint not in ids:
 		_flat_joint = ids[0]
-	_choice(_tools, "Joint", names, ids.find(_flat_joint), func(index: int) -> void: _flat_joint = ids[index]; _rebuild(); _draw_guides())
+	_choice(_tools, "Joint", names, ids.find(_flat_joint), func(index: int) -> void: _flat_joint = ids[index]; _rebuild(); _draw_guides()).tooltip_text = "The part turns around the joint in parentheses. Left and right belong to the character."
 
 
 func _flat_layers() -> void:
@@ -591,6 +612,8 @@ func _flat_pose_controls() -> void:
 
 
 func _flat_repair_controls() -> void:
+	_button("Repair missing artwork", open_guide.bind(3), "primary")
+	_button("Review animation readiness", open_guide.bind(5))
 	_text("The drawing contains only the pixels someone drew. Check newly opened spaces and add any missing artwork on a separate layer.")
 	_choice(_tools, "How the artwork bends", ["Rigid pieces", "Flexible joint edges", "Smooth joint bend"], flat.state.deform, _set_flat.bind("deform"))
 	_check("Smooth the pixels", flat.state.smooth, _set_flat.bind("smooth"))
@@ -610,12 +633,15 @@ func _flat_repair_controls() -> void:
 func _set_flat(value: Variant, key: String) -> void:
 	var next: Dictionary = flat.state.duplicate(true)
 	next[key] = value
+	if key=="view":
+		next.view_confirmed = true
 	if flat._change(next):
 		_changed()
 
 
 func _seed_flat(index: int) -> void:
-	if index == 0:
+	if index <= 0 or index>Flat.STARTERS.size():
+		_rebuild()
 		return
 	var seed := func() -> void:
 		flat.seed(index - 1)
@@ -625,7 +651,8 @@ func _seed_flat(index: int) -> void:
 	if flat.state.joints.is_empty():
 		seed.call()
 	else:
-		_confirm("Replace the working skeleton?", "Your original drawing stays available. Undo restores the previous setup.", "Use this skeleton", seed)
+		_rebuild()
+		_confirm("Replace the working skeleton?", "This replaces joint positions and clears connections and the current pose. Undo restores the previous setup.", "Use this skeleton", seed)
 
 
 func _flat_tool(index: int) -> void:
@@ -793,6 +820,7 @@ func _load_skeleton() -> void:
 			return
 		var next: Dictionary = flat.state.duplicate(true)
 		next.joints = value.joints.duplicate(true)
+		next.customized = true
 		next.bindings.clear()
 		next.pose.clear()
 		for row in next.joints:
@@ -957,6 +985,10 @@ func _changed() -> void:
 
 
 func _redraw() -> void:
+	var current = flat if mode==1 else project
+	if undo_key:
+		undo_key.disabled = not current or current._undo.is_empty() or _busy
+		redo_key.disabled = not current or current._redo.is_empty() or _busy
 	if not is_inside_tree() or not is_visible_in_tree() or not canvas:
 		return
 	_title.text = project.title() if mode == 0 else (flat.title() if flat else "Make this character movable")
@@ -1002,12 +1034,12 @@ func _show_clear_areas(picture: Image) -> void:
 	if picture.get_width() * picture.get_height() > 1024 * 1024:
 		notice("Missing-area highlighting is available up to one million pixels. You can still compare with the original.")
 		return
-	var original := flat.source.composite()
+	var review := Body.gaps(flat.source.composite(),picture)
 	var highlight := Artwork.blank(picture.get_size())
-	for y in picture.get_height():
-		for x in picture.get_width():
-			if original.get_pixel(x, y).a > 0.2 and picture.get_pixel(x, y).a <= 0.04:
-				highlight.set_pixel(x, y, Color("#e9906678"))
+	var color := Artwork.blank(picture.get_size())
+	color.fill(Color("#e99066bb"))
+	highlight.blit_rect_mask(color,review.mask,Rect2i(Vector2i.ZERO,picture.get_size()),Vector2i.ZERO)
+	notice("Orange marks possible gaps. Review edge movement separately in Repair missing artwork.")
 	canvas.missing = ImageTexture.create_from_image(highlight)
 
 
@@ -1128,7 +1160,7 @@ func open_picker() -> void:
 		FileDialog.FILE_MODE_OPEN_FILE, open_path)
 
 
-func open_path(path: String) -> void:
+func open_path(path: String, direction := "") -> void:
 	match path.get_extension().to_lower():
 		"pixelfit": studio._equipment(0, path)
 		Project.EXTENSION:
@@ -1153,13 +1185,13 @@ func open_path(path: String) -> void:
 		_:
 			var loaded := Files.open_artwork(path)
 			if loaded.has("document"):
-				use_drawing(loaded.document)
+				use_drawing(loaded.document,direction)
 			elif loaded.has("image"):
 				var converted := Artwork.new(loaded.image.get_size())
 				converted.title = path.get_file().get_basename()
 				converted.protected_path = path
 				converted.layers[0] = Artwork.make_layer("Imported picture", loaded.image)
-				use_drawing(converted)
+				use_drawing(converted,direction)
 			elif loaded.has("collection"):
 				var first := Files.image(loaded)
 				if first:
@@ -1169,7 +1201,7 @@ func open_path(path: String) -> void:
 			elif loaded.has("motion"):
 				var drawn := Film.editable(loaded.motion.sequence(), loaded.motion.current, loaded.motion.dimensions)
 				if drawn:
-					use_drawing(drawn)
+					use_drawing(drawn,loaded.motion.sequence().direction)
 			else:
 				studio._report_problem("Could not open this artwork", "Choose an editable drawing, a supported character, a PNG or JPEG picture, or an animation.")
 
@@ -1194,6 +1226,8 @@ func install_fitted(value: Flat) -> void:
 
 
 func install_flat(value: Flat) -> void:
+	if is_instance_valid(guide) and value!=flat:
+		guide._dismiss()
 	flat = value
 	_flat_joint = ""
 	_flat_layer = 0
@@ -1204,7 +1238,7 @@ func install_flat(value: Flat) -> void:
 	_stay_here()
 
 
-func use_drawing(source: Artwork) -> void:
+func use_drawing(source: Artwork, direction := "", guided := false) -> void:
 	if not source:
 		notice("Open the character artwork you want to make movable.")
 		return
@@ -1212,10 +1246,46 @@ func use_drawing(source: Artwork) -> void:
 	if not saved.prepare(source):
 		studio._report_problem("Could not keep a working copy", "This drawing needs more memory to prepare its layers. Try a smaller copy.")
 		return
+	var hint := Body.direction(source)
+	saved.state.view = direction if direction!="" else (hint.view if hint.view!="" else "Unconfirmed")
+	saved.state.view_confirmed = direction!="" or hint.origin=="Saved artwork"
 	_protect_flat(func() -> void:
 		install_flat(saved)
-		notice("Your working copy is ready. Choose a starting skeleton and line up the joints.")
+		notice("Review the view and joints in the guide, or continue manually.")
+		if guided:
+			open_guide()
 	)
+
+
+func create_ready(drawing: Artwork = null) -> void:
+	var form := _dialog("Create an animation-ready character", "Start preparation")
+	var fresh := CheckBox.new()
+	fresh.text = "Start with an empty drawing"
+	fresh.button_pressed = not drawing
+	fresh.disabled = not drawing
+	form.body.add_child(fresh)
+	var extent := drawing.dimensions if drawing else Vector2i(256,512)
+	var wide = studio._animation._number(form.body,"Width in pixels for a new drawing",1,4096,extent.x)
+	var tall = studio._animation._number(form.body,"Height in pixels for a new drawing",1,4096,extent.y)
+	form.body.add_child(UI.wrapped("Build independent parts or start with a working copy. Existing artwork keeps its size. Guided pixel tools support up to 1,048,576 pixels.",13))
+	_finish_dialog(form.dialog,func():
+		var source := Artwork.new(Vector2i(int(wide.value),int(tall.value))) if fresh.button_pressed else drawing
+		use_drawing(source,"",true)
+	)
+
+
+func open_guide(step := 0) -> void:
+	if not flat or _busy:
+		return
+	if flat.pieces.dimensions.x * flat.pieces.dimensions.y > Body.LIMIT:
+		notice("For guided work use a copy up to 1,048,576 pixels. Manual controls remain available here.")
+		return
+	if is_instance_valid(guide):
+		guide.reopen()
+		return
+	_playing=false
+	guide = Guide.new()
+	guide.present(self,step)
 
 
 func _choose_flat() -> void:
@@ -1223,7 +1293,7 @@ func _choose_flat() -> void:
 
 
 func _practice_flat() -> void:
-	use_drawing(preload("res://src/anatomy_practice.gd").courier())
+	use_drawing(preload("res://src/anatomy_practice.gd").courier(),"Front")
 
 
 func _add_piece_picker() -> void:
@@ -1350,6 +1420,8 @@ func _reset_character() -> void:
 
 
 func _history(forward: bool) -> void:
+	if _busy:
+		return
 	var updated := flat.history(forward) if mode == 1 and flat else (project.redo() if forward else project.undo()) if mode == 0 else false
 	if updated:
 		_changed()
@@ -1820,6 +1892,9 @@ func capture() -> void:
 func _capture_at(operation: String) -> void:
 	if _busy or (mode == 1 and not flat):
 		notice("Open a movable drawing or wait for the current work to finish.")
+		return
+	if mode==1 and not flat.state.get("view_confirmed",true):
+		notice("Confirm the drawn view in Set up drawing before capturing this direction.")
 		return
 	if take and take == studio._animation.view.project and studio._animation.draft:
 		notice("Finish the open frame edit before capturing more poses in this movement.")

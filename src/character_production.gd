@@ -99,11 +99,11 @@ func _make_movable() -> void:
 	var record: Dictionary = project.directional_masters.get(_view, project.master)
 	var path := _source(record)
 	if not path.is_empty() and FileAccess.file_exists(path):
-		studio._anatomy.open_path(path)
+		studio._anatomy.open_path(path, _view if project.directional_masters.has(_view) else "")
 		return
 	var picture := project.master_picture(_view)
 	if picture:
-		studio._anatomy.use_drawing(studio._anatomy._picture_drawing(picture, project.character_name))
+		studio._anatomy.use_drawing(studio._anatomy._picture_drawing(picture, project.character_name), _view if project.directional_masters.has(_view) else "")
 	else:
 		studio._anatomy.open_picker()
 

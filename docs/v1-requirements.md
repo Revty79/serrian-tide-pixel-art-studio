@@ -1,5 +1,7 @@
 # V1 requirements reconciliation
 
+V1.8.1 adds optional [guided preparation and repair](character-preparation.md) for movable drawings. A and B cover view confirmation, local joint suggestions, editable selections, likely holes, separate repair layers and missing pieces. C and D cover new layered characters, technical review, joint names, history controls and skeleton status. E and F reuse existing files, fitting and animation exports and exercise a 256 × 512 side-view drawing at both desktop sizes. See the [acceptance record and limitations](v181-preparation-completion.md). G covers [installed models, terms and genuine local tests](offline-model-review.md). Further model integration depends on demonstrated suitability. Automatic hidden-anatomy recovery and artistic acceptance remain unverified.
+
 The V1.8 visual browser opens pictures from ordinary folders and the local library. **Fit to character** prepares independent pieces and outfits, supports joint-based motion on compatible movable drawings and exports aligned layers when they can reproduce the combined picture. Check the [fitting and browsing guide](equipment-and-gallery.md) and [verification limits](v18-fitting-completion.md) before relying on a combination.
 
 The Anatomy & Pose Studio workflow added in V1.7 is documented in the [workspace guide](anatomy-and-pose-guide.md).

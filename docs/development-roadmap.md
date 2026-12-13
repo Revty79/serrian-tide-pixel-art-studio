@@ -1,6 +1,10 @@
 ﻿# Development roadmap
 
-The ten completed V1 passes established the core workflows. **V1.8.0 is ready for comprehensive owner testing.** Further refinements depend on that review and separate authorization. [V1.6 character continuity](v2-character-continuity.md) · [V1.7 Anatomy & Pose](v17-anatomy-completion.md) · [V1.8 fitting and gallery](v18-fitting-completion.md)
+The ten completed V1 passes established the core workflows. **V1.8.1 is ready for continued owner testing.** Further refinements depend on that review and separate authorization. [V1.6 character continuity](v2-character-continuity.md) · [V1.7 Anatomy & Pose](v17-anatomy-completion.md) · [V1.8 fitting and gallery](v18-fitting-completion.md)
+
+## Guided preparation and repair
+
+The [1.8.1 refinement](v181-preparation-completion.md) covers checked directions, local placement, editable joint-guided selections, independent repairs, layered creation and movement checks. [Offline evaluation](offline-model-review.md) covers the two optional downloads. Review the owner's side-view drawing, brush usability, limb overlap, fitting, movement continuity and Windows shutdown behavior before selecting more work. A different model, broader segmentation, capacity changes and further workflow development remain outside this delivery.
 
 ## Original creation and Fashion Studio
 

@@ -96,7 +96,7 @@ func _build_header() -> void:
 	title.add_child(_title)
 	_status = UI.label("", 12, UI.MUTED)
 	title.add_child(_status)
-	for item in [["New creation", "new", "Start with an empty drawing."], ["Open creation", "open", "Open a saved original character."], ["Save creation", "save", "Keep the editable shapes and drawing together."]]:
+	for item in [["Finished artwork", "new", "Create finished artwork from an empty drawing."], ["Animation-ready", "animation_ready", "Create an animation-ready character with independent parts."], ["Open creation", "open", "Open a saved original character."], ["Save creation", "save", "Keep the editable shapes and drawing together."]]:
 		var action: String = item[1]
 		row.add_child(UI.button(item[0], item[2], _request.bind(action), "primary" if action == "save" else ""))
 

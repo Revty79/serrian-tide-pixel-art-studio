@@ -71,6 +71,8 @@ func seed(index: int) -> void:
 		bounds = Rect2i(Vector2i.ZERO, pieces.dimensions)
 	var next := state.duplicate(true)
 	next.family = STARTERS[index]
+	next.starter = index
+	next.customized = false
 	if next.has("profile"):
 		next.profile.family = next.family
 	next.joints.clear()
@@ -95,7 +97,8 @@ func seed(index: int) -> void:
 				rows.append_array([["%s.%s" % [leg, side], "%s upper leg · %s" % [leg.capitalize(), side], "chest" if leg == "fore" else "hips", x, 0.55, ""],
 					["%s_knee.%s" % [leg, side], "%s leg bend · %s" % [leg.capitalize(), side], "%s.%s" % [leg, side], x - 0.02, 0.72, ""],
 					["%s_foot.%s" % [leg, side], "%s paw · %s" % [leg.capitalize(), side], "%s_knee.%s" % [leg, side], x + 0.01, 0.90, ""]])
-		next.view = "Side"
+		if not next.get("view_confirmed",false) and next.view in ["Front","Unconfirmed"]:
+			next.view = "Side"
 	if index == 3:
 		rows.append_array([["wing.L", "Left wing base", "chest", 0.65, 0.29, ""], ["wing_tip.L", "Left wing bend", "wing.L", 0.81, 0.16, ""],
 			["wing.R", "Right wing base", "chest", 0.35, 0.29, ""], ["wing_tip.R", "Right wing bend", "wing.R", 0.19, 0.16, ""]])
@@ -142,6 +145,7 @@ func add_joint(label: String, parent: String, point: Vector2) -> String:
 		return ""
 	var id := Details.new_id()
 	var next := state.duplicate(true)
+	next.customized = true
 	next.joints.append(_joint(id, label.strip_edges().left(64), parent, point, ""))
 	_change(next)
 	return id
@@ -165,6 +169,7 @@ func edit_joint(id: String, field: String, value: Variant) -> bool:
 	for item in next.joints:
 		if item.id == id and field in ["point", "label", "locked", "parent", "min", "max"]:
 			item[field] = value
+			next.customized = true
 			return _change(next)
 	return false
 
@@ -174,6 +179,7 @@ func remove_joint(id: String) -> void:
 	if selected.is_empty():
 		return
 	var next := state.duplicate(true)
+	next.customized = true
 	next.pose.erase(id)
 	next.joints = next.joints.filter(func(row: Dictionary) -> bool: return row.id != id)
 	for row in next.joints:
@@ -577,6 +583,13 @@ static func _clean(data: Dictionary, extent: Vector2i, parts_value: Array) -> Di
 		"smooth": data.get("smooth") == true}
 	if result.view.is_empty():
 		result.view = "Front"
+	for key in ["customized","view_confirmed"]:
+		if data.has(key):
+			result[key] = data[key]==true
+	if data.has("starter") and Details.whole(data.starter) and data.starter>=0 and data.starter<STARTERS.size():
+		result.starter = int(data.starter)
+	if data.has("parts_revision") and Details.valid_id(data.parts_revision):
+		result.parts_revision = data.parts_revision
 	if data.has("family"):
 		result.family = Details.label(data.family)
 	if data.has("fit_id") and Details.valid_id(data.fit_id):

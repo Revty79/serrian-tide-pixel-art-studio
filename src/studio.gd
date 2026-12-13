@@ -1238,6 +1238,7 @@ func _protect_original(proceed: Callable, allow_discard := true) -> void:
 func _request_original(action: String) -> void:
 	_construction.flush_name()
 	match action:
+		"animation_ready": _anatomy.create_ready(construction.to_artwork() if construction.state.built else null)
 		"animate": _animation.from_drawing(construction.to_artwork())
 		"new":
 			_protect_original(func() -> void: _install_original(Construction.new()))
@@ -1676,7 +1677,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_O: _workspace_action("open" if _workspace != "Welcome" else "open_any")
 			KEY_S: _workspace_action("save_as" if event.shift_pressed else "save")
 			KEY_Z:
-				if SpecialtyView.GOALS.has(_workspace):
+				if _workspace == Anatomy.WORKSPACE:
+					_anatomy._history(event.shift_pressed)
+				elif SpecialtyView.GOALS.has(_workspace):
 					_specialty.action("redo" if event.shift_pressed else "undo")
 				elif _workspace == "Animation Studio":
 					_animation.action("redo" if event.shift_pressed else "undo")
@@ -1696,7 +1699,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 					else:
 						_construction.undo()
 			KEY_Y:
-				if SpecialtyView.GOALS.has(_workspace):
+				if _workspace == Anatomy.WORKSPACE:
+					_anatomy._history(true)
+				elif SpecialtyView.GOALS.has(_workspace):
 					_specialty.action("redo")
 				elif _workspace == "Animation Studio":
 					_animation.action("redo")
