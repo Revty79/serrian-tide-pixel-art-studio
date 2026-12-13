@@ -155,7 +155,7 @@ Open **Artwork Library** or choose **Find my artwork** from Welcome. Saved artwo
 
 ## Verify detailed character movement
 
-Use Godot 4.5.2, the local [pose reader](docs/anatomy-licenses.md) and Python with Pillow. Run these from the project folder with a fresh test location. The two scripts need separate homes. Their output stays in the ignored build folder. No online account or paid generation is needed.
+Use Godot 4.5.2, the local [pose reader](docs/anatomy-licenses.md) and Python with Pillow. Run these from the project folder with a fresh test location. Give each desktop script its own artwork home. Their output stays in the ignored build folder. No online account or paid generation is needed.
 
 ```powershell
 foreach ($size in @('1440x900','980x685')) {
