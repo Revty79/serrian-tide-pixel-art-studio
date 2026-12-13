@@ -164,6 +164,7 @@ foreach ($size in @('1440x900','980x685')) {
     $b = "$run/layered"
     & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution $size --script res://tests/v184_movement.gd -- --testing-profile --artwork-home "$a/home" --receipt $a --pose-runtime "$pwd/build/anatomy/Pose recognition"
     & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution $size --script res://tests/v184_art.gd -- --testing-profile --artwork-home "$b/home" --receipt $b --prepared $a --scout "$pwd/assets/character/trail-scout.png"
+    & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution $size --script res://tests/v184_connected.gd -- --testing-profile --artwork-home "$run/reopen/home" --receipt "$run/reopen" --prepared $b
     python -B tests/verify_v184.py $a $b
     python -B tools/build_movement_review.py $a $b "$run/viewer"
 }
