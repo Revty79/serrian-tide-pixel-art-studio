@@ -21,6 +21,7 @@ var _temporary := ""
 var _task: Thread
 var _task_kind := ""
 var _last_update := 0
+var _stop_queue := false
 
 
 func _ready() -> void:
@@ -177,11 +178,28 @@ func import_verified_package(path: String, package: Dictionary) -> void:
 	changed.emit()
 
 
+func stop_after_current_step() -> void:
+	if busy:
+		_queue.clear()
+		cancel_download()
+
+
 func cancel_download() -> void:
 	if busy and _download_pid >= 0:
-		OS.kill(_download_pid)
-		_download_pid = -1
-		_done("Download cancelled. Installed models remain available.", false)
+		_queue.clear()
+		if OS.is_process_running(_download_pid) and OS.kill(_download_pid) != OK and OS.is_process_running(_download_pid):
+			message = "Windows could not stop the download. Wait for it to finish or try Cancel again."
+			changed.emit()
+			return
+		_stop_queue = true
+		if not OS.is_process_running(_download_pid):
+			_finish_cancel()
+
+
+func _finish_cancel() -> void:
+	_stop_queue = false
+	_download_pid = -1
+	_done("Download cancelled. Installed models remain available.", false)
 
 
 func _work(kind: String, task: Callable) -> void:
@@ -210,6 +228,9 @@ func _process(_delta: float) -> void:
 			_next_download()
 	elif _download_pid >= 0:
 		if not OS.is_process_running(_download_pid):
+			if _stop_queue:
+				_finish_cancel()
+				return
 			var code := OS.get_process_exit_code(_download_pid)
 			_download_pid = -1
 			_download_finished(code)

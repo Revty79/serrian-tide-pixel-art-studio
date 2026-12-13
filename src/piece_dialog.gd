@@ -5,7 +5,7 @@ const Selection = preload("res://src/art_selection.gd")
 const Operations = preload("res://src/art_operations.gd")
 const Preview = preload("res://src/placement_preview.gd")
 const UI = preload("res://src/studio_style.gd")
-const PALETTE_PATH := "user://drawing-palettes.cfg"
+var palette_path := "user://drawing-palettes.cfg"
 
 var source: Image
 var overview: Image
@@ -311,7 +311,7 @@ func _build_colors(parent: Node) -> void:
 
 
 func _build_palettes(parent: Node) -> void:
-	_palettes.load(PALETTE_PATH)
+	_palettes.load(palette_path)
 	_palette_menu = _choice(parent, "Match a color palette", ["Original colors", "Suggest from picked color"] + Operations.MATERIALS.keys() + Array(_palettes.get_sections()))
 	var palette := LineEdit.new()
 	palette.placeholder_text = "#6e382f #a85944 #de9c6f"
@@ -354,7 +354,7 @@ func _save_palette(field: LineEdit) -> void:
 		return
 	var existed := _palettes.has_section(label)
 	_palettes.set_value(label, "colors", inputs.palette.text)
-	var error := Artwork.write_local(PALETTE_PATH, _palettes.encode_to_text().to_utf8_buffer())
+	var error := Artwork.write_local(palette_path, _palettes.encode_to_text().to_utf8_buffer())
 	if error == OK and not existed:
 		_palette_menu.add_item(label)
 	_message.text = "Palette saved on this computer." if error == OK else "The palette could not be saved."

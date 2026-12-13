@@ -112,11 +112,15 @@ func present(owner_studio, heading: String, filter: String, multi: bool, handle:
 				allowed.append(ext)
 	title = heading
 	parent.add_child(self)
-	if studio.practice_session:
+	if studio.practice_session or studio.owner_test:
 		root_subfolder = studio.personal_folder
 	var done := func(value: Variant) -> void:
 		if _picking:
 			return
+		for path in (value if multi else [value]):
+			if not _allowed(path):
+				notes.text = "Choose a file inside this profile's artwork folder."
+				return
 		_picking = true
 		if not options.get("private", false) and (not multi or not value.is_empty()):
 			var selected: String = value[0] if multi else value
@@ -293,7 +297,7 @@ func _places() -> void:
 		_place("Collection · " + group.name, "@collection/" + group.id)
 	for path in prefs.get_value("favorites", "folders", []):
 		_place("Folder · " + path, path)
-	if not studio.practice_session:
+	if not studio.practice_session and not studio.owner_test:
 		for pair in [["Desktop", OS.SYSTEM_DIR_DESKTOP], ["Documents", OS.SYSTEM_DIR_DOCUMENTS], ["Pictures", OS.SYSTEM_DIR_PICTURES], ["Downloads", OS.SYSTEM_DIR_DOWNLOADS]]:
 			var path := OS.get_system_dir(pair[1])
 			if not path.is_empty():
@@ -311,7 +315,7 @@ func _place(label: String, path: String) -> void:
 func _allowed(path: String) -> bool:
 	if not path.is_absolute_path():
 		return false
-	if studio.practice_session:
+	if studio.practice_session or studio.owner_test:
 		var home := Files.key(studio.personal_folder)
 		var target := Files.key(path)
 		if target != home and not target.begins_with(home + "/"):

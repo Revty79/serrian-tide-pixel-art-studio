@@ -51,6 +51,9 @@ var artwork_library_path := "user://artwork-index"
 var recovery_path := "user://recovery"
 var personal_folder := ""
 var _testing_profile := false
+var owner_test := false
+var _closing := false
+var _close_prompt: Window
 var _folder_issue := ""
 var _editor: Editor
 var _character: Character
@@ -222,6 +225,20 @@ func _ready() -> void:
 func _configure_data_home() -> bool:
 	var args := OS.get_cmdline_user_args()
 	var index := args.find("--artwork-home")
+	owner_test = args.has("--owner-test") and not practice_session
+	if owner_test:
+		# Fail closed. A missing test drive must never open personal settings.
+		var local := OS.get_environment("LOCALAPPDATA").replace("\\", "/")
+		if index >= 0 or not local.is_absolute_path():
+			return false
+		personal_folder = local.path_join("Pixel Art Studio Testing/1.9.0")
+		var parent := DirAccess.open(local)
+		if not parent or parent.is_link("Pixel Art Studio Testing"):
+			return false
+		var testing := DirAccess.open(personal_folder.get_base_dir())
+		if testing and testing.is_link("1.9.0"):
+			return false
+		get_window().title = "Pixel Art Studio · Isolated testing 1.9.0"
 	_testing_profile = args.has("--testing-profile") or (not personal_folder.is_empty() and not practice_session)
 	var folder := personal_folder if not personal_folder.is_empty() else (args[index + 1] if index >= 0 and index + 1 < args.size() else "")
 	if personal_folder.is_empty() and index < 0:
@@ -441,6 +458,7 @@ func _populate_file_menu() -> void:
 	if _workspace in ["Draw Artwork", "Animation Studio", "Character Production", "Original Character", "Fashion Studio"] or SpecialtyView.GOALS.has(_workspace):
 		options.append(["Prepare artwork for export…", "unified_export"])
 	options.append(["Artwork and app folders…", "artwork_folders"])
+	options.append(["Close practice" if practice_session else "Close Pixel Art Studio", "close"])
 	for option in options:
 		_file_menu.add_item(option[0])
 		_file_actions.append(option[1])
@@ -859,6 +877,7 @@ func _protect_character(proceed: Callable, allow_discard := true) -> void:
 
 func _confirm_changes(title: String, save_action: Callable, proceed: Callable, allow_discard: bool) -> void:
 	var dialog := ConfirmationDialog.new()
+	_close_prompt = dialog
 	dialog.title = "Save changes?"
 	dialog.dialog_text = "“%s” has unsaved changes.\nSave your work before continuing?" % title.left(60)
 	if not allow_discard:
@@ -1553,7 +1572,7 @@ func _open_practice(id: String) -> void:
 	practice.learning_home = learning_home
 	practice.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	window.add_child(practice)
-	window.close_requested.connect(practice._close_practice)
+	window.close_requested.connect(practice._close_studio)
 	window.tree_exited.connect(func() -> void:
 		_learning.load_progress()
 		if _workspace == "Pixel Art Academy":
@@ -1604,29 +1623,34 @@ func _prepare_practice(id: String) -> void:
 	_learning.start(id)
 
 
-func _save_practice_progress() -> void:
+func _save_practice_progress() -> bool:
 	if not practice_session:
-		return
+		return false
+	var saved := true
 	if practice_lesson == "pose_in_3d":
-		_anatomy.project.save(personal_folder.path_join("exercise.pixelanatomy"))
+		saved = _anatomy.project.save(personal_folder.path_join("exercise.pixelanatomy")) == OK
 	elif practice_lesson == "move_a_drawing" and _anatomy.flat:
-		_anatomy.flat.save(personal_folder.path_join("exercise.pixelrig"))
+		saved = _anatomy.flat.save(personal_folder.path_join("exercise.pixelrig")) == OK
 	var practice_drawing := _sprite_original if _sprite_original else document
 	if practice_drawing:
-		practice_drawing.save_project(personal_folder.path_join("exercise.pixelstudio"))
+		saved = practice_drawing.save_project(personal_folder.path_join("exercise.pixelstudio")) == OK and saved
 	if _animation.view.project:
 		var practice_animation: Motion = _animation.view.project.variation()
 		practice_animation.name = _animation.view.project.name
-		practice_animation.save(personal_folder.path_join("exercise.pixelmotion"))
+		saved = practice_animation.save(personal_folder.path_join("exercise.pixelmotion")) == OK and saved
 	elif _anatomy.take:
 		var captured_practice: Motion = _anatomy.take.variation()
 		captured_practice.name = _anatomy.take.name
-		captured_practice.save(personal_folder.path_join("exercise.pixelmotion"))
+		saved = captured_practice.save(personal_folder.path_join("exercise.pixelmotion")) == OK and saved
+	return saved
 
 
 func _close_practice() -> void:
+	if not _save_practice_progress():
+		_closing = false
+		_report_problem("Practice is still open", "Your practice copy could not be saved. Check the available space and try again. Your recovery copies are still available.")
+		return
 	_learning.pause()
-	_save_practice_progress()
 	_recovery.finish_session()
 	get_window().queue_free()
 
@@ -1720,6 +1744,8 @@ func _change_tips(enabled: bool) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if _closing:
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if event.is_command_or_control_pressed():
@@ -1789,6 +1815,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _workspace_action(action: String) -> void:
+	if _closing:
+		return
+	if action == "close":
+		_close_studio()
+		return
 	if action == "open_any":
 		_open_any_dialog()
 		return
@@ -1827,12 +1858,87 @@ func _workspace_action(action: String) -> void:
 
 
 func _close_studio() -> void:
+	if _closing or (is_instance_valid(_close_prompt) and _close_prompt.visible and not _close_prompt.is_queued_for_deletion()):
+		return
+	if is_instance_valid(_practice_window):
+		_practice_window.grab_focus()
+		return
 	if is_instance_valid(_anatomy.guide) and _anatomy.guide.visible:
 		_anatomy.guide._say("Keep your draft or choose Cancel before closing the studio.")
 		return
+	_editor.canvas.finish_gesture()
+	if _assisted._active_provider and not _assisted.activity.stopping:
+		var provider := _assisted._active_provider
+		var question := ConfirmationDialog.new()
+		_close_prompt = question
+		question.title = "Artwork is still being created"
+		question.dialog_text = "Stop waiting for %s? A submitted request can still finish and cost money. If you want the result here, keep waiting." % provider.provider_title if provider.online else ("Stop waiting? The workflow may keep running on the server." if provider == _assisted.comfy else "Stop creating this local picture? Your existing artwork will stay unchanged.")
+		question.ok_button_text = "Stop waiting and close" if provider.online or provider == _assisted.comfy else "Stop and close"
+		question.cancel_button_text = "Keep waiting"
+		question.canceled.connect(question.queue_free)
+		question.confirmed.connect(func() -> void:
+			question.hide()
+			question.queue_free()
+			# Completion may have arrived while the question was open.
+			if _assisted._active_provider == provider:
+				_assisted._cancel()
+			_drain_and_review()
+		)
+		add_child(question)
+		question.popup_centered_clamped(Vector2i(510, 195))
+		return
+	_drain_and_review()
+
+
+func _writes_pending() -> bool:
+	return _assisted._work != null or not _assisted.active.is_empty() or _assisted.offline_install.busy \
+		or _animation._worker != null or _specialty._worker != null or _components._worker != null \
+		or _library._thread != null or _anatomy._busy or _anatomy.render.busy()
+
+
+func _drain_and_review() -> void:
+	if _closing:
+		return
+	_closing = true
+	if _assisted._conversion_task:
+		_assisted._cancel()
+	_assisted.offline_install.stop_after_current_step()
+	if _anatomy._busy or _anatomy.render.busy():
+		_anatomy.cancel()
+	# Let main-thread completion handlers commit results, report errors and
+	# update dirty state before asking which documents to save.
+	if _writes_pending():
+		var window := get_window()
+		var before := window.title
+		window.title = "Finishing work before closing…"
+		window.gui_disable_input = true
+		var deadline := Time.get_ticks_msec() + 30000
+		while _writes_pending() and Time.get_ticks_msec() < deadline:
+			await get_tree().process_frame
+		window.gui_disable_input = false
+		window.title = before
+		if _writes_pending():
+			_closing = false
+			_report_problem("Pixel Art Studio is still open", "A job is still running. Wait for it to finish or stop it, then close again. Your work is still open.")
+			return
+	_closing = false
+	if _assisted._unarchived_result:
+		_show_workspace("Create Artwork")
+		_report_problem("Keep your result before closing", "History could not save your result. Save a separate copy or choose Reject to give it up, then close again.")
+		return
+	if practice_session:
+		_close_practice()
+		return
+	_review_close()
+
+
+func _review_close() -> void:
 	if _sprite_editor_copy:
 		_return_sprite_copy()
-		_close_studio()
+		if _sprite_editor_copy:
+			_report_problem("Finish your sprite first", "Return to the sprite editor and finish or cancel the current edits before closing.")
+			return
+		_review_close()
 		return
 	if _animation.draft:
 		var finish := func() -> void:
@@ -1855,14 +1961,22 @@ func _close_studio() -> void:
 
 
 func _finish_close() -> void:
+	if _closing:
+		return
+	if _writes_pending():
+		_close_studio()
+		return
+	_closing = true
+	if practice_session:
+		_close_practice()
+		return
+	_recovery.set_process(false)
 	_recovery.finish_session()
+	_animation.view.playing = false
 	_anatomy.release_graphics()
 	if DisplayServer.get_name() != "headless":
 		await get_tree().process_frame
-	if practice_session:
-		_close_practice()
-	else:
-		get_tree().quit()
+	get_tree().quit()
 
 
 func _exit_tree() -> void:

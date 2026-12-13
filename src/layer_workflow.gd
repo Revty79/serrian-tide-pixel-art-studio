@@ -50,6 +50,7 @@ func _sample(artwork: Artwork, cleared: Selection = null, skip := -1, first := 0
 
 func _open_piece(picture: Image, position: Vector2i, kind: String, destinations: Array[String], caption: String, acceptance: Callable, preview: Image = null) -> PieceDialog:
 	var dialog := PieceDialog.new()
+	dialog.palette_path = studio._artwork_locations().data.path_join("drawing-palettes.cfg")
 	dialog.source = picture
 	dialog.extent = studio.document.dimensions if studio.document and preview else picture.get_size()
 	dialog.overview = preview

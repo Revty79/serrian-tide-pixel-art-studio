@@ -514,7 +514,7 @@ func _build_review(body: Node) -> void:
 	_accept_layer = UI.button("Add as layer", "Add an editable picture layer to the current drawing.", _add_layer)
 	_accept_layer.name = "AssistAddLayer"
 	actions.add_child(_accept_layer)
-	_reject = UI.button("Reject", "Dismiss this preview and keep your drawing. History keeps the result until you delete it there.", _reject_result, "ghost")
+	_reject = UI.button("Reject", "Dismiss this preview and keep your drawing.", _request_rejection, "ghost")
 	actions.add_child(_reject)
 	_extra_result_actions = CheckButton.new()
 	_extra_result_actions.text = "More actions"
@@ -825,7 +825,9 @@ func _orient_source(orientation: int) -> void:
 
 
 func begin_layer_request(context: Dictionary, description: String, image: Image, label: String, protected_path: String, drawing_size: Vector2i) -> void:
-	if not active.is_empty():
+	if _protect_result():
+		return
+	if not active.is_empty() or _work:
 		_set_status("A picture is already in progress. Wait for it to finish before starting another layer.")
 		return
 	pose_context = {}
@@ -958,6 +960,11 @@ func start_animation_from_result() -> void:
 
 
 func begin_pose_request(context: Dictionary, description: String, image: Image, drawing_size: Vector2i) -> void:
+	if _protect_result():
+		return
+	if not active.is_empty() or _work:
+		_set_status("Wait for the current result before choosing a different pose.")
+		return
 	begin_layer_request({"target": {"selection": null}, "name": "New animation pose", "action": "ai_variation", "reference": 2 if image else 0}, description, image, "Current animation picture", "", drawing_size)
 	layer_context = {}
 	pose_context = context
@@ -1276,6 +1283,8 @@ func _update_price() -> void:
 
 
 func _confirm_request() -> void:
+	if _protect_result():
+		return
 	if not active.is_empty() or _work != null:
 		return
 	if practice_only:
@@ -1381,6 +1390,8 @@ func _revise_online(instructions: String, job: Dictionary, chosen: Provider) -> 
 
 
 func _submit(job: Dictionary, chosen: Provider, estimate: int) -> void:
+	if _protect_result():
+		return
 	if not active.is_empty() or _work != null or not chosen.ready_to_create():
 		return
 	if chosen.online:
@@ -1436,6 +1447,8 @@ func _receive(reply: Dictionary, chosen: Provider) -> void:
 
 
 func _convert() -> void:
+	if _protect_result():
+		return
 	if pictures.is_empty() or not active.is_empty() or _work != null:
 		return
 	var settings := _conversion.settings(_drawing_size(), _fit.selected, _conversion_area)
@@ -1772,6 +1785,28 @@ func _edit_reusable() -> void:
 		reusable_requested.emit(result, result_job)
 
 
+func _protect_result() -> bool:
+	if not _unarchived_result:
+		return false
+	_set_status("History could not save the last result. Make a separate copy before continuing, or choose Reject to give it up.")
+	return true
+
+
+func _request_rejection() -> void:
+	if not _protect_result():
+		_reject_result()
+		return
+	var confirm := ConfirmationDialog.new()
+	confirm.title = "Give up this result?"
+	confirm.dialog_text = "History could not save this result. If you have no separate copy, you will lose it."
+	confirm.ok_button_text = "Give up result"
+	confirm.confirmed.connect(_reject_result)
+	confirm.confirmed.connect(confirm.queue_free)
+	confirm.canceled.connect(confirm.queue_free)
+	add_child(confirm)
+	confirm.popup_centered()
+
+
 func _reject_result() -> void:
 	activity.clear()
 	_unarchived_result = false
@@ -1799,6 +1834,8 @@ func _convert_result() -> void:
 
 
 func _use_result_as_source(next_mode: int, notice: String) -> void:
+	if _protect_result():
+		return
 	if _stale_conversion():
 		return
 	var next := prepared if prepared else result
@@ -2057,6 +2094,8 @@ func _open_history() -> void:
 
 
 func _restore_result(entry: Dictionary) -> void:
+	if _protect_result():
+		return
 	activity.clear()
 	_end_animation_request()
 	_reset_instructions()
