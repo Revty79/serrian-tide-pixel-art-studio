@@ -1,5 +1,7 @@
 # V1 requirements reconciliation
 
+V1.8.4 adds a [four-step preparation guide](character-preparation.md), reviewed fragment transfers, independent opposite-side copies, optional joint overlaps and disconnected-draft safeguards. Existing fitted equipment, capture and animation exports remain available. [Detailed artwork testing](v184-movement-completion.md) separates technical checks from owner review. Natural movement and production readiness remain open.
+
 V1.8.3 shows [creation progress and cancellation](v183-progress-completion.md) across workspaces. Local steps and their percentages come from the selected runtime. A moving bar covers stages without counts. Online approval, spending records and the possibility of a charge after stopping remain explicit. The Windows delivery remains a single portable ZIP including the pose reader.
 
 V1.8.2 brings Save As, opening, imports, exports, folder destinations and package choices into the [thumbnail browser](equipment-and-gallery.md#save-by-picture). It corrects Anatomy Save As and the recent list after restart. A named file still supports a direct save. The [verification report](v182-file-browser-completion.md) distinguishes preview coverage from file handling.

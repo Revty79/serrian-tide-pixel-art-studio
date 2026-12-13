@@ -12,7 +12,7 @@ Open **Anatomy & Pose Studio** from Welcome or **More studios**. Choose **3D cha
 
 ## Make a drawing movable
 
-**Guide me through preparation** offers [six steps for existing and new characters](character-preparation.md). Confirm the drawn view before capture. Try the local joint suggestions and check each selection before keeping it. Bend the forearm in **Repair** to find holes and patch a still layer underneath. Use **Build parts** for missing limbs. The manual route remains available below.
+**Guide me through preparation** offers [four steps and optional tools](character-preparation.md). Confirm the view, check the dots and connect independent layers or review a separation. Choose **Test movement** and try **Preview joint overlaps**. Check radius and flexibility for each bend, then keep or reject the preview. **Build parts** adds complete pieces and can copy a far limb. Use **Repair** for genuinely missing surfaces. The manual route remains available below.
 
 Choose **Make this character movable** from Draw Artwork's Animate menu, Artwork Library, Character Production, or Animation Studio. You can also open a picture or saved drawing directly in the studio. Try the layered courier to learn the controls.
 

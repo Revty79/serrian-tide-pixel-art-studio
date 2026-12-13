@@ -83,6 +83,12 @@ func checkpoint(force := false) -> bool:
 			active = {}
 		if not value:
 			continue
+		# Keep one recovery slot for this character. Snapshot accepted guide
+		# changes only, never a mask, tentative copy or temporary test pose.
+		if kind=="flat_rig":
+			var guide = studio._anatomy.guide
+			if is_instance_valid(guide) and guide.original==value and guide.rig.dirty():
+				value=guide.rig
 		var state := _state(kind, value)
 		if not state.changed:
 			if not active.is_empty():
@@ -109,7 +115,8 @@ func _begin_write(kind: String, value: RefCounted, title: String, active: Dictio
 	if not work.is_valid():
 		_problem("This drawing needs more memory to keep an automatic copy. Save it manually when you can.")
 		return false
-	var source: String = value.path if not value.path.is_empty() else value.protected_path
+	var original = studio._anatomy.flat if kind=="flat_rig" else value
+	var source: String = original.path if not original.path.is_empty() else original.protected_path
 	_working = Thread.new()
 	_saving = {"kind": kind, "id": active.id, "stamp": active.stamp}
 	if _working.start(store.write.bind(active.id, kind, title, source, work)) != OK:

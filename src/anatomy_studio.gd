@@ -147,6 +147,9 @@ func _ready() -> void:
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(_title)
 	_caption = UI.label("", 12, UI.MUTED)
+	_caption.clip_text=true
+	_caption.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_caption.size_flags_stretch_ratio=1.7
 	heading.add_child(_caption)
 	heading.add_child(UI.button("Return to posing", "Return to the editable character.", _back_to_character, "ghost"))
 	canvas = Canvas.new()
@@ -524,9 +527,23 @@ func _render_size(index: int) -> void:
 	_rebuild()
 
 
+func _can_move() -> bool:
+	if not flat or flat.connected_count()==0:
+		notice(Body.NO_ART)
+		return false
+	return true
+
+
 func _flat_setup() -> void:
 	_button("Guide me through preparation", open_guide, "primary")
-	_text(("No skeleton yet. Choose one below or try the guide." if flat.state.joints.is_empty() else "%d joints · %d connections. Review parts and gaps in the guide." % [flat.state.joints.size(),flat.state.bindings.size()]))
+	_text(Body.status(flat))
+	if flat.connection_warning!="":
+		_text(flat.connection_warning)
+	if flat.connected_count()==0:
+		_text(Body.NO_ART)
+		_button("Connect artwork",open_guide.bind(2))
+	else:
+		_button("Test movement",open_guide.bind(5))
 	if not flat.state.get("view_confirmed",true):
 		_text("Check the suggested direction in the guide or choose the drawn view below.")
 	_line("Character name", flat.title(), _set_flat.bind("name"))
@@ -585,6 +602,13 @@ func _flat_layers() -> void:
 
 
 func _flat_pose_controls() -> void:
+	_text(Body.status(flat))
+	if not _can_move():
+		_text(Body.NO_ART)
+		_button("Connect artwork",open_guide.bind(2),"primary")
+		_button("Set up drawing",_switch_tab.bind(0))
+		return
+	_button("Test movement and adjust overlaps",open_guide.bind(5))
 	_button("Fit to character", studio._equipment.bind(0))
 	for item in flat.state.get("equipment", []):
 		if item.mode == 3:
@@ -615,7 +639,7 @@ func _flat_repair_controls() -> void:
 	_button("Repair missing artwork", open_guide.bind(3), "primary")
 	_button("Review animation readiness", open_guide.bind(5))
 	_text("The drawing contains only the pixels someone drew. Check newly opened spaces and add any missing artwork on a separate layer.")
-	_choice(_tools, "How the artwork bends", ["Rigid pieces", "Flexible joint edges", "Smooth joint bend"], flat.state.deform, _set_flat.bind("deform"))
+	_choice(_tools, "How the artwork bends", ["Rigid pieces", "Flexible joint edges", "Smooth joint bend", "Rounded overlaps"], flat.state.deform, _set_flat.bind("deform"))
 	_check("Smooth the pixels", flat.state.smooth, _set_flat.bind("smooth"))
 	_flat_layers()
 	var binding: Dictionary = flat.state.bindings.get(flat.pieces.layers[_flat_layer].prep_id, {})
@@ -631,6 +655,12 @@ func _flat_repair_controls() -> void:
 
 
 func _set_flat(value: Variant, key: String) -> void:
+	if key=="deform" and value==3 and not flat.state.has("coverage"):
+		_rebuild()
+		open_guide(5)
+		if is_instance_valid(guide) and guide.page==5:
+			guide._try_coverage()
+		return
 	var next: Dictionary = flat.state.duplicate(true)
 	next[key] = value
 	if key=="view":
@@ -662,7 +692,7 @@ func _flat_tool(index: int) -> void:
 
 
 func _turn_flat(value: float) -> void:
-	if flat:
+	if flat and _can_move():
 		flat.turn(_flat_joint, value)
 		_changed()
 
@@ -865,6 +895,9 @@ func _pointer_down(point: Vector2, button: int) -> void:
 		return
 	if not flat:
 		return
+	if tab==1 and not _can_move():
+		_pointer.clear()
+		return
 	var pixel := canvas.pixel(point)
 	if not Rect2(Vector2.ZERO, Vector2(flat.pieces.dimensions)).has_point(pixel):
 		_pointer.clear()
@@ -1012,7 +1045,9 @@ func _redraw() -> void:
 			_flat_drawing = flat.pieces if tab == 0 else flat.pose_image(pose)
 			var picture := _flat_drawing.composite() if _flat_drawing else null
 			canvas.image(picture)
-			_caption.text = "%d × %d · %s drawing" % [flat.pieces.dimensions.x, flat.pieces.dimensions.y, flat.state.view.to_lower()]
+			var file := flat.path.get_file() if flat.path!="" else (flat.protected_path.get_file() if flat.protected_path!="" else "Unsaved")
+			_caption.text=file+" · %d × %d · " % [flat.pieces.dimensions.x,flat.pieces.dimensions.y]+flat.state.view
+			_caption.tooltip_text=_caption.text
 			if _show_missing and tab == 2 and picture:
 				_show_clear_areas(picture)
 		else:
@@ -1362,7 +1397,10 @@ func _save_model_to(path: String, proceed: Callable) -> void:
 		proceed.call()
 
 
-func _save_flat(force_picker := false, proceed := Callable()) -> void:
+func _save_flat(force_picker := false, proceed := Callable(), confirmed := false) -> void:
+	if not confirmed and not flat.state.joints.is_empty() and flat.connected_count()==0:
+		_confirm("Save an unfinished drawing?",Body.NO_ART+" Save a separate draft to finish later?", "Save draft",_save_flat.bind(true,proceed,true))
+		return
 	if not force_picker and not flat.path.is_empty():
 		_save_flat_to(flat.path, proceed)
 	else:
@@ -1378,7 +1416,8 @@ func _save_flat_to(path: String, proceed: Callable) -> void:
 		notice("The movable drawing could not be saved. Check the folder, available space, and the number of drawing layers.")
 		return
 	studio._remember(path, flat.title(), "Movable drawing")
-	notice("Movable drawing and original layers saved in " + path)
+	_redraw()
+	notice("Saved %d connected layers in " % flat.connected_count()+path)
 	if proceed.is_valid():
 		proceed.call()
 
@@ -1543,12 +1582,16 @@ func estimate_reference() -> void:
 func _reference_target() -> Dictionary:
 	if mode == 0 and model:
 		return Reference.retarget(_ref_marks, model, project.state.pose)
+	if flat and not _can_move():
+		return {"error":Body.NO_ART}
 	if flat and not flat.state.joints.is_empty():
 		return Reference.flat_angles(_ref_marks, flat, float(_ref_image.get_width()) / maxf(1.0, _ref_image.get_height()))
 	return {"error": "Set up a character and its joints before applying a reference pose."}
 
 
 func apply_estimate() -> void:
+	if mode==1 and not _can_move():
+		return
 	if not _draft_pose is Dictionary:
 		return
 	if mode == 0:
@@ -1700,6 +1743,8 @@ func _pose_name(row: Dictionary, editing: bool) -> void:
 
 
 func _preview_saved_pose(row: Dictionary, immediate: bool) -> void:
+	if mode==1 and not _can_move():
+		return
 	if row.mode == 1 and (mode != 1 or not flat or row.get("rig_signature", "") != _rig_signature() or row.get("view", "") != flat.state.view):
 		notice("This pose needs the same joint layout and drawing view. Open a compatible movable drawing.")
 		return
@@ -1903,6 +1948,8 @@ func _capture_at(operation: String) -> void:
 	if mode==1 and not flat.state.get("view_confirmed",true):
 		notice("Confirm the drawn view in Set up drawing before capturing this direction.")
 		return
+	if mode==1 and not _can_move():
+		return
 	if take and take == studio._animation.view.project and studio._animation.draft:
 		notice("Finish the open frame edit before capturing more poses in this movement.")
 		return
@@ -2049,6 +2096,9 @@ func show_frame(index: int) -> void:
 	canvas.reference_marks = []
 	canvas.image(Film.picture(take.sequence(), take.current, take.dimensions, 920))
 	_caption.text = "%s · frame %d · %d ms" % [take.sequence().direction, take.current + 1, take.frame().ms]
+	if mode==1 and flat and flat.path!="":
+		_caption.text=flat.path.get_file()+" · "+_caption.text
+	_caption.tooltip_text=_caption.text
 	_draw_guides()
 	_refresh_frames()
 
@@ -2175,6 +2225,8 @@ func _same_take() -> bool:
 
 
 func _between(index: int, count: int, easing: int) -> void:
+	if mode==1 and not _can_move():
+		return
 	if take_mode == 1 and not _same_take():
 		notice("Reopen the matching movement with Continue posing before adding frames.")
 		return

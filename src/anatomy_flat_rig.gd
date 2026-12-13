@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Coverage = preload("res://src/joint_coverage.gd")
 const Fit = preload("res://src/equipment_fit.gd")
 var fit_warnings := []
 const Artwork = preload("res://src/artwork.gd")
@@ -17,7 +18,7 @@ const STARTERS := ["Human", "Fantasy humanoid", "Quadruped", "Winged", "Custom"]
 const HUMAN := [
 	["hips", "Hips", "", 0.50, 0.55, ""], ["waist", "Lower torso", "hips", 0.50, 0.43, "spine01"],
 	["chest", "Upper torso", "waist", 0.50, 0.34, "spine03"], ["neck", "Neck", "chest", 0.50, 0.21, "neck01"],
-	["head", "Head", "neck", 0.50, 0.16, "head"], ["hair", "Hair", "head", 0.50, 0.13, ""],
+	["head", "Head", "neck", 0.50, 0.155, "head"], ["hair", "Hair", "head", 0.50, 0.055, ""],
 ]
 const LEFT := [
 	["shoulder", "upper arm", "chest", 0.66, 0.28, "upperarm01"], ["elbow", "forearm", "shoulder", 0.74, 0.43, "lowerarm01"],
@@ -27,6 +28,7 @@ const LEFT := [
 
 var path := ""
 var protected_path := ""
+var connection_warning := ""
 var source: Artwork
 var pieces: Artwork
 var state := {"name": "Movable character", "joints": [], "bindings": {}, "pose": {}, "view": "Front", "deform": 0, "smooth": false}
@@ -56,6 +58,15 @@ func title() -> String:
 	return state.name
 
 
+func connected_count() -> int:
+	var count := 0
+	for layer in pieces.layers:
+		var binding: Dictionary = state.bindings.get(layer.prep_id,{})
+		if layer.visible and layer.opacity>0 and binding.get("visible",true) and not joint(binding.get("joint","")).is_empty() and Artwork.layer_ink_bounds(layer).has_area():
+			count+=1
+	return count
+
+
 func dirty() -> bool:
 	return state != _saved
 
@@ -77,6 +88,9 @@ func seed(index: int) -> void:
 		next.profile.family = next.family
 	next.joints.clear()
 	next.bindings.clear()
+	next.erase("coverage")
+	if next.deform==3:
+		next.deform=0
 	next.pose.clear()
 	var rows := HUMAN.duplicate(true)
 	if index < 2 or index == 3:
@@ -305,6 +319,8 @@ func apply_compatible_pose(values: Dictionary) -> int:
 func pose_image(draft: Dictionary, base_only := false) -> Artwork:
 	fit_warnings.clear()
 	var transforms := world(draft)
+	var extensions := []
+	var bends := Coverage.zones(self,draft) if state.deform==3 else {}
 	var out := Artwork.new(pieces.dimensions)
 	out.title = state.name
 	out.layers.clear()
@@ -321,9 +337,10 @@ func pose_image(draft: Dictionary, base_only := false) -> Artwork:
 		layer.visible = layer.visible and binding.get("visible", true)
 		var id: String = binding.get("joint", "")
 		var transform_at: Transform2D = transforms.get(id, Transform2D.IDENTITY)
-		var flex := _flex_joint(id, transforms, layer) if layer.image and state.deform != 0 else {}
-		if layer.image and (transform_at != Transform2D.IDENTITY or not flex.is_empty()):
-			var area := Render.bounds(Artwork.layer_ink_bounds(layer), transform_at).grow(1).intersection(Rect2i(Vector2i.ZERO, pieces.dimensions))
+		var regions: Array = bends.get(layer.prep_id,[])
+		var flex := _flex_joint(id, transforms, layer) if layer.image and state.deform in [1,2] else {}
+		if layer.image and (transform_at != Transform2D.IDENTITY or not flex.is_empty() or not regions.is_empty()):
+			var area := Coverage.bounds(layer,transform_at,regions).intersection(Rect2i(Vector2i.ZERO, pieces.dimensions))
 			resident += Artwork.pixel_bytes(area.size)
 			if resident > Artwork.LAYER_BYTES_LIMIT or not Artwork.memory_available(resident * 2):
 				return null
@@ -333,9 +350,18 @@ func pose_image(draft: Dictionary, base_only := false) -> Artwork:
 				if resident > Artwork.LAYER_BYTES_LIMIT or not Artwork.memory_available(resident * 2):
 					return null
 			var mesh_mode: bool = not flex.is_empty() or state.smooth
-			layer.image = (_warp(layer, transform_at, area, flex, state.smooth) if mesh_mode else Render._raster(layer, transform_at, area)) if area.has_area() else null
+			if state.deform==3 and area.has_area() and (not regions.is_empty() or state.smooth):
+				layer.image=Coverage.raster(self,layer,transform_at,area,regions,state.smooth)
+				if layer.visible:
+					for zone in regions:
+						if zone.cap>0:
+							extensions.append({"source":pieces.layers[row.index],"world":transform_at,"zone":zone,"layer":layer})
+			else:
+				layer.image = (_warp(layer, transform_at, area, flex, state.smooth) if mesh_mode else Render._raster(layer, transform_at, area)) if area.has_area() else null
 			layer.offset = area.position if layer.image else Vector2i.ZERO
 		out.layers.append(layer)
+	for job in extensions:
+		Coverage.extend(job.source,job.world,job.zone,job.layer,out.layers)
 	if not base_only and not Fit.dress(self, out, transforms, draft, fit_warnings):
 		return null
 	return out
@@ -463,6 +489,10 @@ func save(file_path: String) -> Error:
 	var rows: Array = []
 	for layer in pieces.layers:
 		rows.append(layer.prep_id)
+	# Never publish a rig whose connections would silently disappear when read.
+	var checked := _clean(state,pieces.dimensions,rows)
+	if checked.is_empty() or checked.bindings.size()!=state.bindings.size():
+		return ERR_INVALID_DATA
 	var scratch := _scratch()
 	var original_file := scratch + "-source.tmp"
 	var layers_file := scratch + "-parts.tmp"
@@ -536,6 +566,9 @@ static func read(file_path: String) -> Dictionary:
 	if clean.is_empty():
 		return {"error": "The saved joints are damaged or refer to missing parts."}
 	var result = new()
+	if clean.bindings.size()!=data.state.bindings.size():
+		result.connection_warning="Some saved connections refer to missing layers or joints. Review the layers and save a new copy."
+		result.protected_path=file_path
 	result.source = parsed[0]
 	result.pieces = parsed[1]
 	result.source.path = ""
@@ -544,7 +577,7 @@ static func read(file_path: String) -> Dictionary:
 		result.pieces.layers[i].prep_id = data.parts[i]
 	result.state = clean
 	result._saved = clean.duplicate(true)
-	result.path = file_path
+	result.path = file_path if result.connection_warning.is_empty() else ""
 	return {"rig": result}
 
 
@@ -579,7 +612,7 @@ static func _clean(data: Dictionary, extent: Vector2i, parts_value: Array) -> Di
 		return {}
 	var positions := {}
 	var result := {"name": Details.label(data.get("name"), 100), "joints": [], "bindings": {}, "pose": {},
-		"view": Details.label(data.get("view", "Front"), 40), "deform": int(Project.number(data.get("deform"), 0, 0, 2)),
+		"view": Details.label(data.get("view", "Front"), 40), "deform": int(Project.number(data.get("deform"), 0, 0, 3)),
 		"smooth": data.get("smooth") == true}
 	if result.view.is_empty():
 		result.view = "Front"
@@ -641,4 +674,6 @@ static func _clean(data: Dictionary, extent: Vector2i, parts_value: Array) -> Di
 		var row: Variant = data.bindings.get(id)
 		if row is Dictionary and (positions.has(row.get("joint")) or row.get("joint") == ""):
 			result.bindings[id] = {"joint": row.joint, "order": int(Project.number(row.get("order"), 0, -100, 100)), "visible": row.get("visible") != false}
+	if data.has("coverage"):
+		result.coverage=Coverage.clean(data.coverage,positions,result.bindings)
 	return result

@@ -1827,6 +1827,9 @@ func _workspace_action(action: String) -> void:
 
 
 func _close_studio() -> void:
+	if is_instance_valid(_anatomy.guide) and _anatomy.guide.visible:
+		_anatomy.guide._say("Keep your draft or choose Cancel before closing the studio.")
+		return
 	if _sprite_editor_copy:
 		_return_sprite_copy()
 		_close_studio()

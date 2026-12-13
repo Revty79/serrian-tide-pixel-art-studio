@@ -4,7 +4,7 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract **Pixel Art Studio 1.8.3 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.8.3 progress and cancellation report](docs/v183-progress-completion.md).
+Extract **Pixel Art Studio 1.8.4 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.8.4 movement report and visual comparisons](docs/v184-movement-completion.md).
 
 ## Follow an AI picture or stop it
 
@@ -16,7 +16,7 @@ Use **File → Open saved work** or **Ctrl+O** from any studio. First save and *
 
 ## Prepare a character for animation
 
-Choose **Original Character → Animation-ready** for a new layered character. For an existing picture choose **Make this character movable → Guide me through preparation**. Check the direction, place joints, review the suggested layers and try a bend. Mend the clothing underneath and add hidden pieces independently. [Illustrated walkthrough and limits](docs/v181-preparation-completion.md) · [Step-by-step guide](docs/character-preparation.md) · [Offline model tests and licenses](docs/offline-model-review.md)
+Choose **Original Character → Animation-ready** for a new layered character. For an existing picture choose **Make this character movable → Guide me through preparation**. Confirm the direction and check the dots. Connect overlapping parts or separate a flat picture. Choose **Test movement → Preview joint overlaps**, try a bend, then keep or reject it. Use **Layers → Correct this boundary** to move a stray piece back. Repair is optional. **Keep & save…** saves the editable setup. [Movement review and limits](docs/v184-movement-completion.md) · [Step-by-step guide](docs/character-preparation.md) · [Offline model tests and licenses](docs/offline-model-review.md)
 
 ## Find a picture or dress a character
 
@@ -152,6 +152,24 @@ Open **Artwork Library** or choose **Find my artwork** from Welcome. Saved artwo
 2. Search by name or tags. Use **Filters** for details such as source, artwork type, size, and date added. Select several items and choose **Compare selected** to see them side-by-side.
 3. Choose **Export selected** or **File → Prepare artwork for export** in a creation studio. Choose the files, destination, sizes, and profile. Review the names before writing. PNG and lossless WebP preserve clear areas. JPEG uses your chosen background. Godot and Phaser animation profiles include timing and frame metadata. The Atlas-ready profile writes a documented folder for an independent reader. [Export formats and engine examples](docs/artwork-export-formats.md)
 4. Use **Move & back up** to save a portable project or confirm a backup. Copy the package to another computer, then select **Import artwork package** or **Restore a backup**. Review the contents and choose a separate library or add independent copies. [Package format and transfer guide](docs/portable-artwork-packages.md)
+
+## Verify detailed character movement
+
+Use Godot 4.5.2, the local [pose reader](docs/anatomy-licenses.md) and Python with Pillow. Run these from the project folder with a fresh test location. The two scripts need separate homes. Their output stays in the ignored build folder. No online account or paid generation is needed.
+
+```powershell
+foreach ($size in @('1440x900','980x685')) {
+    $run = "$pwd/build/review-$size-$([guid]::NewGuid())"
+    $a = "$run/motion"
+    $b = "$run/layered"
+    & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution $size --script res://tests/v184_movement.gd -- --testing-profile --artwork-home "$a/home" --receipt $a --pose-runtime "$pwd/build/anatomy/Pose recognition"
+    & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution $size --script res://tests/v184_art.gd -- --testing-profile --artwork-home "$b/home" --receipt $b --prepared $a --scout "$pwd/assets/character/trail-scout.png"
+    python -B tests/verify_v184.py $a $b
+    python -B tools/build_movement_review.py $a $b "$run/viewer"
+}
+```
+
+Check the exit status and results of each run. Open the generated `viewer/index.html` in a local browser. Compare the shoulders, elbows, wrists and knees at actual size and enlarged. Step through the whole action. Review fit, clothing, identity and foot contact independently. The equipment, file browser, local model, profile upgrade and earlier regression checks still apply.
 
 ## Verify creation progress
 

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movement review · Pixel Art Studio 1.8.4</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131720;color:#e9edf3;font:16px/1.5 system-ui}
+main{max-width:1460px;margin:auto;padding:22px 3vw}h1{letter-spacing:-.04em;margin:0 0 4px;font-size:clamp(23px,3vw,36px)}
+small,a,strong{color:#ffc27f}small{font-weight:bold;letter-spacing:.13em}a{display:inline-block;margin-right:16px}
+p{color:#cbd2df;max-width:86ch;margin:8px 0 14px}button,select{font:inherit;border:1px solid #414e60;background:#222a38;color:inherit;padding:7px 12px;border-radius:6px;max-width:100%;cursor:pointer}
+button:hover,select:hover{border-color:#ffc27f}button[aria-pressed=true],#play{background:#ffc27f;color:#201918}
+nav,.line{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:9px 0}nav{border-bottom:1px solid #374150;padding:8px 0 14px}
+#panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px}
+.stack{min-width:0}a.title{display:block;text-align:center;margin:0;background:#232b37;text-decoration:none;padding:6px}
+.box{height:clamp(380px,62vh,900px);overflow:auto;background-color:#364051;background-image:conic-gradient(#3d485b 25%,transparent 0 50%,#3d485b 0 75%,transparent 0);background-size:26px 26px}
+.box.light{background:#dedbd3}.box.dark{background:#15171c}
+canvas{display:block;margin:auto;image-rendering:pixelated}
+.stage{display:flex;align-items:center;min-height:100%;width:max-content;min-width:100%}
+.spacer{flex:1}input{width:min(22vw,280px);accent-color:#ffc27f}footer{padding:20px 0;color:#a8b5c9;font-size:14px}
+</style>
+<main>
+<small>PIXEL ART STUDIO &nbsp; / &nbsp; 1.8.4</small>
+<h1>Character movement review</h1>
+<nav id="tabs"></nav>
+<div class="line"><select id="subject" aria-label="Example"></select><select id="variant" aria-label="Comparison or layer"></select>
+<span class="spacer"></span>
+<select id="scale" aria-label="View size"><option value="0">Fit view</option><option value="1">Actual pixels</option><option value="2">2×</option><option value="4">4×</option></select>
+<select id="bg" aria-label="Background"><option value="">Checks</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+<div class="line" id="player"><button id="play">Pause</button><button id="prev" aria-label="Previous picture">‹</button><input type="range" id="frame" min="1" aria-label="Picture"><button id="next" aria-label="Next picture">›</button><span id="counter"></span></div>
+<div id="panel"></div>
+<p id="notes"></p><div id="links"></div>
+<footer>Offline review · The previews use the exported pixels. At larger sizes, scroll inside a picture to inspect it. Click its heading to open the source. Artistic approval is pending.</footer>
+</main>
+<script>
+const [clips,layers]=/*receipt*/null;
+const $=id=>document.getElementById(id), subject=$('subject'), variant=$('variant'), scale=$('scale'), frame=$('frame');
+const views=['Front','Left'], subjects=[...views,'Scout'];
+const actions={Wave:'Raise, wave and lower',Walk:'Walk · left',Run:'Run · left',Sit:'Sit and return',Crouch:'Crouch and return',Lantern:'Lantern and head turn','Run-3D':'Run · 3D reference'};
+const notes={
+ Wave:'Watch the sleeve edge, thumb and wrist on the way up and back down. The arm keeps its projected length. The shoulder still needs attention.',
+ Walk:'Check the planted boot and the white stripe where the thigh turns. The far arm and leg are independent copies behind the torso.',
+ Run:'The longer stride exposes the limitations of a single profile. Watch the shirt repair, waist and foot sliding.',
+ Sit:'For this test the finished pictures were positioned against a common floor. No automatic grounding or seat contact was applied.',
+ Crouch:'The test aligns each finished frame to the floor. Watch the hip, knee and ankle during the deepest bend.',
+ Lantern:'The head turns in the picture plane. A separate shoulder plate and lantern follow the shoulder and wrist. Look for cuff discontinuities and changes in the grip.',
+ 'Run-3D':'This is the existing 3D running preset at 512 × 512. It uses its own timing and pose curves. Compare the leg silhouettes and repeated frames.'};
+const modes={rigid:'Rigid',before:'Smooth joints',after:'Rounded overlaps',filtered:'Rounded with filtering',layered:'Overlapping layers · rigid','3D':'Clothed 3D'};
+const groups={
+ 'Playback':Object.keys(actions),'Pose comparison':views,'Joint close-ups':views,'Layers':subjects,
+ 'Preparation':subjects,'Sizes':['64x128','128x256','256x512','512x1024','1024x1024']};
+let tab='',timer,playing=true,n=0,paths=[],ticket=0,cache={},surfaces=[];
+function options(sel,keys,labels={}){
+ sel.replaceChildren(...keys.map(k=>new Option(labels[k]||k,k)));sel.hidden=!keys.length;
+}
+function openTab(key){
+ tab=key;for(const b of $('tabs').children)b.setAttribute('aria-pressed',String(b.textContent===key));
+ options(subject,groups[key],actions);scale.value='0';change();
+}
+function change(){
+ const who=subject.value;
+ let keys=[],labels={};
+ if(tab==='Pose comparison'){keys=Object.keys(modes).filter(k=>k!=='after');labels=modes;options(variant,keys,labels);variant.value='before'}
+ else{
+ if(tab==='Joint close-ups'){labels={'shoulder.L':'Shoulder','elbow.L':'Elbow','hand.L':'Wrist','thigh.L':'Hip','knee.L':'Knee','foot.L':'Ankle'};keys=Object.keys(labels).filter(k=>who!=='Left'||k!=='hand.L')}
+ if(tab==='Layers'){keys=layers[who];for(const k of keys)labels[k]=k.split('-part-')[1].replace('.png','').replace(/^[0-9]+-/,'')}
+ if(tab==='Preparation'){labels={dots:'Initial suggestions',skeleton:'Checked joints',layers:'Proposed layers',review:'Reviewed selection',test:'Movement test',fragment:'Detached group',hip:'Hip pixels on the hand',copy:'Far arm',leg:'Far leg'};keys=who==='Scout'?['skeleton']:['dots','skeleton','layers','review','test',...(who==='Left'?['hip','copy','leg']:['fragment'])]}
+ options(variant,keys,labels)}
+ reset();
+}
+function reset(){
+ clearTimeout(timer);ticket++;n=0;cache={};paths=[];surfaces=[];$('panel').replaceChildren();$('links').replaceChildren();
+ const s=subject.value,v=variant.value, movie=tab==='Playback';
+ $('player').style.display=movie?'flex':'none';
+ function link(name,file){let a=document.createElement('a');a.href='art/'+file;a.textContent=name;a.target='_blank';$('links').append(a)}
+ function add(label,file){
+ const stack=document.createElement('div');stack.className='stack';
+ const a=document.createElement('a');a.className='title';a.textContent=label;a.href='art/'+file;a.target='_blank';
+ const box=document.createElement('div');box.className='box '+$('bg').value;
+ const stage=document.createElement('div');stage.className='stage';const c=document.createElement('canvas');
+ stage.append(c);box.append(stage);stack.append(a,box);$('panel').append(stack);
+ paths.push(file);surfaces.push({box,c});
+ }
+ let note='';
+ if(movie){
+ const clip=clips[s];frame.max=clip.frames.length;playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ add(actions[s],s+'-loop.png');note=notes[s];link('Animated PNG',s+'-loop.png');
+ clip.sheets.forEach((sheet,i)=>link('Transparent sheet '+(i+1),sheet.file));link('Frame data',s+'-sheet.frames.json');
+ if(['Wave','Walk'].includes(s))link('Editable movement',s+'.pixelmotion');
+ }else if(tab==='Pose comparison'){
+ add(modes[v],s+'-'+v+'.png');add(modes.after,s+'-after.png');
+ note='All 2D comparisons use the same reviewed layers and joint angles. The overlapping example adds hidden material before posing. The 3D reference uses similar rotations in depth, so its projection differs.';
+ link('Resting artwork',s+'.png');link('Overlapping character',s+'-overlap.pixelrig');
+ }else if(tab==='Joint close-ups'){
+ add('Smooth joints on the left · Rounded overlaps on the right',s+'-'+v+'.png');note='Each side is a 4× nearest-pixel crop. Look past the closed gaps and check thickness, shading and the outline.';
+ }else if(tab==='Layers'){
+ add('Resting artwork',s==='Scout'?'Scout-512x1024-rest.png':s+'.png');add(variant.selectedOptions[0].text,v);
+ note='Individual layers retain their positions on the original canvas. The scout has overlapping ends. The athlete began as one flat picture in each view.';
+ }else if(tab==='Preparation'){
+ const file={hip:'profile-fragment',copy:'copy-shoulder.L',leg:'copy-thigh.L',fragment:'fragment'}[v]||s+'-'+v;
+ add(variant.selectedOptions[0].text,file+'.png');note='The local reader suggested joints for the front view. The profile and the painted scout needed manual placement. The profile uses copies on the far side.';
+ if(s==='Front'){link('Bald base','Bald.png');link('Bob reference','Style.png')}
+ }else{
+ add('Rest · '+s,'Scout-'+s+'-rest.png');add('Posed with fittings','Scout-'+s+'-pose.png');
+ note='Each canvas comes directly from the full painting. The artwork uses more of the available source detail at larger sizes. The plate and lantern are separate pieces.';link('Equipped rest at 512 × 1024','Scout-equipped.png');
+ }
+ if(!movie)link('Editable character',(views.includes(s)?s:'Scout')+'.pixelrig');
+ $('notes').textContent=note;draw(true);
+}
+function load(file){
+ if(!cache[file])cache[file]=new Promise((done,fail)=>{let i=new Image();i.onload=()=>done(i);i.onerror=()=>fail(file);i.src='art/'+file});
+ return cache[file];
+}
+async function draw(center=false){
+ clearTimeout(timer);const key=++ticket, clip=clips[subject.value], f=clip?.frames[n];
+ $('play').textContent=playing?'Pause':'Play';
+ if(f){frame.value=n+1;$('counter').textContent=(n+1)+' / '+clip.frames.length+'   ·   '+f.duration_ms+' ms'}
+ try{
+ await Promise.all(surfaces.map(async({box,c},idx)=>{
+ const i=await load(f?clip.sheets[f.sheet].file:paths[idx]);if(key!==ticket)return;
+ const w=f?f.width:i.width,h=f?f.height:i.height;
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ const ctx=c.getContext('2d');ctx.clearRect(0,0,w,h);ctx.drawImage(i,f?f.x:0,f?f.y:0,w,h,0,0,w,h);
+ const z=Number(scale.value)||Math.min((box.clientWidth-2)/w,(box.clientHeight-2)/h);
+ c.style.width=w*z+'px';c.style.height=h*z+'px';
+ if(center){box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;box.scrollTop=(box.scrollHeight-box.clientHeight)/2}
+ }));
+ if(f&&playing&&key===ticket)timer=setTimeout(()=>{n=(n+1)%clip.frames.length;draw()},f.duration_ms);
+ }catch(file){$('notes').textContent='Could not load '+file+'. Keep the art folder beside this page.'}
+}
+function jump(delta){playing=false;const count=clips[subject.value].frames.length;n=(n+delta+count)%count;draw()}
+for(const key of Object.keys(groups)){const b=document.createElement('button');b.textContent=key;b.onclick=()=>openTab(key);$('tabs').append(b)}
+subject.onchange=change;variant.onchange=reset;scale.onchange=()=>draw(true);
+$('bg').onchange=()=>surfaces.forEach(({box})=>box.className='box '+$('bg').value);
+$('play').onclick=()=>{playing=!playing;draw()};$('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);
+frame.oninput=()=>{playing=false;n=Number(frame.value)-1;draw()};
+window.onresize=()=>draw(true);openTab('Playback');
+</script></html>

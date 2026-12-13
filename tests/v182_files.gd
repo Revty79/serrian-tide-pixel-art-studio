@@ -233,6 +233,15 @@ func artwork_types(courier: Drawing) -> void:
 	var digest := FileAccess.get_sha256(path)
 	rig.set_pose({"elbow.L": 48})
 	file_action("save_as")
+	# This older fixture deliberately has joints and zero body bindings.
+	# Check the new draft warning before exercising every original Save As check.
+	var warned := false
+	for dialog in app._anatomy.get_children():
+		if dialog is ConfirmationDialog and dialog.visible and dialog.title=="Save an unfinished drawing?":
+			warned=true
+			dialog.confirmed.emit()
+			break
+	check(warned,"Unconnected characters require an explicit draft save")
 	b = browser()
 	await settle(b)
 	check(b.suffix == "pixelrig" and b.incoming != null and digest == FileAccess.get_sha256(path), "Anatomy Save As asks first")

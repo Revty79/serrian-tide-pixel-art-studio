@@ -10,6 +10,8 @@
 
 V1.8.1 retains the signature and payloads. Optional `starter` and `customized` record the applied template and changes. `view_confirmed` distinguishes a suggested direction from an approved one. Existing drawings without that flag keep their recorded view. `parts_revision` distinguishes accepted pixel changes for movement setup comparisons. Repair layers have their own IDs, pixels and bindings in the working payload. Hidden pieces and approved copies are ordinary independent layers. The preserved source stays separate. Draft selections, recognition marks, temporary bends, requests and local model settings are excluded. Older builds can omit newer optional metadata when saving again.
 
+V1.8.4 retains both payloads and adds `deform = 3` for rounded overlaps. Optional `coverage` entries map a limb joint to the bound working layer ID (`part`), a pixel radius from 0 through 128 and flexibility from 0 through 100. Pose-time extensions stay out of the resting pixels. Reading checks references and bounds. Saving refuses a state that would lose bindings on reload. If reading drops unmatched connections, the opened copy warns and protects the original path. Use 1.8.4 to preserve the new settings when editing.
+
 `.pixelskeleton` contains version 1 and ordered joint records. Points are normalized to the drawing's width and height so a template can be placed on a separate drawing. Applying it gives that copy its own joint layout and layer assignments.
 
 ## Reusable poses and editable animation

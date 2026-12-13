@@ -6,7 +6,7 @@ const Flat = preload("res://src/anatomy_flat_rig.gd")
 const UI = preload("res://src/studio_style.gd")
 const Board = preload("res://src/preparation_canvas.gd")
 const Files = preload("res://src/library_files.gd")
-const STEPS := ["1   View","2   Joints","3   Separate","4   Repair","5   Build parts","6   Review"]
+const STEPS := ["1   View","2   Joints","3   Layers","Repair","Build parts","4   Test movement"]
 const INK := Color("#e0a65d")
 var host
 var studio
@@ -49,6 +49,20 @@ var imported: Image
 var job := {}
 var separate_name: LineEdit
 var detecting := false
+var hair := false
+var fragment := {}
+var fragment_index := 0
+var transfer_to := 1
+var coverage: Flat
+var duplicate_part := {}
+var copy_chain := true
+var shade := 15
+var test_copy := false
+var show_dots := false
+var live_tint: Image
+var pick_color := false
+var tolerance := 12
+var readiness := UI.label("",13,UI.ACCENT)
 
 
 func present(anatomy, start: int) -> void:
@@ -60,7 +74,8 @@ func present(anatomy, start: int) -> void:
 	joint=host._flat_joint
 	pose=rig.state.pose.duplicate()
 	far=Body.SIDES.get(rig.state.view,"")
-	title="Prepare a movable character"
+	title="Prepare a movable character · "+rig.title()+" · "+(original.path.get_file() if original.path!="" else (original.protected_path.get_file() if original.protected_path!="" else "Unsaved"))
+	radius=clampi(roundi(maxi(rig.pieces.dimensions.x,rig.pieces.dimensions.y)/110.0),1,16)
 	transient=true
 	exclusive=true
 	visible=false
@@ -71,11 +86,12 @@ func present(anatomy, start: int) -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var main := UI.column(margin,9)
 	var head := UI.row(main,4)
-	for i in STEPS.size():
+	tabs.resize(STEPS.size())
+	for i in [0,1,2,5,4,3]:
 		var key := UI.button(STEPS[i],"Go to "+STEPS[i].substr(4),_go.bind(i),"ghost")
 		key.toggle_mode=true
 		head.add_child(key)
-		tabs.append(key)
+		tabs[i]=key
 	UI.spacer(head)
 	previous=UI.button("Undo","Reverse a selection or change (Ctrl+Z).",_history.bind(false),"","undo")
 	again=UI.button("Redo","Restore a change (Ctrl+Y).",_history.bind(true),"","redo")
@@ -86,6 +102,8 @@ func present(anatomy, start: int) -> void:
 	var left := UI.column(middle,5)
 	left.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	caption.clip_text=true
+	readiness.clip_text=true
+	left.add_child(readiness)
 	left.add_child(caption)
 	left.add_child(board)
 	board.tooltip_text="Scroll to zoom. Drag with the middle button to pan. Right-click to remove brush marks."
@@ -111,7 +129,7 @@ func present(anatomy, start: int) -> void:
 	foot.add_child(UI.button("Cancel","Discard this preparation draft only.",_close,"ghost"))
 	foot.add_child(UI.button("Reject preview","Leave accepted changes in this draft.",_reject))
 	UI.spacer(foot)
-	next_button=UI.button("Next","Continue to the next step.",func(): _go(mini(5,page+1)))
+	next_button=UI.button("Next","Continue to the next step.",func(): _go(5 if page>=2 else page+1))
 	foot.add_child(next_button)
 	foot.add_child(UI.button("Keep & pose","Keep the draft on the working character and try moving it.",_keep.bind(false),"primary"))
 	foot.add_child(UI.button("Keep & save…","Keep this setup and save a new movable drawing.",_keep.bind(true)))
@@ -163,7 +181,7 @@ func _ask(text: String, action: Callable) -> void:
 
 
 func _pending() -> bool:
-	return not dots.is_empty() or not plan.is_empty() or not proposed.is_empty() or part!=null or patch!=null or not local_undo.is_empty()
+	return coverage!=null or not duplicate_part.is_empty() or not dots.is_empty() or not plan.is_empty() or not proposed.is_empty() or part!=null or patch!=null or not local_undo.is_empty()
 
 
 func _close() -> void:
@@ -208,16 +226,28 @@ func _keep(save: bool) -> void:
 	if not rig.state.get("view_confirmed",true):
 		_say("Choose View and confirm the direction first.")
 		return
+	if rig.connected_count()==0:
+		_ask("No visible artwork is connected. Keep this unfinished draft for later setup? Movement and capture will wait for attached layers.",_finish_draft.bind(save,false))
+		return
+	_finish_draft(save,true)
+
+
+func _finish_draft(save: bool, pose_now: bool) -> void:
 	if _commit():
 		_dismiss()
-		host._switch_tab(1)
+		host._switch_tab(1 if pose_now else 0)
 		host._back_to_character()
 		if save:
-			host._save_flat.call_deferred(true)
+			host._save_flat.call_deferred(true,Callable(),true)
 
 
 func _clear() -> void:
 	plan={}
+	fragment={}
+	duplicate_part={}
+	coverage=null
+	test_copy=false
+	live_tint=null
 	dots={}
 	proposed={}
 	patch=null
@@ -229,6 +259,7 @@ func _clear() -> void:
 	local_undo.clear()
 	local_redo.clear()
 	brush_mode=0
+	pick_color=false
 	isolated=false
 
 
@@ -237,9 +268,12 @@ func _reject() -> void:
 		if detecting:
 			host.reference.cancel()
 		return
+	if not _pending():
+		_say("There is no unaccepted preview. Undo reverses a kept change. Rest only resets the test pose.")
+		return
 	_clear()
 	_build()
-	_say("Preview rejected. Your working layers are unchanged.")
+	_say("Only the preview was rejected. Kept layers and connections remain in the draft.")
 
 
 func _go(step: int) -> void:
@@ -248,10 +282,15 @@ func _go(step: int) -> void:
 	if busy:
 		return
 	if _pending():
-		_say("Keep or reject the current preview before changing steps.")
+		_say("Keep or reject the current preview before changing steps. Accepted layers stay in this draft.")
 		return
 	if step>1 and rig.state.joints.is_empty():
 		_say("Start by choosing a skeleton in View. You can add your own joints outside the guide.")
+		return
+	if step==5 and (rig.connected_count()==0 or not rig.state.get("view_confirmed",true)):
+		page=2 if rig.state.get("view_confirmed",true) else 0
+		_build()
+		_say(Body.NO_ART if page==2 else "Confirm the view before testing movement.")
 		return
 	page=step
 	_clear()
@@ -299,7 +338,10 @@ func _build(preserve_scroll := false) -> void:
 	for i in tabs.size():
 		tabs[i].set_pressed_no_signal(i==page)
 	next_button.disabled=page==5
-	var headings := ["Which way does the character face?","Line up the joints","Review the visible parts","Repair missing artwork","Build independent parts","Animation readiness"]
+	next_button.text="Test movement" if page>=2 else "Next"
+	readiness.text=Body.status(rig)
+	readiness.tooltip_text=readiness.text
+	var headings := ["Which way does the character face?","Line up the joints","Connect the layers","Optional repair","Build independent parts","Test movement"]
 	controls.add_child(UI.label(headings[page],18,UI.TEXT,"heading"))
 	_say(["Confirm the view, then choose a skeleton. Skip any step you don’t need.","Place dots on the bends. For hidden joints keep the starting positions until you have artwork.","Gold marks the selected part. Check the edges before keeping these layers.","Only selected pixels can become a repair. Check the layer underneath the moving part.","Keep the whole part, including the area normally covered. Add clothing separately.","Check the observations, then try moving the character. You can keep an unfinished copy."][page])
 	match page:
@@ -328,6 +370,8 @@ func _view_panel() -> void:
 	_info("No skeleton yet." if rig.state.joints.is_empty() else ("Customized · " if rig.state.get("customized",false) else "")+str(rig.state.get("family","My skeleton"))+" · %d joints" % rig.state.joints.size())
 	var starter := _choose("Starting skeleton",Flat.STARTERS,maxi(0,skeleton),func(_v): pass)
 	_btn("Use this skeleton",func(): _seed(starter.selected),true)
+	_btn("Prepare a finished picture",_go.bind(2))
+	_btn("Build from independent parts",_go.bind(4))
 	_info("For a custom body, keep this draft and use Add a joint in Set up drawing.")
 	_btn("Return to original artwork…",func(): _ask("Restore the original working pixels and clear their connections? You can undo this step.",_restore))
 
@@ -340,6 +384,7 @@ func _restore() -> void:
 	Flat.Sprite.identify_layers(drawing)
 	var next := rig.state.duplicate(true)
 	next.bindings={}
+	next.erase("coverage")
 	next.pose={}
 	next.parts_revision=Body.Details.new_id()
 	rig._change(next,drawing)
@@ -369,7 +414,7 @@ func _seed(index: int) -> void:
 	if rig.state.joints.is_empty():
 		use.call()
 	else:
-		_ask("Replace this skeleton, its connections and its pose? Your draft keeps an Undo step.",use)
+		_ask("Replace all joint positions and clear %d connections and the pose? To keep your setup, cancel and go to Joints or Layers. Undo restores it." % rig.connected_count(),use)
 
 
 func _side() -> void:
@@ -384,6 +429,7 @@ func _joints() -> void:
 	var ids := Body.ids(rig)
 	_choose("Part and bend",rig.state.joints.map(Body.label),ids.find(joint),func(i):
 		joint=ids[i]
+		fragment={}
 		if page==4 and not part:
 			part_name=rig.joint(joint).label
 		_build(true))
@@ -399,9 +445,9 @@ func _joint_panel() -> void:
 	_info("Click the picture to move the selected dot. Mint dots are proposed. Amber dots keep their previous positions. Left and right belong to the character.")
 	if not dots.is_empty():
 		_btn("Keep suggested positions",func(): Body.move_points(rig,dots); _clear(); _build(),true)
-		_info("Review every dot. Head, neck, hips and torso use approximate centers. The reader cannot see hidden joints.")
+		_info("Review every dot. Place Head under the ears where the skull turns, Neck near the shoulders and optional Hair on the scalp. The reader cannot see hidden joints.")
 		for j in rig.state.joints:
-			if not dots.has(j.id):
+			if not dots.has(j.id) and j.id!="hair":
 				_info("Check manually · "+Body.label(j))
 
 
@@ -426,6 +472,19 @@ func _detect() -> void:
 		var small := image.duplicate()
 		small.resize(maxi(1,roundi(128.0*image.get_width()/longest)),maxi(1,roundi(128.0*image.get_height()/longest)),Image.INTERPOLATE_NEAREST)
 		result=await host.reference.estimate(small)
+	if not far.is_empty() and host.reference.available() and not result.has("cancelled") and "More than one" not in result.get("error","") and Body.suggested(rig,result.get("marks",[]),far).is_empty():
+		var ink := image.get_used_rect()
+		var crop := ink.grow(roundi(ink.size.y*0.12)).intersection(Rect2i(Vector2i.ZERO,image.get_size()))
+		if ink.has_area() and crop.size.x<image.get_width()*0.85:
+			_say("Checking the side view with less empty space…")
+			var contrast := Art.blank(crop.size)
+			contrast.fill(Color("#e2e2e2"))
+			contrast.blend_rect(image,crop,Vector2i.ZERO)
+			var retry: Dictionary=await host.reference.estimate(contrast)
+			for mark in retry.get("marks",[]):
+				mark[0]=(crop.position.x+mark[0]*crop.size.x)/image.get_width()
+				mark[1]=(crop.position.y+mark[1]*crop.size.y)/image.get_height()
+			result=retry
 	busy=false
 	detecting=false
 	dots=Body.suggested(rig,result.get("marks",[]),far)
@@ -455,8 +514,13 @@ func _layers(text: String) -> void:
 
 func _separate_panel() -> void:
 	if not plan.is_empty():
+		if plan.has("target"):
+			_transfer_panel()
+			return
 		_joints()
-		_info("%d selected pixels · paint to fix the outline." % plan.map.count(plan.ids.find(joint)+1))
+		_btn("Keep reviewed layers",_apply_plan,true)
+		_selection_tools()
+		_info("Paint to fix the outline. Right-drag removes pixels.")
 		_brush(["Assign to selected part","Remove from selection"])
 		separate_name=_field("Name this layer",plan.labels.get(joint,rig.joint(joint).label))
 		separate_name.text_changed.connect(func(t): plan.labels[joint]=t.strip_edges() if t.strip_edges()!="" else rig.joint(joint).label)
@@ -464,7 +528,6 @@ func _separate_panel() -> void:
 		var row := UI.row(controls)
 		row.add_child(UI.button("Combine","Add this part to the chosen part.",func(): _combine(plan.ids[other.selected])))
 		row.add_child(UI.button("Reject this part","Return these pixels to the source layer.",_combine.bind("")))
-		_btn("Keep reviewed layers",_apply_plan,true)
 		_info("Use Assign to split a selection. Move pixels to a new joint, or name a separate piece for clothing. Remaining pixels stay on the source layer.")
 		return
 	if not proposed.is_empty():
@@ -486,10 +549,14 @@ func _separate_panel() -> void:
 			_clear()
 			_build(),true)
 		return
-	_layers("Layer to separate")
-	_side()
-	_btn("Automatically separate body parts",_separate,true)
-	_info("The dots start selections. Similar colors spread through touching pixels. Check hair, clothing and crossed limbs closely. Hidden parts need their own artwork.")
+	_layers("Working layer")
+	if rig.pieces.layers.size()==1:
+		_separation_options()
+	if rig.pieces.layers.size()>1:
+		_destinations()
+	_btn("Separate clothing or a detail",_transfer.bind(-1))
+	_btn("Build or import complete parts",_go.bind(4))
+	_info("Independent parts can overlap. Keep complete ends and clothing on separate layers.")
 	_btn("Suggest connections for named layers",func():
 		proposed=Body.matches(rig)
 		if proposed.is_empty():
@@ -498,6 +565,20 @@ func _separate_panel() -> void:
 			_build())
 	_joints()
 	_btn("Connect layer to this joint",func(): rig.bind_layer(layer,joint); _build(true))
+	if rig.pieces.layers.size()>1:
+		_separation_options()
+
+
+func _separation_options() -> void:
+	_side()
+	if not rig.joint("hair").is_empty():
+		var tick := CheckBox.new()
+		tick.text="Suggest hair separately (optional)"
+		tick.button_pressed=hair
+		tick.toggled.connect(func(on): hair=on)
+		controls.add_child(tick)
+	_btn("Automatically separate body parts",_separate,true)
+	_info("These are guesses from joint paths and painted edges. Check straps, fingers and hair over the face or shoulders. Keep intentional details. Supply a base drawing for hidden areas.")
 
 
 func _separate() -> void:
@@ -506,7 +587,7 @@ func _separate() -> void:
 	busy=true
 	_say("Following painted edges and joint locations…")
 	await get_tree().process_frame
-	var result := Body.partition(rig,layer,far)
+	var result := Body.partition(rig,layer,far,hair)
 	busy=false
 	if result.has("error"):
 		_say(result.error)
@@ -516,6 +597,7 @@ func _separate() -> void:
 
 
 func _combine(id: String) -> void:
+	fragment={}
 	_record()
 	Body.combine(plan,joint,id)
 	_preview()
@@ -529,12 +611,12 @@ func _apply_plan() -> void:
 	layer=rig.pieces.selected
 	_clear()
 	_build()
-	_say("Kept the separated layers. The assembled pixels match. Try bending a joint in Repair.")
+	_say("Kept the separated layers. The assembled pixels match. Choose Test movement to check a bend.")
 
 
 func _brush(options: Array) -> void:
 	_choose("Click or drag to correct",options,brush_mode,func(i): brush_mode=i)
-	_num(controls,"Brush radius in pixels",0,64,radius,func(i): radius=i)
+	_num(controls,"Brush radius in pixels",0,64,radius,func(i): radius=i; board.radius=i; board.queue_redraw())
 
 
 func _bend_controls() -> void:
@@ -545,10 +627,14 @@ func _bend_controls() -> void:
 
 
 func _bend(amount: int) -> void:
-	if _pending():
+	if _pending() and not coverage:
 		_say("Keep or reject the current preview before changing poses.")
 		return
-	pose={} if not amount else {joint:amount}
+	if amount and rig.connected_count()==0:
+		_say(Body.NO_ART)
+		return
+	var row := rig.joint(joint)
+	pose={} if not amount else {joint:clampf(amount,row.min,row.max)}
 	mask=null
 	gaps={}
 	_build(true)
@@ -620,8 +706,16 @@ func _apply_patch() -> void:
 
 
 func _parts_panel() -> void:
+	if not duplicate_part.is_empty():
+		_duplicate_panel()
+		return
 	_joints()
 	_layers("Existing layer to inspect or replace")
+	if not part:
+		_btn("Duplicate to opposite side",_duplicate_preview)
+		_btn("Copy one opposite part only",_duplicate_preview.bind(true))
+		var order: Dictionary=rig.state.bindings.get(rig.pieces.layers[layer].prep_id,Body.link(""))
+		_num(controls,"Order · higher is in front",-100,100,order.order,func(value): rig.bind_layer(layer,order.joint,{"order":value}); _preview())
 	if part_name=="":
 		part_name=rig.joint(joint).label
 	var box := _field("Name for your part",part_name)
@@ -658,6 +752,9 @@ func _parts_panel() -> void:
 	_info("Draw directly here, or bring in a transparent piece. Include the hidden ends. A whole drawing needs its own selection. A mirrored copy needs your review.")
 	_info("For extra joints use Set up drawing. For independent clothing and equipment use Fit to character after keeping this draft.")
 	for j in rig.state.joints:
+		if j.id=="hair":
+			_info("Hair is optional. Attach a separate style at the scalp.")
+			continue
 		var found: bool=rig.pieces.layers.any(func(l): return rig.state.bindings.get(l.prep_id,{}).get("joint","")==j.id and Art.layer_ink_bounds(l).has_area())
 		_info(("Has art · " if found else "Check · ")+Body.label(j))
 
@@ -709,13 +806,21 @@ func _apply_part(replace := false) -> void:
 
 
 func _review_panel() -> void:
+	if rig.connected_count()==0:
+		_info(Body.NO_ART)
+		_btn("Connect artwork",_go.bind(2),true)
+		return
 	_bend_controls()
-	var drawing := rig.pose_image(pose)
+	_coverage_panel()
+	var drawing := (coverage if coverage else rig).pose_image(pose)
 	if not drawing:
 		_info("Too many layers or too little drawing memory. Remove a piece or use a smaller copy.")
 		return
 	var openings := Body.gaps(rig.source.composite(),drawing.composite())
 	var notes := Body.review(rig,pose,openings.inside)
+	if openings.inside>0:
+		_btn("Inspect possible gaps",_go.bind(3))
+	_info("Hair is optional. No separate layer can also mean the part is hidden or painted together.")
 	_info("Technical checks · "+("No flagged issues in this pose." if notes.is_empty() else "Review the items below. You may continue with an incomplete drawing."))
 	for text in notes:
 		_info(text)
@@ -745,6 +850,7 @@ func _record() -> void:
 
 
 func _history(forward: bool) -> void:
+	fragment={}
 	if busy:
 		return
 	var source := local_redo if forward else local_undo
@@ -761,6 +867,7 @@ func _history(forward: bool) -> void:
 		_build(true)
 	elif not _pending() and rig.history(forward):
 		_clear()
+		pose=rig.state.pose.duplicate()
 		if rig.state.joints.is_empty():
 			page=0
 		far=Body.SIDES.get(rig.state.view,"")
@@ -768,7 +875,7 @@ func _history(forward: bool) -> void:
 
 
 func _stroke(p: Vector2i, first: bool, erase: bool) -> void:
-	if busy:
+	if busy or not duplicate_part.is_empty():
 		return
 	if not (page in [1,2,3,4]) or joint.is_empty():
 		return
@@ -793,10 +900,32 @@ func _stroke(p: Vector2i, first: bool, erase: bool) -> void:
 			part=Art.blank(rig.pieces.dimensions)
 	var size := rig.pieces.dimensions
 	var remove := erase or brush_mode==1
-	var selected: int=plan.ids.find(joint)+1 if page==2 else 0
+	var selected: int=(2 if plan.has("target") else plan.ids.find(joint)+1) if page==2 else 0
+	if page==2:
+		if not fragment.is_empty():
+			live_tint=null
+		fragment={}
+		board.focus_box=Rect2i()
+		if pick_color:
+			if first:
+				var to := (1 if plan.has("target") else 0) if remove else selected
+				var count:=Body.Select.touching(plan,p,to,tolerance)
+				if count==0:
+					local_undo.pop_back()
+				_preview()
+				_say("%d touching pixels changed in this preview. Check the edges before keeping." % count)
+			return
 	Body.brush(size,p,radius,func(q: Vector2i):
 		if page==2 and plan.image.get_pixelv(q).a>0:
-			plan.map[q.y*size.x+q.x]=0 if remove else selected
+			var k := q.y*size.x+q.x
+			if plan.has("target"):
+				if plan.before[k]==3:
+					return
+				plan.map[k]=1 if remove else 2
+			else:
+				plan.map[k]=0 if remove else selected
+			if live_tint:
+				live_tint.set_pixelv(q,Body.Select.shade(plan.image,q,plan.map[k],selected,isolated))
 		elif page==3:
 			mask.set_pixelv(q,Color.TRANSPARENT if remove else Color.WHITE)
 		elif page==4:
@@ -804,12 +933,28 @@ func _stroke(p: Vector2i, first: bool, erase: bool) -> void:
 	)
 	if not preview_stroke:
 		preview_stroke=true
-		_preview.call_deferred()
+		_refresh_stroke.call_deferred()
+
+
+func _refresh_stroke() -> void:
+	if not preview_stroke:
+		return
+	preview_stroke=false
+	if live_tint and page==2 and board.image==live_tint:
+		board.texture.update(live_tint)
+		board.queue_redraw()
+	else:
+		_preview()
 
 
 func _end_stroke() -> void:
 	if page==4:
 		imported=null
+	if page==2 and live_tint and board.image==live_tint and not pick_color:
+		_refresh_stroke()
+		_update_history()
+		_say("Review the edge, change parts or undo the stroke. Right-drag reverses the assignment.")
+		return
 	_build(true)
 
 
@@ -820,14 +965,32 @@ func _preview() -> void:
 	board.links={}
 	board.suggested=dots
 	board.active=joint
-	board.drawing=page in [1,3,4] or (page==2 and not plan.is_empty())
+	board.drawing=duplicate_part.is_empty() and (page in [1,3,4] or (page==2 and not plan.is_empty()))
+	board.radius=radius if page!=1 and not pick_color else -1
+	board.ring=-1
+	board.focus_box=Rect2i()
+	live_tint=null
 	var size := rig.pieces.dimensions
 	var picture: Image
 	if page in [3,5]:
-		var output := rig.pose_image(pose,page==3)
+		var target := coverage if coverage else rig
+		var output := target.pose_image(pose,page==3)
+		if page==5 and coverage and coverage.state.coverage.has(joint):
+			board.ring=coverage.state.coverage[joint].radius
+			board.ring_center=target.world(pose)[joint]*Body.point(target.joint(joint))
 		picture=output.composite() if output else null
 	elif page==2 and not plan.is_empty():
-		picture=Body.tint(plan,joint)
+		picture=Body.tint(plan,"to" if plan.has("target") else joint,isolated)
+		if not fragment.is_empty():
+			for k in fragment.points:
+				var p := Vector2i(k%size.x,k/size.x)
+				picture.set_pixelv(p,Color("#ff5780"))
+				board.focus_box=board.focus_box.merge(Rect2i(p,Vector2i.ONE)) if board.focus_box.has_area() else Rect2i(p,Vector2i.ONE)
+		live_tint=picture if fragment.is_empty() else null
+	elif page==4 and not duplicate_part.is_empty():
+		var copy: Flat=duplicate_part.rig
+		var output := copy.pose_image({duplicate_part.first:30} if test_copy else {})
+		picture=output.composite() if output else null
 	elif page==4 and isolated:
 		picture=part.duplicate() if part else Body.layer_pixels(rig,layer)
 	else:
@@ -839,7 +1002,7 @@ func _preview() -> void:
 		return
 	var rect := Rect2i(Vector2i.ZERO,size)
 	var note := ""
-	if page==1 or (page==4 and not isolated) or page==5:
+	if page==1 or (page==4 and not isolated and duplicate_part.is_empty()) or (page==5 and show_dots):
 		var transforms := rig.world(pose if page==5 else {})
 		for row in rig.state.joints:
 			board.points[row.id]=dots.get(row.id,transforms[row.id]*Body.point(row))
@@ -961,3 +1124,194 @@ func return_picture(view) -> void:
 		_say("Only marked pixels are shown. Keep this repair or reject the preview.")
 	else:
 		_load_part(view.prepared.duplicate())
+
+
+func _destinations() -> void:
+	var names := []
+	var targets := []
+	for i in rig.pieces.layers.size():
+		if i!=layer:
+			names.append(rig.pieces.layers[i].name)
+			targets.append(i)
+	if transfer_to not in targets:
+		transfer_to=targets[0]
+	_choose("Move pixels to",names,targets.find(transfer_to),func(i): transfer_to=targets[i])
+	_btn("Correct this boundary",func(): _transfer(transfer_to),true)
+
+
+func _transfer(to: int) -> void:
+	var result := Body.Select.transfer_plan(rig,layer,to)
+	if result.has("error"):
+		_say(result.error)
+		return
+	plan=result
+	if to<0:
+		part_name="Clothing detail"
+	_build()
+
+
+func _transfer_panel() -> void:
+	_info("From "+rig.pieces.layers[layer].name+" → "+(rig.pieces.layers[plan.target].name if plan.target>=0 else "new layer"))
+	_info("Gold goes to the destination. Right-drag to send pixels back. Pixels already overlapping are protected.")
+	_brush(["Move to destination","Return to first layer"])
+	if plan.target<0:
+		_joints()
+		var name_field := _field("New layer name",part_name)
+		name_field.text_changed.connect(func(value): part_name=value)
+	_selection_tools()
+	_btn("Keep corrected layers",_keep_transfer,true)
+
+
+func _keep_transfer() -> void:
+	var issue := Body.Select.apply_transfer(rig,plan,joint,part_name)
+	if issue!="":
+		_say(issue)
+		return
+	layer=rig.pieces.selected
+	_clear()
+	_build()
+	_say("Kept the corrected boundary. The assembled drawing still matches. Undo restores both layers.")
+
+
+func _selection_tools() -> void:
+	_btn("Use brush" if pick_color else "Pick touching color",func(): pick_color=not pick_color; _build(true))
+	if pick_color:
+		_num(controls,"Allow color differences",0,80,tolerance,func(i): tolerance=i)
+		_info("Click one patch of fabric. A larger allowance selects more shades within that part. Right-click to reverse.")
+	_btn("Show neighboring selections" if isolated else "Only the selected part",func(): isolated=not isolated; _build(true))
+	if fragment.is_empty():
+		_btn("Check for detached pixels",_find_fragment.bind(0))
+	else:
+		_info("Pink · group %d of %d · %d pixels. Keep intentional fingers, jewelry or hair." % [fragment_index+1,fragment.total,fragment.points.size()])
+		if fragment.to:
+			var name: String=rig.pieces.layers[plan.target].name if plan.has("target") else rig.joint(plan.ids[fragment.to-1]).label
+			_btn("Move to "+name,_move_fragment.bind(fragment.to))
+		else:
+			_info("No clear neighbor. Inspect the detail before moving it.")
+		if not plan.has("target"):
+			_btn("Leave on source layer",_move_fragment.bind(0))
+		else:
+			_btn("Move to chosen destination",_move_fragment.bind(2))
+		_btn("Leave as is · next group",_find_fragment.bind(fragment_index+1))
+
+
+func _find_fragment(index: int) -> void:
+	var label: int=1 if plan.has("target") else plan.ids.find(joint)+1
+	var found := Body.Select.fragments(plan,label)
+	if index>=found.groups.size():
+		fragment={}
+		_build(true)
+		_say("Review complete. No pixels moved automatically." if found.total<=256 else "Only the first 256 groups were listed. Check the remaining details by hand.")
+		return
+	fragment_index=index
+	fragment=found.groups[index]
+	fragment.total=found.total
+	if plan.has("target") and (plan.target<0 or fragment.to!=2):
+		fragment.to=0
+	_build(true)
+
+
+func _move_fragment(to: int) -> void:
+	_record()
+	for k in fragment.points:
+		plan.map[k]=to
+	fragment={}
+	_build(true)
+	_say("Check the changed selection. Undo reverses this move. Keep only after reviewing the edges.")
+
+
+func _coverage_panel() -> void:
+	var row := UI.row(controls,4)
+	row.add_child(UI.button("Hide joints" if show_dots else "Show joints","Compare the outline without guides.",func(): show_dots=not show_dots; _build(true)))
+	row.add_child(UI.button("90°","Check a deeper bend.",_bend.bind(90)))
+	row.add_child(UI.button("−90°","Check the opposite direction.",_bend.bind(-90)))
+	if not coverage:
+		_btn("Adjust joint overlaps" if rig.state.has("coverage") else "Preview joint overlaps",_try_coverage,true)
+		_info("Try a turn before saving. Check shoulder straps, wrist edges and knee thickness. A large turn can expose surfaces this picture doesn’t show.")
+		return
+	_info("Preview · %d overlaps. The mint circle shows how far the selected part can extend. Rest preserves the drawing." % coverage.state.coverage.size())
+	if coverage.state.coverage.has(joint):
+		var region: Dictionary=coverage.state.coverage[joint]
+		_num(controls,"Overlap radius in pixels · 0 turns off",0,Flat.Coverage.MAX_RADIUS,region.radius,func(value): region.radius=value; _preview())
+		_num(controls,"Flexibility · 0 stays rigid",0,100,region.flex,func(value): region.flex=value; _preview())
+		var part_index := rig.pieces.layers.find_custom(func(l): return l.prep_id==region.part)
+		if part_index>=0:
+			_info("Extends "+rig.pieces.layers[part_index].name+". Other layers on this joint stay rigid.")
+	else:
+		_info("No overlap proposed here. Check the joint and the complete limb layer. Heads, hair and separate accessories turn as whole pieces.")
+	var smooth := CheckBox.new()
+	smooth.text="Smooth pixels for detailed art"
+	smooth.button_pressed=coverage.state.smooth
+	smooth.toggled.connect(func(on): coverage.state.smooth=on; _preview())
+	controls.add_child(smooth)
+	_btn("Keep joint overlaps",_keep_coverage,true)
+
+
+func _try_coverage() -> void:
+	var suggested := Flat.Coverage.suggest(rig)
+	if suggested.is_empty():
+		_say("No limb width could be measured. Check that the joints lie inside connected arm or leg artwork.")
+		return
+	coverage=rig.copy()
+	coverage.state.deform=3
+	for id in suggested:
+		var kept: Dictionary=rig.state.get("coverage",{}).get(id,{})
+		if kept.get("part")==suggested[id].part:
+			suggested[id]=kept.duplicate()
+	coverage.state.coverage=suggested
+	if not suggested.has(joint):
+		joint=suggested.keys()[0]
+	if pose.is_empty():
+		pose={joint:clampf(55,rig.joint(joint).min,rig.joint(joint).max)}
+	_build()
+	_say("Preview only. Adjust each bend or choose Reject preview to return to the kept setup.")
+
+
+func _keep_coverage() -> void:
+	rig._change(coverage.state.duplicate(true))
+	_clear()
+	_build()
+	_say("Kept adjustable overlaps. Undo restores the previous bend settings. Rest never paints over your drawing.")
+
+
+func _duplicate_preview(single := false) -> void:
+	copy_chain=not single
+	placement=Vector2i.ZERO
+	if _refresh_duplicate():
+		_build()
+
+
+func _refresh_duplicate() -> bool:
+	var result := Body.opposite(rig,layer,copy_chain,placement,shade)
+	if result.has("error"):
+		_say(result.error)
+		if not duplicate_part.is_empty():
+			duplicate_part.invalid=true
+		return false
+	duplicate_part=result
+	_preview()
+	_say("Preview only. Check markings and straps. Neither feet nor accessories are mirrored.")
+	return true
+
+
+func _duplicate_panel() -> void:
+	_info("Behind the body · %d independent layers. This assumes a side view. A copy includes any details painted into the original." % duplicate_part.count)
+	_num(controls,"Across",-4096,4096,placement.x,func(i): placement.x=i; _refresh_duplicate())
+	_num(controls,"Down",-4096,4096,placement.y,func(i): placement.y=i; _refresh_duplicate())
+	_num(controls,"Darken far side by percent",0,80,shade,func(i): shade=i; _refresh_duplicate())
+	_btn("Rest" if test_copy else "Test the copied limb",func(): test_copy=not test_copy; _build(true))
+	_btn("Keep opposite side",_keep_duplicate,true)
+	_info("Keep only compatible pieces. Use Reject preview to leave the original setup alone.")
+
+
+func _keep_duplicate() -> void:
+	if duplicate_part.get("invalid",false):
+		_say("Move the entire copy back inside the picture before keeping it.")
+		return
+	var preview: Flat=duplicate_part.rig
+	rig._change(preview.state,preview.pieces)
+	joint=duplicate_part.first
+	layer=0
+	_clear()
+	_build()
+	_say("Kept independent artwork and joints behind the body. You can adjust each layer separately.")

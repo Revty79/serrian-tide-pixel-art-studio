@@ -1,6 +1,10 @@
 ﻿# Development roadmap
 
-The ten completed V1 passes established the core workflows. **[V1.8.3](v183-progress-completion.md) is ready for continued owner testing.** Creation progress and cancellation follow the [thumbnail browser](v182-file-browser-completion.md) and guided preparation refinements. Further refinements depend on that review and separate authorization. [V1.6 character continuity](v2-character-continuity.md) · [V1.7 Anatomy & Pose](v17-anatomy-completion.md) · [V1.8 fitting and gallery](v18-fitting-completion.md)
+The ten completed V1 passes established the core workflows. **[V1.8.4](v184-movement-completion.md) is ready for owner testing.** It adds reviewed layer corrections, optional overlap controls and explicit draft safeguards to the [1.8.3 progress controls](v183-progress-completion.md) and [1.8.2 thumbnail browser](v182-file-browser-completion.md). Further refinements depend on that review and separate authorization. [V1.6 character continuity](v2-character-continuity.md) · [V1.7 Anatomy & Pose](v17-anatomy-completion.md) · [V1.8 fitting and gallery](v18-fitting-completion.md)
+
+## Movement review
+
+Check [the preparation workflow](character-preparation.md) on the owner's artwork. Compare sleeve contact, fine details, movement into depth, foot placement and profile repairs against the supplied examples. Production acceptance remains open. Follow the detailed artwork requirements in AGENTS.md for every future character, clothing, equipment, posing and animation pass. Preserve independent human review alongside measured comparisons. A different deformation system, pose recognition changes, ground constraints and investigation of the intermittent Windows exit fault are candidates for separate authorization.
 
 ## Guided preparation and repair
 

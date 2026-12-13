@@ -1,10 +1,12 @@
 extends RefCounted
 
 # Suggestions live outside the movable drawing until the artist accepts them.
+const Select = preload("res://src/part_selection.gd")
 const Art = preload("res://src/artwork.gd")
 const Flat = preload("res://src/anatomy_flat_rig.gd")
 const Ref = preload("res://src/anatomy_reference.gd")
 const Details = preload("res://src/component_details.gd")
+const NO_ART := "No visible artwork is attached. Connect your body-part layers in Layers before moving the character."
 const LIMIT := 1048576
 const STEPS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 const NEXT := {"shoulder":"elbow","elbow":"hand","thigh":"knee","knee":"foot","chest":"neck","waist":"chest","hips":"waist","neck":"head"}
@@ -72,7 +74,16 @@ static func suggested(rig: Flat, marks: Array, far: String) -> Dictionary:
 	elif Ref.trusted(marks,0):
 		result.head = Vector2(marks[0][0],marks[0][1])*pixels
 	if result.has("head"):
-		result.neck = result.chest.lerp(result.head,0.42)
+		var ears_at: Vector2 = result.head
+		var up: Vector2 = (result.chest-result.hips).normalized()
+		var height := absf((ears_at-Vector2(result.chest)).dot(up))
+		# A profile nose projects beyond the neck. Bias that fallback toward
+		# the shoulder line, using the ears when both sides are visible.
+		if ears.is_empty():
+			ears_at=ears_at.lerp(result.chest+up*height,0.65)
+		result.neck=result.chest.lerp(ears_at,0.20)
+		result.head=ears_at.lerp(result.chest,0.26)
+		result.hair=ears_at+up*height*0.52
 	for id in result.keys():
 		if rig.joint(id).is_empty() or rig.joint(id).locked:
 			result.erase(id)
@@ -143,7 +154,7 @@ static func ids(rig: Flat) -> Array:
 
 # Multi-source growth. Prefer paths on the same painted surface before
 # crossing a color edge. Transparent islands without seeds stay unassigned.
-static func partition(rig: Flat, index: int, far := "") -> Dictionary:
+static func partition(rig: Flat, index: int, far := "", hair := false) -> Dictionary:
 	if rig.state.joints.is_empty() or rig.pieces.dimensions.x*rig.pieces.dimensions.y>LIMIT:
 		return {"error":"Place joints first. Assisted selection works on up to 1,048,576 pixels."}
 	var layer := rig.pieces.layers[index]
@@ -155,86 +166,50 @@ static func partition(rig: Flat, index: int, far := "") -> Dictionary:
 		return {"error":"Choose a painted layer fully inside the drawing."}
 	if bounds == Rect2i(Vector2i.ZERO,image.get_size()) and image.detect_alpha()==Image.ALPHA_NONE:
 		return {"error":"This picture has a solid background. Isolate the character on transparency first, or trace a part manually."}
-	var size := image.get_size()
 	var names := ids(rig)
-	var assignments := PackedByteArray()
-	assignments.resize(size.x*size.y)
-	var queue := PackedInt32Array()
-	var delayed := PackedInt32Array()
-	var ink := image.get_data()
-	for n in names.size():
-		var id: String = names[n]
-		if not far.is_empty() and id.ends_with(far):
-			continue
-		var a := point(rig.joint(id))
+	var axes := []
+	for id: String in names:
 		var base := id.get_slice(".",0)
+		if (not far.is_empty() and id.ends_with(far)) or (id=="hair" and not hair):
+			axes.append({})
+			continue
+		var row := rig.joint(id)
+		var parent := rig.joint(row.parent)
+		var a := point(row)
 		var child := rig.joint(NEXT.get(base,"")+id.substr(base.length()))
 		var b := point(child) if not child.is_empty() else a
 		if base=="hips":
-			b = a.lerp(b,0.42)
-		var count := maxi(1,ceili(a.distance_to(b)))
-		for step in count:
-			var p := Vector2i(a.lerp(b,float(step)/count).round())
-			if not bounds.has_point(p):
-				continue
-			var k := p.y*size.x+p.x
-			if ink[k*4+3] and assignments[k]==0:
-				queue.append(k)
-				assignments[k] = n+1
-	if queue.is_empty():
+			b=a.lerp(b,0.4)
+		if base=="waist":
+			b=a.lerp(b,0.43)
+		if base=="chest" and far.is_empty() and compatible(rig):
+			var left := point(rig.joint("shoulder.L"))
+			var right := rig.joint("shoulder.R")
+			if not right.is_empty():
+				b=a.lerp(left,0.58)
+				a=a.lerp(point(right),0.58)
+		if base=="head" and not rig.joint("hair").is_empty():
+			b=a.lerp(point(rig.joint("hair")),0.64 if hair else 1.0)
+		if base in ["hand","foot"] and not parent.is_empty():
+			b=a+(a-point(parent))*0.24
+		var length := a.distance_to(b)
+		var limb := (BENDS.has(base) or base=="neck") and length>0
+		var inset := length*0.055 if limb else 0.0
+		var axis := a.direction_to(b)
+		var end := base in ["foot","hand"]
+		var span := length*(1.45 if end else (0.38 if base in ["thigh","shoulder"] else 0.29))
+		if base=="neck":
+			span=length*0.53
+		axes.append({"a":a+axis*inset,"b":b-axis*inset,"length":length-2*inset,"axis":axis,
+			"limb":limb,"start":inset,"stop":not end,"width":maxf(2,span)})
+	var assignments := Select.grow(image,axes)
+	if assignments.count(0)==assignments.size():
 		return {"error":"No joint touches visible artwork. Move the dots onto the drawing or mark the outline by hand."}
-	var barrier := PackedByteArray()
-	barrier.resize(assignments.size())
-	var cursor := 0
-	var limit := bounds.get_area()*4
-	while cursor < queue.size() or not delayed.is_empty():
-		if cursor==queue.size():
-			queue = PackedInt32Array()
-			cursor = 0
-			for edge in range(0,delayed.size(),2):
-				var dest := delayed[edge]
-				if assignments[dest]==0:
-					assignments[dest] = delayed[edge+1]
-					queue.append(dest)
-			delayed.clear()
-			if queue.is_empty():
-				break
-		var at := queue[cursor]
-		cursor += 1
-		var x := at%size.x
-		for neighbor in [at-1 if x>0 else -1,at+1 if x<size.x-1 else -1,at-size.x,at+size.x]:
-			if neighbor<0 or neighbor>=assignments.size() or assignments[neighbor]!=0 or not ink[neighbor*4+3]:
-				continue
-			var delta := 0
-			for channel in 3:
-				delta += absi(ink[at*4+channel]-ink[neighbor*4+channel])
-			if delta<=64:
-				assignments[neighbor] = assignments[at]
-				queue.append(neighbor)
-			elif not barrier[neighbor] and delayed.size()<limit:
-				barrier[neighbor]=1
-				delayed.append(neighbor)
-				delayed.append(assignments[at])
 	return {"map":assignments,"ids":names,"image":image,"index":index,"labels":{}}
 
 
-static func tint(plan: Dictionary, active: String) -> Image:
-	var out: Image = plan.image.duplicate()
-	var data: PackedByteArray = plan.map
-	var selected: int = plan.ids.find(active)+1
-	var pixels := out.get_data()
-	for k in data.size():
-		if not data[k]:
-			continue
-		var c := Color.from_hsv(fmod(float(data[k])*0.618,1.0),0.65,1.0)
-		for i in 3:
-			pixels[k*4+i] = roundi(lerpf(pixels[k*4+i], [c.r,c.g,c.b][i]*255,0.48))
-		if data[k]==selected:
-			pixels[k*4] = 255
-			pixels[k*4+1] = 196
-			pixels[k*4+2] = 75
-	out.set_data(out.get_width(),out.get_height(),false,Image.FORMAT_RGBA8,pixels)
-	return out
+static func tint(plan: Dictionary, active: String, isolate := false) -> Image:
+	return Select.tint(plan,plan.ids.find(active)+1,isolate)
 
 
 static func combine(plan: Dictionary, from: String, to: String) -> void:
@@ -470,14 +445,16 @@ static func review(rig: Flat, pose: Dictionary, missing: int) -> Array:
 		if not box.encloses(Flat.Render.bounds(bounds,transforms.get(id,Transform2D.IDENTITY))):
 			outside.append(layer.name)
 		var depth := i+int(binding.order)
-		if depth<0 or depth>=rig.pieces.layers.size() or occupied.has(depth):
+		if occupied.has(depth):
 			order.append(layer.name+" and "+occupied[depth] if occupied.has(depth) else layer.name)
 		occupied[depth]=layer.name
 	var absent := []
 	var uncertain := []
 	for j in rig.state.joints:
-		if not connected.has(j.id):
+		if not connected.has(j.id) and j.id!="hair":
 			absent.append(j.label)
+		if j.id=="hair" and not connected.has(j.id):
+			continue
 		if not box.has_point(Vector2i(point(j))) or (not j.parent.is_empty() and point(rig.joint(j.parent)).distance_to(point(j))<1.0):
 			uncertain.append(j.label)
 	if rig.state.joints.is_empty():
@@ -489,8 +466,11 @@ static func review(rig: Flat, pose: Dictionary, missing: int) -> Array:
 	for pair in [["No separate visible layer",absent],["Unconnected",unbound],["Hidden",hidden],["Check joint positions",uncertain],["May leave the canvas",outside],["Check stacking",order]]:
 		if not pair[1].is_empty():
 			notes.append(pair[0]+" · "+", ".join(pair[1]))
+	for id in pose:
+		if absf(pose[id])>85 and not rig.joint(id).is_empty():
+			notes.append("Large turn · "+rig.joint(id).label+". Check the outline. A flat picture cannot reveal hidden surfaces. Try a smaller angle or supply another drawing.")
 	if missing>0:
-		notes.append("%d newly clear pixels inside narrow gaps. Review them in Repair." % missing)
+		notes.append("%d newly clear pixels between edges. Check layer assignments, order and overlap first. Leave intentional openings clear. Repair only missing ink." % missing)
 	for item in rig.state.get("equipment",[]):
 		var fit := Flat.Fit.propose(rig,item)
 		if fit.has("error"):
@@ -499,3 +479,86 @@ static func review(rig: Flat, pose: Dictionary, missing: int) -> Array:
 		if not notes.has(msg):
 			notes.append(msg)
 	return notes
+
+
+static func status(rig: Flat) -> String:
+	var attached := rig.connected_count()
+	var message := "Ready to test" if attached>0 else "Attach artwork first"
+	if not rig.state.get("view_confirmed",true):
+		message="Confirm view"
+	return "%d %s · %d joints · %d connected · %s" % [rig.pieces.layers.size(),"layer" if rig.pieces.layers.size()==1 else "layers",rig.state.joints.size(),attached,message]
+
+
+# Use a separate preview rig so moving the far joints and copying the pieces
+# is one undoable operation. Pixel direction never changes.
+static func opposite(rig: Flat, index: int, chain: bool, shift: Vector2i, shade: int) -> Dictionary:
+	var selected: String=rig.state.bindings.get(rig.pieces.layers[index].prep_id,{}).get("joint","")
+	var part := selected.get_slice(".",0)
+	var side := selected.get_slice(".",1)
+	if side not in ["L","R"] or not BENDS.has(part):
+		return {"error":"Choose a connected arm, hand, leg or foot first."}
+	var other := ".L" if side=="R" else ".R"
+	var parts := ["shoulder","elbow","hand"] if part in ["shoulder","elbow","hand"] else ["thigh","knee","foot"]
+	if not chain:
+		parts=[part]
+	if rig.pieces.layers.size()+parts.size()+rig.state.get("equipment",[]).size()>Art.MAX_LAYERS:
+		return {"error":"There is no room for these copies within 32 layers. Try a single piece."}
+	var steps := []
+	var extra := 0
+	var canvas := Rect2i(Vector2i.ZERO,rig.pieces.dimensions)
+	for name in parts:
+		var src: String=name+"."+side
+		var dst: String=name+other
+		var joint := rig.joint(dst)
+		if joint.is_empty() or rig.joint(src).is_empty() or joint.locked:
+			return {"error":"Check that both sides have matching, unlocked joints."}
+		var found := []
+		for i in rig.pieces.layers.size():
+			var layer := rig.pieces.layers[i]
+			var bind: Dictionary=rig.state.bindings.get(layer.prep_id,{})
+			if bind.get("joint")==dst and Art.layer_ink_bounds(layer).has_area():
+				return {"error":"There is already artwork attached to "+joint.label+". Use Build parts to adjust or replace it."}
+			if bind.get("joint")==src and layer.visible and bind.visible and layer.opacity>0 and Art.layer_ink_bounds(layer).has_area() and (chain or i==index):
+				found.append(i)
+		if found.size()!=1:
+			return {"error":"Choose one visible layer for "+rig.joint(src).label+". A chain needs exactly one per section. Try copying just the selected layer."}
+		var source := rig.pieces.layers[found[0]]
+		var at := point(rig.joint(src))+Vector2(shift)
+		if not source.group.is_empty() or not canvas.encloses(Rect2i(Art.layer_ink_bounds(source).position+shift,Art.layer_ink_bounds(source).size)) or not Rect2(canvas).has_point(at):
+			return {"error":"Use a separate piece and keep the full limb and joint inside the drawing."}
+		steps.append({"layer":source,"dst":dst,"point":at,"name":joint.label})
+		extra+=Art.pixel_bytes(source.image.get_size())
+	if extra+rig.pieces.allocated_bytes()>Art.LAYER_BYTES_LIMIT or not Art.memory_available(extra*2+rig.pieces.allocated_bytes()*2):
+		return {"error":"There is not enough memory to duplicate this limb. Try a smaller copy."}
+	var preview: Flat=rig.copy()
+	var drawing: Art=rig.pieces.copy_for_variation(true)
+	if not drawing:
+		return {"error":"There is not enough memory for a separate preview."}
+	for i in steps.size():
+		var step: Dictionary=steps[i]
+		var row: Dictionary=step.layer.duplicate()
+		row.image=row.image.duplicate()
+		if shade:
+			var bytes: PackedByteArray=row.image.get_data()
+			for k in range(0,bytes.size(),4):
+				for c in 3:
+					bytes[k+c]=bytes[k+c]*(100-shade)/100
+			row.image.set_data(row.image.get_width(),row.image.get_height(),false,Image.FORMAT_RGBA8,bytes)
+		row.name=step.name
+		row.prep_id=Details.new_id()
+		row.offset+=shift
+		row.locked=false
+		drawing.layers.insert(i,row)
+		preview.state.bindings[row.prep_id]=link(step.dst,-100)
+		var joint := preview.joint(step.dst)
+		joint.point=[step.point.x,step.point.y]
+		preview.state.pose.erase(step.dst)
+		var source_id: String=rig.state.bindings[step.layer.prep_id].joint
+		var region: Dictionary=rig.state.get("coverage",{}).get(source_id,{})
+		if region.get("part")==step.layer.prep_id:
+			preview.state.coverage[step.dst]=region.merged({"part":row.prep_id},true)
+	preview.pieces=drawing
+	preview.pieces.selected=0
+	preview.state.customized=true
+	preview.state.parts_revision=Details.new_id()
+	return {"rig":preview,"first":steps[0].dst,"count":steps.size()}

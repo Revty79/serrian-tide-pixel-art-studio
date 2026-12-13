@@ -38,7 +38,7 @@ foreach ($notice in @('Godot-LICENSE.txt', 'Godot-NOTICES.txt')) {
 }
 Copy-Item -LiteralPath (Join-Path $root 'docs/windows-install-and-update.md') -Destination (Join-Path $package 'Start here.md')
 $files = @('Pixel Art Studio.exe', 'Pixel Art Studio.pck', 'Godot-LICENSE.txt', 'Godot-NOTICES.txt', 'Start here.md')
-if ($version.Matches[0].Groups[1].Value -in @('1.7.0','1.8.0','1.8.1','1.8.2','1.8.3')) {
+if ($version.Matches[0].Groups[1].Value -in @('1.7.0','1.8.0','1.8.1','1.8.2','1.8.3','1.8.4')) {
     if (-not $PoseRuntime) {
         throw 'Supply the pinned Windows pose runtime built by tools/build_pose_runtime.py.'
     }
