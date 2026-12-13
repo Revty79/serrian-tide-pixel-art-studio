@@ -30,6 +30,7 @@ var _id := {}
 var _project := ""
 var _columns := {}
 var _seed_art: Artwork
+var _legacy_art := "res://tests/fixtures/pass-1-two-layers.pixelstudio"
 
 
 func _initialize() -> void:
@@ -39,8 +40,21 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	desktop = args.has("--desktop")
-	folder = ProjectSettings.globalize_path("res://build/pass-9-" + Crypto.new().generate_random_bytes(5).hex_encode())
-	DirAccess.make_dir_recursive_absolute(folder)
+	var run_name := "pass-9-" + Crypto.new().generate_random_bytes(5).hex_encode()
+	folder = ProjectSettings.globalize_path("res://build/" + run_name)
+	# A packed project has no writable source tree or bundled test fixtures.
+	if not OS.has_feature("editor"):
+		var receipt := _arg(args, "--receipt").replace("\\", "/")
+		_legacy_art = _arg(args, "--legacy-fixture").replace("\\", "/")
+		if not args.has("--testing-profile") or not receipt.is_absolute_path() or not _legacy_art.is_absolute_path():
+			printerr("Pass 9 needs --testing-profile, an absolute --receipt and the original --legacy-fixture when packaged.")
+			quit(2)
+			return
+		folder = receipt.path_join(run_name)
+	if not folder.is_absolute_path() or DirAccess.make_dir_recursive_absolute(folder) != OK or not FileAccess.file_exists(_legacy_art):
+		printerr("Pass 9 needs a writable output folder and the version-one drawing fixture.")
+		quit(2)
+		return
 	print("Pass 9 output folder: ", folder)
 	studio = Studio.instantiate()
 	studio.personal_folder = folder.path_join("test-profile")
@@ -53,6 +67,10 @@ func _run() -> void:
 	root.add_child(studio)
 	await process_frame
 	work = studio._library
+	if not work:
+		printerr("The test studio could not open its isolated library.")
+		quit(2)
+		return
 	view = work.view
 	studio._show_workspace("Artwork Library")
 	catalog = work.catalog
@@ -245,8 +263,8 @@ func _organize() -> void:
 	var reopened := Catalog.new(catalog.directory)
 	_check(reopened.project_items(_project).size() == 9 and reopened.items[_id.keeper].revisions[0].approved, "reopen project, nested collections, links, and approved history")
 	_check(catalog.update_project(_project, {"cover": _id.keeper, "style_refs": [_id.icon, _id.lantern]}), "keep an optional project cover and shared artwork references")
-	var old := Source.describe("res://tests/fixtures/pass-1-two-layers.pixelstudio")
-	_check(old.get("layers") == 2 and Source.open_artwork("res://tests/fixtures/pass-1-two-layers.pixelstudio").has("document"), "original version-one artwork still indexes and opens")
+	var old := Source.describe(_legacy_art)
+	_check(old.get("layers") == 2 and Source.open_artwork(_legacy_art).has("document"), "original version-one artwork still indexes and opens")
 
 
 func _exports() -> void:

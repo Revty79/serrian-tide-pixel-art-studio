@@ -166,6 +166,54 @@ func exercise() -> void:
 			if scenario == "archive":
 				provider._finish({"image": Demo.landscape().composite()})
 				check(assist._work != null, "History write outstanding")
+		"history-error":
+			simulate()
+			request()
+			await process_frame
+			var warning = app._close_prompt
+			if not is_instance_valid(warning):
+				check(false, "Outstanding job should have a warning")
+				return
+			warning.get_cancel_button().pressed.emit()
+			await process_frame
+			check(provider.busy and not app._closing, "Keep waiting leaves the job running")
+			# Simulate an unreadable History index without damaging any file.
+			assist.store._results_ok = false
+			provider._finish({"image": Demo.landscape().composite()})
+			for i in 600:
+				if not assist._work:
+					break
+				await process_frame
+			var picture: Image = assist.result
+			check(assist._unarchived_result and picture != null, "Unsaved result retained")
+			assist._variation_from_result()
+			request()
+			await process_frame
+			var blocked := false
+			for child in app.get_children():
+				if child is AcceptDialog and child.visible and child.title == "Keep your result before closing":
+					blocked = true
+					child.get_ok_button().pressed.emit()
+			check(blocked and not app._closing and assist.result == picture, "No implicit replacement or close")
+			await process_frame
+			assist._request_rejection()
+			await process_frame
+			var confirmed := false
+			for child in assist.get_children():
+				if child is ConfirmationDialog and child.visible and child.title == "Give up this result?":
+					confirmed = true
+					child.get_cancel_button().pressed.emit()
+			await process_frame
+			check(confirmed and assist.result == picture and assist._unarchived_result, "Cancel keeps the picture")
+			if picture:
+				var path := home.path_join("Independent.png")
+				check(picture.save_png(path) == OK and Image.load_from_file(path).get_data() == picture.get_data(), "Saved separate pixels")
+			assist._request_rejection()
+			for child in assist.get_children():
+				if child is ConfirmationDialog and child.visible and child.title == "Give up this result?":
+					child.get_ok_button().pressed.emit()
+			await process_frame
+			check(not assist._unarchived_result and assist.result == null, "Explicit rejection releases the preview")
 		"local":
 			app._show_workspace("Create Artwork")
 			assist.offline_install.backend = "cpu"
@@ -258,6 +306,8 @@ func exercise() -> void:
 					anatomy.open_guide(1)
 					await process_frame
 					request()
+					if method == "notification":
+						await process_frame
 					check(anatomy.guide.visible and not app._closing, "Preparation retained")
 					anatomy.guide._dismiss()
 				else:
