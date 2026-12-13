@@ -1866,28 +1866,49 @@ func _close_studio() -> void:
 	if is_instance_valid(_anatomy.guide) and _anatomy.guide.visible:
 		_anatomy.guide._say("Keep your draft or choose Cancel before closing the studio.")
 		return
+	if _focus_open_dialog():
+		return
 	_editor.canvas.finish_gesture()
 	if _assisted._active_provider and not _assisted.activity.stopping:
-		var provider := _assisted._active_provider
-		var question := ConfirmationDialog.new()
-		_close_prompt = question
-		question.title = "Artwork is still being created"
-		question.dialog_text = "Stop waiting for %s? A submitted request can still finish and cost money. If you want the result here, keep waiting." % provider.provider_title if provider.online else ("Stop waiting? The workflow may keep running on the server." if provider == _assisted.comfy else "Stop creating this local picture? Your existing artwork will stay unchanged.")
-		question.ok_button_text = "Stop waiting and close" if provider.online or provider == _assisted.comfy else "Stop and close"
-		question.cancel_button_text = "Keep waiting"
-		question.canceled.connect(question.queue_free)
-		question.confirmed.connect(func() -> void:
-			question.hide()
-			question.queue_free()
-			# Completion may have arrived while the question was open.
-			if _assisted._active_provider == provider:
-				_assisted._cancel()
-			_drain_and_review()
-		)
-		add_child(question)
-		question.popup_centered_clamped(Vector2i(510, 195))
+		_confirm_stop_and_close()
 		return
 	_drain_and_review()
+
+
+func _focus_open_dialog() -> bool:
+	# A second exclusive dialog would take focus from the current decision.
+	for child: Window in find_children("*", "Window", true, false):
+		if child.exclusive and child.visible and not child.is_queued_for_deletion() and not child is PopupMenu:
+			child.grab_focus()
+			return true
+	return false
+
+
+func _confirm_stop_and_close() -> void:
+	var provider := _assisted._active_provider
+	var question := ConfirmationDialog.new()
+	_close_prompt = question
+	question.title = "Artwork is still being created"
+	question.ok_button_text = "Stop waiting and close"
+	if provider.online:
+		question.dialog_text = "Stop waiting for %s? A submitted request can still finish and cost money. If you want the result here, keep waiting." % provider.provider_title
+	elif provider == _assisted.comfy:
+		question.dialog_text = "Stop waiting? The workflow may keep running on the server."
+	else:
+		question.dialog_text = "Stop creating this local picture? Your existing artwork will stay unchanged."
+		question.ok_button_text = "Stop and close"
+	question.cancel_button_text = "Keep waiting"
+	question.canceled.connect(question.queue_free)
+	question.confirmed.connect(func() -> void:
+		question.hide()
+		question.queue_free()
+		# Completion may have arrived while the question was open.
+		if _assisted._active_provider == provider:
+			_assisted._cancel()
+		_drain_and_review()
+	)
+	add_child(question)
+	question.popup_centered_clamped(Vector2i(510, 195))
 
 
 func _writes_pending() -> bool:
@@ -1922,6 +1943,8 @@ func _drain_and_review() -> void:
 			_report_problem("Pixel Art Studio is still open", "A job is still running. Wait for it to finish or stop it, then close again. Your work is still open.")
 			return
 	_closing = false
+	if _focus_open_dialog():
+		return
 	if _assisted._unarchived_result:
 		_show_workspace("Create Artwork")
 		_report_problem("Keep your result before closing", "History could not save your result. Save a separate copy or choose Reject to give it up, then close again.")
@@ -1970,6 +1993,9 @@ func _finish_close() -> void:
 	if practice_session:
 		_close_practice()
 		return
+	if not _library.pending.is_empty():
+		_library._ensure_catalog()
+		_library._sync()
 	_recovery.set_process(false)
 	_recovery.finish_session()
 	_animation.view.playing = false
@@ -1987,5 +2013,6 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _editor and not practice_session:
-		_editor.canvas.finish_gesture()
-		_close_studio()
+		# Window notifications can arrive during tree traversal. A save or
+		# charge warning needs to add a dialog after the tree is unlocked.
+		_close_studio.call_deferred()
