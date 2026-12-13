@@ -4,7 +4,7 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract **Pixel Art Studio 1.8.4 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.8.4 movement report and visual comparisons](docs/v184-movement-completion.md).
+Extract **Pixel Art Studio 1.9.0 - Portable.zip** from the Windows Desktop into a new folder. For a clean first session, double-click **Launch isolated testing.cmd**. The testing browser stays inside its own data folder. Use **File → Artwork and app folders** to find it. **Pixel Art Studio.exe** opens the regular personal profile. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.8.4 movement report and visual comparisons](docs/v184-movement-completion.md).
 
 ## Follow an AI picture or stop it
 
@@ -254,6 +254,8 @@ For older character alignment and directional save conflicts, run the same comma
 
 ## Verify the studio
 
+Use a separate artwork home and log for each command. The testing launcher above is for owner testing. For development pass --testing-profile and --artwork-home with a new absolute directory after the Godot argument separator. The V1.9 checks require a complete assertion summary and a normal process exit. The two older windowed frame cutoffs were removed so that a busy computer must finish the assertions. See the [V1.9 reliability report](docs/v190-reliability.md) for the stress matrix and additional checks.
+
 Run these commands from the repository root with the console executable from the same Godot archive.
 
 ```powershell
@@ -268,8 +270,8 @@ Run these commands from the repository root with the console executable from the
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_7.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_8.gd
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --headless --path . --script res://tests/pass_9.gd
-& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_3.gd --quit-after 900 -- --desktop
-& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_4.gd --quit-after 2700 -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_3.gd -- --desktop
+& '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_4.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_5.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 980x685 --script res://tests/pass_5.gd -- --desktop
 & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution 1440x900 --script res://tests/pass_6.gd -- --desktop

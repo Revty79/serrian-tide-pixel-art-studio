@@ -2,14 +2,22 @@
 
 ## Start the studio
 
-1. Locate **Pixel Art Studio 1.8.4 - Portable.zip** on the Windows Desktop. You can also copy the ZIP to another Windows x64 computer.
+1. Locate **Pixel Art Studio 1.9.0 - Portable.zip** on the Windows Desktop. You can also copy the ZIP to another Windows x64 computer.
 2. In File Explorer, right-click the ZIP, choose **Extract All**, and choose a folder you can write to.
-3. Open the extracted folder and double-click **Pixel Art Studio.exe**. Keep the adjacent **Pixel Art Studio.pck** in the same folder. Pin or shortcut the EXE if you like.
+3. For a clean start, double-click **Launch isolated testing.cmd** in the extracted folder. Keep the entire folder together. The regular **Pixel Art Studio.exe** opens your usual artwork profile.
 4. Choose **Help me use this screen** at the top, or select **Explore the Academy** on Welcome to practice. Start with a blank drawing and save it in a folder where you keep your artwork.
 
 The Windows x64 build uses the Compatibility renderer and requires a working OpenGL 3.3 graphics driver. You can use the drawing and manual posing tools without Godot, an account, an API key, or an AI model. The optional **Pose recognition** folder enables local reference detection in Anatomy & Pose Studio. Keep it alongside the executable to use that feature. **Create Artwork → Offline AI** checks this computer and offers separate image generation downloads.
 
 The EXE is unsigned. Windows may show an unknown-publisher warning, especially after a download. Keep the warning in place if you cannot verify the supplier. If a checksum was provided with the release, you can verify it with PowerShell using `Get-FileHash -Algorithm SHA256 -LiteralPath '<path to the ZIP>'`.
+
+## Test without changing your usual work
+
+The testing launcher uses %LOCALAPPDATA%\Pixel Art Studio Testing\1.9.0 on this computer. The first launch starts empty. Use the same launcher again to reopen your test work, including your library, preferences, recovery, Academy progress and History. Check **File → Artwork and app folders** for **Isolated testing**. Use **Open folder in Explorer** to put copies of pictures or projects in its Artwork folder. The testing browser stays inside the test folder. Your original files can stay where they are.
+
+For ordinary drawing you need no model, payment or sign-in. To reuse a downloaded model, copy the model file from the usual profile's offline-ai\models folder into the test Artwork folder. In **Create Artwork → Offline AI**, select the matching model, choose **Install from a file**, and pick the copy. You can do the same with an existing matching runtime ZIP. The studio verifies each package. Allow space for the temporary copy and the test installation. Keep personal settings and History out of the test folder.
+
+Choose **File → Close Pixel Art Studio**, the Windows close button or Alt+F4. Finish any open dialog first. You can save, discard changes or cancel closing. Keep waiting for a submitted online job if you need its result. Stopping the wait may still cost money. If History could not save a result, save your own copy before giving it up.
 
 ## Follow an artwork request
 
@@ -33,7 +41,7 @@ Optional image models work separately from joint recognition. In **Create Artwor
 
 1. Save open drawings. In **Artwork Library**, use **Back up library** if you want a separate copy of the registered files and their organization.
 2. Close the studio. Extract the new ZIP into a new folder. Keep the previous folder until you have verified your work opens.
-3. Start the new EXE and review recent artwork or the Artwork Library. Open a saved drawing before removing the older program folder.
+3. When ready to use the personal profile, start the new EXE and review recent artwork or the Artwork Library. Open a saved drawing before removing the older program folder.
 
 The program folder contains the executable, its data file, and notices. The default studio data is under `%APPDATA%\Godot\app_userdata\Pixel Art Studio` on this Windows account. Keep that folder, any custom library or model folders, and the folders where you saved your artwork. Replacing the program folder preserves these locations, their preferences, and their recovery copies.
 
