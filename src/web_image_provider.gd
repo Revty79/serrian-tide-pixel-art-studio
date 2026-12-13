@@ -133,7 +133,7 @@ func start(request: Dictionary) -> String:
 		return "The studio could not prepare the request."
 	_until = Time.get_ticks_msec() + 240000
 	set_process(true)
-	status_changed.emit("Preparing the artwork request…")
+	announce("Preparing the artwork request", 1)
 	return ""
 
 
@@ -243,7 +243,7 @@ func _process(_delta: float) -> void:
 		elif request.has("error") or request.body.size() > MAX_BODY:
 			_finish({"error": request.get("error", "The selected references are too large together."), "unsent": true})
 		else:
-			status_changed.emit("Waiting for " + destination + "…")
+			announce("Waiting for " + destination, 2)
 			_send("submit", request.url, request.headers, request.body)
 	if _poll_at > 0 and Time.get_ticks_msec() >= _poll_at:
 		_poll_at = 0
@@ -255,7 +255,9 @@ func _process(_delta: float) -> void:
 
 func _send(phase: String, url: String, headers := PackedStringArray(), data := PackedByteArray(), method := -1) -> void:
 	_phase = phase
-	if phase != "download":
+	if phase == "download":
+		announce("Receiving the picture from " + destination, 3)
+	else:
 		match provider_id:
 			"gemini": headers.append("x-goog-api-key: " + _key)
 			"stability":
@@ -305,6 +307,7 @@ func _complete(result: int, code: int, headers: PackedStringArray, body: PackedB
 		if not valid_flux_url(_url, false):
 			_finish({"error": "FLUX returned an invalid status address."})
 		else:
+			announce("FLUX accepted the request", 2)
 			_poll_at = Time.get_ticks_msec() + 750
 	elif data.get("status") == "Ready":
 		var value: Variant = data.get("result")
@@ -314,6 +317,7 @@ func _complete(result: int, code: int, headers: PackedStringArray, body: PackedB
 		else:
 			_send("download", sample)
 	elif data.get("status") in ["Pending", "Processing", "Running", "Queued"]:
+		announce("Waiting in the FLUX queue" if data.status in ["Pending", "Queued"] else "FLUX is creating the picture", 2)
 		_poll_at = Time.get_ticks_msec() + 1000
 	else:
 		_finish({"error": "FLUX stopped before returning a usable picture."})
@@ -338,6 +342,7 @@ static func valid_flux_url(url: String, delivery: bool) -> bool:
 
 
 func _picture(bytes: PackedByteArray, usage: Dictionary) -> void:
+	announce("Opening the returned picture", 3)
 	var picture := decode(bytes)
 	if not picture:
 		_finish({"error": "The returned picture could not be read or was too large."})

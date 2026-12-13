@@ -1,5 +1,7 @@
 # V1 requirements reconciliation
 
+V1.8.3 shows [creation progress and cancellation](v183-progress-completion.md) across workspaces. Local steps and their percentages come from the selected runtime. A moving bar covers stages without counts. Online approval, spending records and the possibility of a charge after stopping remain explicit. The Windows delivery remains a single portable ZIP including the pose reader.
+
 V1.8.2 brings Save As, opening, imports, exports, folder destinations and package choices into the [thumbnail browser](equipment-and-gallery.md#save-by-picture). It corrects Anatomy Save As and the recent list after restart. A named file still supports a direct save. The [verification report](v182-file-browser-completion.md) distinguishes preview coverage from file handling.
 
 V1.8.1 adds optional [guided preparation and repair](character-preparation.md) for movable drawings. A and B cover view confirmation, local joint suggestions, editable selections, likely holes, separate repair layers and missing pieces. C and D cover new layered characters, technical review, joint names, history controls and skeleton status. E and F reuse existing files, fitting and animation exports and exercise a 256 × 512 side-view drawing at both desktop sizes. See the [acceptance record and limitations](v181-preparation-completion.md). G covers [installed models, terms and genuine local tests](offline-model-review.md). Further model integration depends on demonstrated suitability. Automatic hidden-anatomy recovery and artistic acceptance remain unverified.

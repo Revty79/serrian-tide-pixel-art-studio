@@ -115,6 +115,8 @@ func _ready() -> void:
 	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_top_bar(shell)
 	_build_navigation(shell)
+	var creation_bar := AssistedView.CreationStatus.new()
+	shell.add_child(creation_bar)
 	_hint_strip = UI.wrapped("", 12)
 	_hint_strip.hide()
 	shell.add_child(_hint_strip)
@@ -137,6 +139,8 @@ func _ready() -> void:
 	_construction.action_requested.connect(_request_original)
 	_assisted = AssistedView.new()
 	_assisted.name = "CreateArtwork"
+	_assisted.activity = creation_bar
+	creation_bar.show_requested.connect(_show_workspace.bind("Create Artwork"))
 	_assisted.file_chooser = _choose_file
 	_assisted.theme = theme
 	_assisted.history_directory = creation_history_path
@@ -607,6 +611,7 @@ func _show_workspace(workspace: String, animation_resume := false) -> void:
 	_editor.set_animation_layout(_animation.draft != null and _editor.visible, _animation.frame_colors())
 	_editor._sprite_strip.visible = _sprite_editor_copy != null and _editor.visible
 	_assisted.visible = workspace == "Create Artwork"
+	_assisted.activity.go.visible = not _assisted.visible
 	_character.visible = workspace == "Fashion Studio" and not _fashion_custom
 	_construction.visible = workspace == "Original Character"
 	_specialty.view.visible = SpecialtyView.GOALS.has(workspace)

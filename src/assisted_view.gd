@@ -27,6 +27,7 @@ const Convert = preload("res://src/picture_conversion.gd")
 const ConversionOptions = preload("res://src/picture_conversion_options.gd")
 const ConversionTask = preload("res://src/conversion_task.gd")
 const Guide = preload("res://src/assisted_guide.gd")
+const CreationStatus = preload("res://src/creation_status.gd")
 const Provider = preload("res://src/image_provider.gd")
 const OpenAI = preload("res://src/openai_image_provider.gd")
 const WebProvider = preload("res://src/web_image_provider.gd")
@@ -121,7 +122,8 @@ var _price: Label
 var _history_button: Button
 var _build_layers_button: Button
 var _ask: Button
-var _stop: Button
+var activity: CreationStatus
+var _active_provider: Provider
 var _specialty_return: Button
 var _local: Button
 var _conversion: ConversionOptions
@@ -179,6 +181,11 @@ func _ready() -> void:
 	_dialogs.theme = theme
 	add_child(_dialogs)
 	_build_header()
+	if not activity:
+		activity = CreationStatus.new()
+		add_child(activity)
+		activity.go.hide()
+	activity.stop_requested.connect(_cancel)
 	var body := UI.row(self, 9)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_build_settings(body)
@@ -233,7 +240,12 @@ func register_provider(item: Provider) -> void:
 	add_child(item)
 	_provider_menu.add_item(item.provider_title)
 	item.completed.connect(_receive.bind(item))
-	item.status_changed.connect(_set_status)
+	item.status_changed.connect(_provider_status.bind(item))
+	if item is Offline:
+		item.stop_failed.connect(func():
+			if _active_provider == item:
+				activity.stop_failed()
+		)
 	if provider == null:
 		_pick_provider(0)
 
@@ -284,9 +296,6 @@ func _build_header() -> void:
 	var manage := UI.button("Manage AI Providers", "Connect a service, choose a model, or review its capabilities and allowance.", manage_providers)
 	manage.name = "ManageArtProviders"
 	row.add_child(manage)
-	_stop = UI.button("Cancel request", "Stop waiting. An online request may still be charged.", _cancel)
-	_stop.visible = false
-	row.add_child(_stop)
 
 
 func show_specialty_return(enabled: bool) -> void:
@@ -689,13 +698,10 @@ func _pick_provider(index: int) -> void:
 
 func _refresh_actions() -> void:
 	var busy := not active.is_empty() or _work != null
-	_stop.visible = not active.is_empty()
-	_stop.text = "Cancel conversion" if _conversion_task else "Cancel request"
-	_stop.tooltip_text = "Stop this local conversion without changing the drawing." if _conversion_task else "Stop waiting. An online request may still be charged."
 	_ask.disabled = busy or provider == null or _size.item_count == 0 or _quality.item_count == 0
 	_local.disabled = busy or pictures.is_empty()
 	_choose_more.disabled = pictures.size() >= 3 or mode in [1, 3]
-	_history_button.disabled = _work != null
+	_history_button.disabled = busy
 	var ready := prepared != null and not _stale_conversion()
 	_gif_review.visible = not animation_result.is_empty()
 	_gif_save.visible = not animation_result.is_empty()
@@ -715,7 +721,7 @@ func _refresh_actions() -> void:
 	_place_result.text = "Align and choose animation picture" if result_job.has("pose_context") else "Preview placement"
 	_make_reusable.visible = ready
 	_animate.visible = ready
-	_reject.disabled = result == null and animation_result.is_empty()
+	_reject.disabled = busy or (result == null and animation_result.is_empty())
 	_variation.disabled = not ready
 	_variation.visible = result != null
 	_pixelate_result.visible = result != null and result_job.get("provider") != "pixels"
@@ -1383,21 +1389,36 @@ func _submit(job: Dictionary, chosen: Provider, estimate: int) -> void:
 			_set_status("The studio could not reserve this request in local spending history. Nothing was sent.")
 			return
 	active = job
+	_active_provider = chosen
+	var kind := "AI animation" if job.get("format") == "gif" else ("AI picture edit" if not job.images.is_empty() else "AI picture")
+	if job.get("installation_test", false):
+		kind = "Offline AI test"
+	if chosen.is_simulated():
+		kind = "Simulated " + kind
+	activity.begin(kind, chosen.provider_title, chosen.online, chosen is ComfyProvider)
+	_set_status("You can keep drawing. Follow the progress bar in any studio.")
 	var problem := chosen.start(job)
 	if not problem.is_empty():
 		_receive({"error": problem, "unsent": true}, chosen)
 	_refresh_actions()
 
 
+func _provider_status(text: String, chosen: Provider) -> void:
+	if chosen == _active_provider:
+		activity.report(text, chosen.status_part, chosen.status_done, chosen.status_total)
+
+
 func _receive(reply: Dictionary, chosen: Provider) -> void:
-	if active.is_empty() or active.get("provider") != chosen.provider_id:
+	if active.is_empty() or chosen != _active_provider:
 		return
 	var job := active
+	_active_provider = null
 	active = {}
 	var saved := store.settle(_reservation, reply)
 	_reservation = -1
 	if reply.has("error"):
 		_set_status(reply.error + ("" if saved else " The local spending estimate could not be updated."))
+		activity.finish("Stopped" if activity.stopping else "Needs attention", _status.text)
 		_refresh_actions()
 		return
 	var notice := "Compare the pictures before accepting the result." if saved else "Picture ready. The local spending estimate could not be updated."
@@ -1433,6 +1454,7 @@ func _convert() -> void:
 	job.detail = maxi(settings.detail.x, settings.detail.y)
 	job.colors = settings.colors
 	active = job
+	activity.begin("Picture conversion", "On this computer", false)
 	_conversion_task = ConversionTask.new()
 	_set_status("Preparing a local conversion at the selected detail…")
 	_run_work(Convert.convert.bind(job.images[0], settings, _conversion_task), _converted.bind(job))
@@ -1447,12 +1469,15 @@ func _converted(outcome: Dictionary, job: Dictionary) -> void:
 	active = {}
 	if cancelled or outcome.get("cancelled", false):
 		_set_status("Local conversion stopped. Your drawing stays available.")
+		activity.finish("Stopped", _status.text)
 		return
 	if job.conversion_revision != _conversion_revision:
 		_set_status("Settings or source changed during conversion. Preview again to see the current choices.")
+		activity.finish("Needs attention", _status.text)
 		return
 	if outcome.has("error") or not outcome.get("picture"):
 		_set_status(outcome.get("error", Convert.SIZE_ERROR))
+		activity.finish("Needs attention", _status.text)
 		return
 	job.conversion_count = outcome.count
 	job.conversion_palette = outcome.palette
@@ -1461,6 +1486,7 @@ func _converted(outcome: Dictionary, job: Dictionary) -> void:
 
 
 func _record_result(picture: Image, job: Dictionary, notice: String) -> void:
+	activity.report("Preparing the preview and saving to History", 3, 0, 0, false)
 	animation_result.clear()
 	job.history_id = Crypto.new().generate_random_bytes(12).hex_encode()
 	_show_result(picture, job)
@@ -1504,6 +1530,7 @@ func _record_gif(bytes: PackedByteArray, job: Dictionary) -> void:
 		if job.has(key):
 			metadata[key] = job[key]
 	_set_status("Opening the returned pictures locally…")
+	activity.report("Opening the animation and saving to History", 3, 0, 0, false)
 	_run_work(_archive_gif.bind(bytes, job.images, metadata), _gif_opened.bind(job.history_id, false))
 
 
@@ -1516,8 +1543,12 @@ func _gif_opened(receipt: Dictionary, id: String, from_history: bool) -> void:
 	if result_job.get("history_id") != id:
 		return
 	var preview: Dictionary = receipt.preview
+	var issue: String = receipt.get("issue", "")
+	_unarchived_result = not issue.is_empty()
 	if preview.has("error"):
 		_set_status(preview.error + " You can still save the original GIF.")
+		if not from_history:
+			activity.finish("Needs attention", _status.text + (" " + issue if not issue.is_empty() else ""))
 		return
 	animation_preview = preview
 	_gif_seek.max_value = preview.frames.size() - 1
@@ -1528,8 +1559,8 @@ func _gif_opened(receipt: Dictionary, id: String, from_history: bool) -> void:
 		_before_label.text = "Reference used for this animation"
 	_after_label.text = "Animation received" + (" · Simulated" if result_job.get("simulated", false) else "")
 	_show_gif_frame(0)
-	var issue: String = receipt.get("issue", "")
-	_unarchived_result = not issue.is_empty()
+	if not from_history:
+		activity.finish("Ready" if issue.is_empty() else "Needs attention", "Animation saved to History" if issue.is_empty() else issue)
 	_set_status(issue if not issue.is_empty() else ("Opened from local History. No request was sent." if from_history else "Play the returned pictures or continue to local finishing. No new request is needed."))
 	_refresh_actions()
 
@@ -1568,6 +1599,14 @@ func _history_saved(issue: String) -> void:
 	_unarchived_result = not issue.is_empty()
 	if not issue.is_empty() and not _stale_conversion():
 		_set_status(issue)
+	if not issue.is_empty():
+		activity.finish("Needs attention", issue)
+	elif _stale_conversion():
+		activity.finish("Needs attention", "Conversion settings changed. Update the preview to use the new settings.")
+	elif not prepared:
+		activity.finish("Needs attention", "Picture saved to History. Try a smaller drawing size for the preview.")
+	else:
+		activity.finish("Ready", "Picture saved to History")
 
 
 func _run_work(work: Callable, done: Callable) -> void:
@@ -1576,6 +1615,9 @@ func _run_work(work: Callable, done: Callable) -> void:
 		_work = null
 		active = {}
 		_set_status("The studio could not start this task. Try closing another app.")
+		if activity.running:
+			_unarchived_result = (result != null or not animation_result.is_empty()) and not _conversion_task
+			activity.finish("Needs attention", _status.text + (" Save the returned artwork separately." if _unarchived_result else ""))
 	else:
 		_work_done = done
 		set_process(true)
@@ -1604,6 +1646,7 @@ func _process(delta: float) -> void:
 			var progress := _conversion_task.status()
 			if not progress.is_empty() and progress != _status.text:
 				_set_status(progress)
+				activity.report(progress, 2)
 		return
 	var outcome: Variant = _work.wait_to_finish()
 	var done := _work_done
@@ -1720,6 +1763,8 @@ func mark_accepted(job: Dictionary, destination: String, finished := Vector2i.ZE
 	var id: String = job.get("history_id", "")
 	if not id.is_empty():
 		store.accept_result(id, destination, finished)
+		if result_job.get("history_id") == id:
+			activity.clear()
 
 
 func _edit_reusable() -> void:
@@ -1728,6 +1773,7 @@ func _edit_reusable() -> void:
 
 
 func _reject_result() -> void:
+	activity.clear()
 	_unarchived_result = false
 	_play_gif(false)
 	animation_preview = {}
@@ -1767,13 +1813,13 @@ func _use_result_as_source(next_mode: int, notice: String) -> void:
 
 
 func _cancel() -> void:
+	if active.is_empty() or activity.stopping:
+		return
+	activity.request_stopping()
 	if _conversion_task:
 		_conversion_task.cancel()
-		return
-	for item in _providers:
-		if item.provider_id == active.get("provider", ""):
-			item.cancel()
-			return
+	elif _active_provider:
+		_active_provider.cancel()
 
 
 func _open_guide() -> void:
@@ -2006,11 +2052,12 @@ func _test_offline_model(id: String) -> void:
 
 
 func _open_history() -> void:
-	if _work == null:
+	if _work == null and active.is_empty():
 		_dialogs.show_history(store, _restore_result, _compare_history)
 
 
 func _restore_result(entry: Dictionary) -> void:
+	activity.clear()
 	_end_animation_request()
 	_reset_instructions()
 	if entry.has("gif"):

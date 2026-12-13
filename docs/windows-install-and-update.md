@@ -2,7 +2,7 @@
 
 ## Start the studio
 
-1. Locate **Pixel Art Studio 1.8.2 - Portable.zip** on the Windows Desktop. You can also copy the ZIP to another Windows x64 computer.
+1. Locate **Pixel Art Studio 1.8.3 - Portable.zip** on the Windows Desktop. You can also copy the ZIP to another Windows x64 computer.
 2. In File Explorer, right-click the ZIP, choose **Extract All**, and choose a folder you can write to.
 3. Open the extracted folder and double-click **Pixel Art Studio.exe**. Keep the adjacent **Pixel Art Studio.pck** in the same folder. Pin or shortcut the EXE if you like.
 4. Choose **Help me use this screen** at the top, or select **Explore the Academy** on Welcome to practice. Start with a blank drawing and save it in a folder where you keep your artwork.
@@ -10,6 +10,12 @@
 The Windows x64 build uses the Compatibility renderer and requires a working OpenGL 3.3 graphics driver. You can use the drawing and manual posing tools without Godot, an account, an API key, or an AI model. The optional **Pose recognition** folder enables local reference detection in Anatomy & Pose Studio. Keep it alongside the executable to use that feature. **Create Artwork → Offline AI** checks this computer and offers separate image generation downloads.
 
 The EXE is unsigned. Windows may show an unknown-publisher warning, especially after a download. Keep the warning in place if you cannot verify the supplier. If a checksum was provided with the release, you can verify it with PowerShell using `Get-FileHash -Algorithm SHA256 -LiteralPath '<path to the ZIP>'`.
+
+## Follow an artwork request
+
+A status bar stays under the studio tabs, even when you go back to drawing. Check the current stage, elapsed time and the latest step count. The percentage applies to the current stage. A moving bar means the studio is waiting for a measurable update. Use **Details** for the full message or **Show** to return to Create Artwork.
+
+Use **Cancel** to stop generation on this computer. The bar confirms when it stops. Online, **Stop waiting** explains the possible charge before you confirm. A remote job may still finish. Review your provider usage before sending another request.
 
 ## Save and find artwork
 

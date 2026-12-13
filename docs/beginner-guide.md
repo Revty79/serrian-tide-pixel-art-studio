@@ -1,5 +1,19 @@
 # Make your first artwork
 
+## Watch an AI request
+
+The bar **just below the studio tabs** follows the request when you go back to drawing. It appears after you start an offline request or approve an online one. Testing a model in **Offline AI** uses the same bar.
+
+1. **Prepare** gets the model, description and any pictures ready.
+2. **Create** shows which service or part of your computer is working. A reading of **Step 6 of 12 · 50%** means the model has finished six drawing steps. Finishing and saving still follow. If the service supplies no count, a moving bar and the clock show that the studio is waiting. After 15 seconds without a change, the bar shows how long it has been since the last progress update.
+3. **Finish and save** opens the returned artwork and keeps a copy in History. A large picture may take several steps to finish. Check for **Ready** before you leave.
+
+Choose **Details** for the full message. From another workspace, choose **Show** to return to Create Artwork. **Dismiss** hides a finished status. Your picture stays available.
+
+**Cancel** stops work on this computer. Wait for **Stopped** before starting another request. **Stop waiting** on a service can leave a request running there. You may still be charged. Check the service before you try again.
+
+## Save and find artwork
+
 **Save your first picture** with **Ctrl+S**. Pick a folder by its thumbnail, type a name and check the destination under it. Later, **Save** updates the same file. Use **Ctrl+Shift+S** for a separate copy. If that name is taken, choose **Keep both**. To find a picture, press **Ctrl+O** or go to **File → Open saved work → Places & projects → Recent artwork**. [See the save window and how to compare two files](equipment-and-gallery.md#save-by-picture)
 
 For a picture you want to move, try **Original Character → Animation-ready**, or open a drawing and choose **Make this character movable → Guide me through preparation**. Check which way it faces. Line up the dots, separate the visible parts and bend an elbow to check the clothing underneath. Save a movable copy. [Follow the six steps](character-preparation.md) · [Choose an offline model](offline-model-review.md)

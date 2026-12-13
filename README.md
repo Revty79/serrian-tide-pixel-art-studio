@@ -4,7 +4,11 @@ A standalone desktop studio for drawing pixel art, creating original characters,
 
 ## Launch on Windows
 
-Extract **Pixel Art Studio 1.8.2 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.8.2 file browser report](docs/v182-file-browser-completion.md).
+Extract **Pixel Art Studio 1.8.3 - Portable.zip** from the Windows Desktop and double-click **Pixel Art Studio.exe**. Keep the adjacent PCK file in the same folder. The portable build includes the Godot runtime. See the [Windows installation and update guide](docs/windows-install-and-update.md) and the [1.8.3 progress and cancellation report](docs/v183-progress-completion.md).
+
+## Follow an AI picture or stop it
+
+Start a request in **Create Artwork** or choose **Offline AI** to test a local model. The bar just under the studio tabs follows the same request while you draw. It shows the stage, provider, elapsed time and measured steps when available. **Cancel** stops a local job. **Stop waiting** explains the possible charge before leaving a remote request. **Show** brings you back to the result. [See the status bar](docs/v183-progress-completion.md)
 
 ## Save and open by picture
 
@@ -148,6 +152,28 @@ Open **Artwork Library** or choose **Find my artwork** from Welcome. Saved artwo
 2. Search by name or tags. Use **Filters** for details such as source, artwork type, size, and date added. Select several items and choose **Compare selected** to see them side-by-side.
 3. Choose **Export selected** or **File → Prepare artwork for export** in a creation studio. Choose the files, destination, sizes, and profile. Review the names before writing. PNG and lossless WebP preserve clear areas. JPEG uses your chosen background. Godot and Phaser animation profiles include timing and frame metadata. The Atlas-ready profile writes a documented folder for an independent reader. [Export formats and engine examples](docs/artwork-export-formats.md)
 4. Use **Move & back up** to save a portable project or confirm a backup. Copy the package to another computer, then select **Import artwork package** or **Restore a backup**. Review the contents and choose a separate library or add independent copies. [Package format and transfer guide](docs/portable-artwork-packages.md)
+
+## Verify creation progress
+
+The first test uses a simulated provider with manually released responses. It checks approval, a delayed reply, the timer, switching studios, percentage display, cancellation, failure, saving and local conversion. The second test requires the previously verified, isolated developer model stores. Run it in the network-disabled Windows verification environment with the release EXE, PCK and `tests/v183_local_progress.gd` staged together under `build/offline-ai-validation`. Keep each store separate from personal data.
+
+```powershell
+foreach ($size in @('980x685','1440x900')) {
+    $run = "$pwd/build/progress-$size-$([guid]::NewGuid())"
+    New-Item -ItemType Directory -Path $run | Out-Null
+    & '.\.tools\Godot_v4.5.2-stable_win64_console.exe' --path . --resolution $size --script res://tests/v183_progress.gd -- --testing-profile --artwork-home "$run/home" --receipt $run
+    if ($LASTEXITCODE -ne 0) { throw 'Check the progress test log.' }
+}
+
+$base = "$pwd/build/offline-ai-validation"
+$stage = "$base/verified-progress"
+foreach ($task in @('cpu sd15 cpu-store', 'vulkan sd15 store', 'vulkan sdxl store')) {
+    $device, $model, $store = $task.Split(' ')
+    $tag = "progress-$device-$model-$([guid]::NewGuid())"
+    python -B tests/windows_offline_verification.py $tag "$stage/Pixel Art Studio.exe" --headless --path $stage --log-file '@OUTPUT@/app.log' --script "$stage/v183_local_progress.gd" -- --testing-profile --artwork-home '@OUTPUT@/home' --receipt '@OUTPUT@' --model-store "$base/$store" --model $model --backend $device
+    if ($LASTEXITCODE -ne 0) { throw 'Check the isolated model log.' }
+}
+```
 
 ## Verify the thumbnail browser
 

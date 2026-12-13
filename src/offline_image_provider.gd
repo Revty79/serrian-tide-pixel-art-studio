@@ -7,6 +7,8 @@ const Hardware = preload("res://src/offline_hardware.gd")
 const Installation = preload("res://src/offline_install.gd")
 const MAX_RUN_MS := 20 * 60 * 1000
 
+signal stop_failed
+
 var installation: Installation
 var model_id: String
 var working_directory := ""
@@ -17,7 +19,13 @@ var _pid := -1
 var _scratch := ""
 var _output := ""
 var _started := 0
-var _reported := 0
+var _channels: Array[FileAccess] = []
+var _tails := ["", ""]
+var _progress := RegEx.create_from_string(r"\|[=> ]{10,80}\| +([0-9]{1,5})/([0-9]{1,5}) - +[0-9.]+(?:s/it|it/s)")
+var _drawing_steps := 0
+var _drawing_started := false
+var _next_read := 0
+var _timeout := false
 var _stop := false
 var _is_test := false
 
@@ -67,7 +75,10 @@ func start(job: Dictionary) -> String:
 		return "The studio could not open temporary space for the local picture. Check available storage."
 	_output = _scratch.path_join("result.png")
 	_started = Time.get_ticks_msec()
-	_reported = _started
+	_drawing_steps = model.steps[job.quality]
+	_drawing_started = false
+	_next_read = 0
+	_timeout = false
 	_stop = false
 	_is_test = job.get("installation_test", false)
 	busy = true
@@ -84,7 +95,7 @@ func start(job: Dictionary) -> String:
 		installation.generating = false
 		installation.changed.emit()
 		return "The studio could not start the local model. Try closing other apps."
-	status_changed.emit("Getting the local model ready…")
+	announce("Checking the local model and reference" if not job.images.is_empty() else "Checking the local model", 1)
 	set_process(true)
 	return ""
 
@@ -101,28 +112,37 @@ func _process(_delta: float) -> void:
 			_finish(ready)
 		else:
 			last_device = ready.device
-			_pid = OS.create_process(ready.executable, ready.arguments, false)
+			# Read both streams without blocking the editor. Only measured
+			# counts reach the UI. Do not log the runtime output.
+			var child := OS.execute_with_pipe(ready.executable, ready.arguments, false)
+			_pid = child.get("pid", -1)
 			if _pid < 0:
 				_finish({"error": "The verified local runtime could not start. Reinstall it from Offline AI or check the graphics driver."})
 			else:
-				status_changed.emit("Creating artwork on this computer. You can keep drawing while you wait.")
+				_channels.assign([child.stdio, child.stderr])
+				announce("Starting the model on " + _device_label(), 1)
 		return
 	if _pid < 0:
 		return
 	var now := Time.get_ticks_msec()
-	if OS.is_process_running(_pid):
-		if now - _started > MAX_RUN_MS:
-			OS.kill(_pid)
-			_finish({"error": "The local model took longer than 20 minutes. Try Draft quality or the lighter model."})
-		elif now - _reported >= 5000:
-			_reported = now
-			status_changed.emit("Creating artwork on this computer · %d seconds elapsed" % int((now - _started) / 1000.0))
+	var alive := OS.is_process_running(_pid)
+	if now >= _next_read or not alive:
+		_next_read = now + 80
+		_read_progress()
+	if alive:
+		if now - _started > MAX_RUN_MS and not _stop and not _timeout:
+			_timeout = true
+			cancel()
 		return
 	var code := OS.get_process_exit_code(_pid)
 	_pid = -1
+	if _stop:
+		_finish({"error": "The local model took longer than 20 minutes. Try Draft quality or the lighter model." if _timeout else "Local generation cancelled. Your artwork is unchanged."})
+		return
 	if code != 0:
 		_finish({"error": "The local model could not finish this picture. Try Draft quality, close other apps, or test the runtime in Offline AI."})
 		return
+	announce("Opening the finished picture", 3)
 	var read := Artwork.read_local(_output, Artwork.MAX_PNG_BYTES)
 	var picture := Artwork.decode_png(read.bytes) if read.has("bytes") else null
 	if picture == null:
@@ -131,15 +151,49 @@ func _process(_delta: float) -> void:
 	_finish({"image": picture, "device": last_device})
 
 
+func _device_label() -> String:
+	return "the CPU" if last_device == "CPU" else "the graphics card"
+
+
+func _read_progress() -> void:
+	for index in _channels.size():
+		var bytes := _channels[index].get_buffer(16384)
+		if bytes.is_empty() or _stop:
+			continue
+		# A progress line may span two reads and use a carriage return.
+		var text: String = _tails[index] + bytes.get_string_from_ascii()
+		var end := 0
+		for entry in _progress.search_all(text):
+			end = entry.get_end()
+			_report_step(int(entry.get_string(1)), int(entry.get_string(2)))
+		_tails[index] = text.substr(end).right(128)
+
+
+func _report_step(done: int, steps: int) -> void:
+	if done < 1 or done > steps:
+		return
+	# SDXL can prepare and finish in tiles. Image edits use fewer drawing
+	# steps than a fresh generation. Use the actual denominator in each case.
+	if steps > _drawing_steps:
+		announce("Finishing the picture" if _drawing_started else "Preparing the reference", 3 if _drawing_started else 1, done, steps)
+	else:
+		_drawing_started = true
+		announce("Drawing on " + _device_label(), 2, done, steps)
+		if done == steps:
+			announce("Finishing the picture on " + _device_label(), 3)
+
+
 func cancel() -> void:
-	if not busy:
+	if not busy or _stop:
 		return
 	_stop = true
-	if _pid >= 0:
-		OS.kill(_pid)
-		_finish({"error": "Local generation cancelled. Your artwork is unchanged."})
-	else:
-		status_changed.emit("Stopping the local request…")
+	if _pid >= 0 and OS.is_process_running(_pid):
+		if OS.kill(_pid) != OK and OS.is_process_running(_pid):
+			_stop = false
+			stop_failed.emit()
+			return
+	# Keep the job active until the child exits or preparation returns.
+	announce("Stopping the local request…", status_part)
 
 
 func _exit_tree() -> void:
@@ -163,6 +217,8 @@ func _finish(reply: Dictionary) -> void:
 
 
 func _cleanup() -> void:
+	_channels.clear()
+	_tails = ["", ""]
 	if _scratch.is_empty():
 		return
 	for item in ["source.png", "result.png"]:

@@ -136,7 +136,7 @@ func start(request: Dictionary) -> String:
 	_wants_gif = request.get("format", "png") == "gif"
 	busy = true
 	_cancelled = false
-	status_changed.emit("Preparing artwork for OpenAI…")
+	announce("Preparing artwork for OpenAI", 1)
 	if not _run_worker("prepare", _make_request.bind(request)):
 		busy = false
 		return "The studio could not prepare this request. Try closing another app."
@@ -174,7 +174,7 @@ func _exit_tree() -> void:
 
 func _send(result: Dictionary) -> void:
 	_phase = "sent"
-	status_changed.emit("Waiting for OpenAI. You can keep drawing while you wait.")
+	announce("Waiting for an animation from OpenAI" if _wants_gif else "Waiting for a picture from OpenAI", 2)
 	if simulated_transport.is_valid():
 		var response: Dictionary = simulated_transport.call(result.endpoint, result.body)
 		_response.call_deferred(response.code, response.http, PackedStringArray(), response.body)
@@ -193,6 +193,7 @@ func _response(result: int, code: int, _headers: PackedStringArray, body: Packed
 			explanation = "OpenAI took too long to answer. Check OpenAI usage before trying again."
 		_finish({"error": explanation})
 		return
+	announce("Opening the reply from OpenAI", 3)
 	if not _run_worker("decode", _read_reply.bind(code, body, _wants_gif)):
 		_finish({"error": "The reply arrived, but the studio could not open it. Check OpenAI usage before trying again."})
 

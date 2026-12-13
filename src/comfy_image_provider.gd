@@ -126,8 +126,8 @@ func start(job: Dictionary) -> String:
 		if data.body.size() > MAX_BODY:
 			busy = false
 			return "This reference is too large to upload."
+		announce("Uploading the reference to ComfyUI", 1)
 		_send("upload", data.url, data.headers, data.body)
-	status_changed.emit("Waiting for the selected ComfyUI workflow…")
 	return ""
 
 
@@ -140,6 +140,7 @@ func _submit_graph(reference: String) -> void:
 		if node.class_type == "SaveImage":
 			node.inputs.filename_prefix = "pixel-studio"
 	var data := _json(endpoint + "/prompt", {"prompt": copy})
+	announce("Sending the workflow to ComfyUI", 1)
 	_send("submit", data.url, data.headers, data.body)
 
 
@@ -194,6 +195,7 @@ func _complete(result: int, code: int, _headers: PackedStringArray, body: Packed
 			if not _safe_file(job_id):
 				_finish({"error": "ComfyUI did not accept this workflow."})
 			else:
+				announce("ComfyUI accepted the job. Waiting for the result", 2)
 				_poll_at = Time.get_ticks_msec() + 500
 		"poll":
 			if not data.has(job_id):

@@ -19,6 +19,17 @@ var max_references := 0
 var sizes: Array[Vector2i] = []
 var qualities: Array[String] = []
 var busy := false
+var status_part := 2
+var status_done := 0
+var status_total := 0
+
+
+# Counts describe this particular part of the job, never the whole request.
+func announce(text: String, part: int, done := 0, total := 0) -> void:
+	status_part = part
+	status_done = done
+	status_total = total
+	status_changed.emit(text)
 
 
 func ready_to_create() -> bool:
