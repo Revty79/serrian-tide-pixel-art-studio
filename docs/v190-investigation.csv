@@ -1,0 +1,920 @@
+Group,Version,Code or base commit,Build,Run,Exit route,Window,Exit code,Crash,Timeout,Seconds,Children observed,Children left,Diagnostics,Data or assertion outcome
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_10_980x685,test quit,980x685,0,False,False,13.34,0,0,none,"Pass 10: 38 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_10_head,test quit,head,0,False,False,14.29,0,0,none,"Pass 10: 37 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_1_head,test quit,head,0,False,False,8.77,0,0,none,"Pass 1: 104 checks, 0 failures."
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_2_head,test quit,head,0,False,False,20.82,0,0,none,"Pass 2: 114 checks, 0 failures."
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_3_1440x900,test quit,1440x900,0,False,False,14.34,0,0,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 1 resources still in use at exit (run with --verbose for details).,FAILED / see exceptions
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_3_head,test quit,head,0,False,False,8.1,0,0,none,"Pass 3: 65 checks, 0 failures."
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_4_1440x900,test quit,1440x900,0,False,False,6.57,0,0,none,"Pass 4: 98 checks, 0 failures."
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_4_head,test quit,head,0,False,False,5.13,0,0,none,"Pass 4: 92 checks, 0 failures."
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_4b_head,test quit,head,0,False,False,5.11,2,0,none,"Pass 4B: 13 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_5_1440x900,test quit,1440x900,0,False,False,9.05,0,0,none,"Pass 5: 119 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_5_980x685,test quit,980x685,0,False,False,8.91,0,0,none,"Pass 5: 119 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_5_head,test quit,head,0,False,False,7.06,0,0,none,"Pass 5: 101 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_6_1440x900,test quit,1440x900,0,False,False,17.4,0,0,none,"Pass 6: 251 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_6_980x685,test quit,980x685,0,False,False,17.97,0,0,none,"Pass 6: 251 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_6_head,test quit,head,0,False,False,17.51,0,0,none,"Pass 6: 216 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_7_1440x900,test quit,1440x900,0,False,False,7.03,0,0,none,"Pass 7: 98 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_7_980x685,test quit,980x685,0,False,False,7.04,0,0,none,"Pass 7: 98 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_7_head,test quit,head,0,False,False,5.88,0,0,none,"Pass 7: 87 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_8_1440x900,test quit,1440x900,0,False,False,8.76,0,0,none,"Pass 8: 219 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_8_980x685,test quit,980x685,0,False,False,8.76,0,0,none,"Pass 8: 219 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_8_head,test quit,head,0,False,False,7.07,0,0,none,"Pass 8: 193 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_9_1440x900,test quit,1440x900,0,False,False,12.65,0,0,none,"Pass 9: 141 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_9_980x685,test quit,980x685,0,False,False,6.36,0,0,none,"Pass 9: 130 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,pass_9_head,test quit,head,0,False,False,5.52,0,0,none,"Pass 9: 117 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v17_anatomy_1440x900,test quit,1440x900,0,False,False,18.62,1,0,none,V17_RESULT passed=66 failed=0
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v17_anatomy_head,test quit,head,0,False,False,1.84,0,0,none,V17_RESULT passed=17 failed=0
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_animation_workflows_1440x900,test quit,1440x900,0,False,False,6.01,0,0,none,"V1.3 animation workflows: 77 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_animation_workflows_980x685,test quit,980x685,0,False,False,6.41,0,0,none,"V1.3 animation workflows: 77 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_animation_workflows_head,test quit,head,0,False,False,5.42,0,0,none,"V1.3 animation workflows: 72 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_character_continuity_1440x900,test quit,1440x900,0,False,False,11.54,6,0,none,"V1.6 continuity: 121 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_character_continuity_980x685,test quit,980x685,0,False,False,11.25,6,0,none,"V1.6 continuity: 121 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_character_continuity_head,test quit,head,0,False,False,10.31,6,0,none,"V1.6 continuity: 113 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_character_production_head,test quit,head,0,False,False,11.0,0,0,none,"V1.5 production: 78 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_game_sprites_1440x900,test quit,1440x900,0,False,False,28.51,0,0,none,"V1.4 game sprites: 78 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_game_sprites_980x685,test quit,980x685,0,False,False,29.0,0,0,none,"V1.4 game sprites: 78 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_game_sprites_head,test quit,head,0,False,False,28.82,0,0,none,"V1.4 game sprites: 78 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_learning_and_sprites_1440x900,test quit,1440x900,0,False,False,8.49,4,0,none,"V1.2 interactive checks: 76 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_learning_and_sprites_980x685,test quit,980x685,0,False,False,8.16,4,0,none,"V1.2 interactive checks: 76 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_learning_and_sprites_head,test quit,head,0,False,False,7.99,4,0,none,"V1.2 interactive checks: 67 checks, 0 failures"
+core,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,v2_picture_conversion_head,test quit,head,0,False,False,9.97,0,0,none,"V2 conversion: 57 checks, 0 failures"
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-00-startup-980x685,File menu signal,980x685,0,False,False,4.72,0,0,none,V190 EXIT PASS checks=3
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-01-welcome-980x685,WM notification via test,980x685,0,False,False,5.52,0,0,none,V190 EXIT PASS checks=2
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-02-workspaces-980x685,close controller,980x685,0,False,False,8.24,0,0,none,V190 EXIT PASS checks=24
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-03-saved-980x685,File menu signal,980x685,0,False,False,5.01,0,0,none,V190 EXIT PASS checks=6
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-04-save-980x685,WM notification via test,980x685,1,False,False,104.58,0,0,"ERROR: Parent node is busy setting up children, `add_child()` failed. Consider using `add_child.call_deferred(child)` instead. / ERROR: Condition ""!is_inside_tree()"" is true. / FAIL Close did not complete",FAILED / see exceptions
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-05-discard-980x685,close controller,980x685,0,False,False,4.71,0,0,none,V190 EXIT PASS checks=7 / unchanged saved hash
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-06-cancel-980x685,File menu signal,980x685,0,False,False,4.87,0,0,none,V190 EXIT PASS checks=12 / original intact then new edit saved
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-07-recovery-980x685,WM notification via test,980x685,1,False,False,104.14,0,0,"ERROR: Parent node is busy setting up children, `add_child()` failed. Consider using `add_child.call_deferred(child)` instead. / ERROR: Condition ""!is_inside_tree()"" is true. / FAIL Close did not complete",FAILED / see exceptions
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-08-thumbnail-980x685,close controller,980x685,0,False,False,5.14,0,0,none,V190 EXIT PASS checks=7
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-09-library-980x685,File menu signal,980x685,0,False,False,5.01,0,0,none,V190 EXIT PASS checks=23 / 17 readable indexed files
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-10-conversion-980x685,WM notification via test,980x685,0,False,False,5.02,0,0,none,V190 EXIT PASS checks=3
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-11-online-980x685,close controller,980x685,0,False,False,5.13,0,0,none,V190 EXIT PASS checks=4
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-12-arrived-980x685,File menu signal,980x685,0,False,False,4.75,0,0,none,V190 EXIT PASS checks=6 / simulated PNG and history reopened
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-13-archive-980x685,WM notification via test,980x685,0,False,False,4.6,0,0,none,V190 EXIT PASS checks=5 / simulated PNG and history reopened
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-14-installation-980x685,close controller,980x685,0,False,False,4.98,0,0,none,V190 EXIT PASS checks=5 / runtime installed
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-15-download-980x685,File menu signal,980x685,0,False,False,4.46,0,0,none,V190 EXIT PASS checks=5 / partial transfer gone
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-16-playback-980x685,WM notification via test,980x685,1,False,False,4.45,0,0,SCRIPT ERROR: Invalid type in function 'copy_frames' in base 'RefCounted (animation_project.gd)'. The array of argument 1 (Array) does not have t / FAIL Unexpected prompt Save changes? / FAIL Orderly close,FAILED / see exceptions
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-17-export-980x685,close controller,980x685,1,False,False,4.44,0,0,SCRIPT ERROR: Invalid type in function 'copy_frames' in base 'RefCounted (animation_project.gd)'. The array of argument 1 (Array) does not have t / FAIL Unexpected prompt Save changes? / FAIL Orderly close,FAILED / see exceptions
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-18-practice-980x685,File menu signal,980x685,0,False,False,4.97,0,0,none,V190 EXIT PASS checks=6 / exercise saved
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-19-guide-980x685,WM notification via test,980x685,0,False,False,4.96,0,0,none,V190 EXIT PASS checks=4
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-20-fitting-980x685,close controller,980x685,0,False,False,4.97,0,0,none,V190 EXIT PASS checks=5
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-21-render-980x685,File menu signal,980x685,0,False,False,4.97,0,0,none,V190 EXIT PASS checks=4
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-22-rendered-980x685,WM notification via test,980x685,0,False,False,5.56,0,0,none,V190 EXIT PASS checks=3
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-23-capture-980x685,close controller,980x685,0,False,False,5.93,0,0,none,V190 EXIT PASS checks=6 / 2D and 3D motion rig and model saved
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-24-extended-980x685,File menu signal,980x685,0,False,False,22.8,0,0,none,V190 EXIT PASS checks=135
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-25-visit-0-980x685,WM notification via test,980x685,0,False,False,5.58,0,0,none,V190 EXIT PASS checks=3
+trial1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-26-visit-9-980x685,close controller,980x685,0,False,False,5.54,0,0,none,V190 EXIT PASS checks=3
+trial2,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-00-save-980x685,File menu signal,980x685,0,False,False,5.04,0,0,none,V190 EXIT PASS checks=9
+trial2,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-01-recovery-980x685,WM notification via test,980x685,0,False,False,5.16,0,0,none,V190 EXIT PASS checks=9 / checkpoint and saved edit
+trial2,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-02-online-980x685,close controller,980x685,0,False,False,5.29,0,0,none,V190 EXIT PASS checks=4
+trial2,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-03-arrived-980x685,File menu signal,980x685,1,False,False,5.28,0,0,FAIL Completed simulated result survives reopen,FAILED / see exceptions
+trial2,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-04-guide-980x685,WM notification via test,980x685,0,False,False,5.78,0,0,none,V190 EXIT PASS checks=4
+trial2,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-05-render-980x685,close controller,980x685,0,False,False,5.66,0,0,none,V190 EXIT PASS checks=3
+trial2,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-06-fitting-980x685,File menu signal,980x685,0,False,False,5.68,0,0,"ERROR: Attempting to make child window exclusive, but the parent window already has another exclusive child. This window: /root/PixelArtStudio/@C",FAILED / see exceptions
+trial2,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-07-capture-980x685,WM notification via test,980x685,1,False,False,5.79,0,0,FAIL 2D captures playing,FAILED / see exceptions
+trial3,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-00-online-980x685,File menu signal,980x685,0,False,False,5.16,0,0,none,V190 EXIT PASS checks=5
+trial3,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-01-arrived-980x685,WM notification via test,980x685,0,False,False,5.28,0,0,none,V190 EXIT PASS checks=5 / simulated PNG and history reopened
+trial3,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-02-archive-980x685,close controller,980x685,0,False,False,5.0,0,0,none,V190 EXIT PASS checks=5 / simulated PNG and history reopened
+trial3,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-03-fitting-980x685,File menu signal,980x685,0,False,False,5.53,0,0,none,V190 EXIT PASS checks=7
+trial3,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-04-capture-980x685,WM notification via test,980x685,0,False,False,5.94,0,0,none,V190 EXIT PASS checks=6 / 2D and 3D motion rig and model saved
+trial3,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-05-thumbnail-980x685,close controller,980x685,0,False,False,5.26,0,0,none,V190 EXIT PASS checks=7
+trial3,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-06-save-980x685,File menu signal,980x685,0,False,False,5.4,0,0,none,V190 EXIT PASS checks=9
+trial3,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-07-recovery-980x685,WM notification via test,980x685,0,False,False,5.54,0,0,none,V190 EXIT PASS checks=9 / checkpoint and saved edit
+trial3,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-08-installation-980x685,close controller,980x685,0,False,False,6.12,0,0,none,V190 EXIT PASS checks=5 / runtime installed
+trial3,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-09-download-980x685,File menu signal,980x685,0,False,False,5.42,0,0,none,V190 EXIT PASS checks=5 / partial transfer gone
+trial4,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-00-playback-980x685,File menu signal,980x685,0,False,False,5.31,0,0,none,V190 EXIT PASS checks=6
+trial4,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-01-export-980x685,WM notification via test,980x685,0,False,False,5.43,0,0,none,V190 EXIT PASS checks=6 / timeline PNG decoded
+trial4,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-02-recovery-980x685,close controller,980x685,0,False,False,5.6,0,0,none,V190 EXIT PASS checks=9 / checkpoint and saved edit
+trial4,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-03-cancel-980x685,File menu signal,980x685,0,False,False,5.74,0,0,none,V190 EXIT PASS checks=12 / original intact then new edit saved
+trial4,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-04-save-980x685,WM notification via test,980x685,0,False,False,5.54,0,0,none,V190 EXIT PASS checks=8
+trial4,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-05-discard-980x685,close controller,980x685,0,False,False,5.65,0,0,none,V190 EXIT PASS checks=7 / unchanged saved hash
+trial4,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-06-practice-980x685,File menu signal,980x685,0,False,False,5.1,0,0,none,V190 EXIT PASS checks=6 / exercise saved
+trial4,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-07-workspaces-980x685,WM notification via test,980x685,0,False,False,8.0,0,0,none,V190 EXIT PASS checks=24
+trial4,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,src-08-extended-980x685,close controller,980x685,0,False,False,20.15,0,0,none,V190 EXIT PASS checks=134
+prof1,1.8.4,fec9f25469836fc0ea88a99b407623b3f4aa7347,source,test,test quit,980x685,0,False,False,4.55,0,0,none,"PROFILE_RESULT 19 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_10_980x685,test quit,980x685,0,False,False,13.32,0,0,none,"Pass 10: 38 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_10_head,test quit,head,0,False,False,14.4,0,0,none,"Pass 10: 37 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_1_head,test quit,head,0,False,False,9.61,0,0,none,"Pass 1: 104 checks, 0 failures."
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_2_head,test quit,head,0,False,False,22.19,0,0,none,"Pass 2: 114 checks, 0 failures."
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_3_1440x900,test quit,1440x900,0,False,False,9.73,0,0,none,"Pass 3: 74 checks, 0 failures."
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_3_head,test quit,head,0,False,False,8.29,0,0,none,"Pass 3: 65 checks, 0 failures."
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_4_1440x900,test quit,1440x900,0,False,False,6.7,0,0,none,"Pass 4: 98 checks, 0 failures."
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_4_head,test quit,head,0,False,False,5.89,0,0,none,"Pass 4: 92 checks, 0 failures."
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_4b_head,test quit,head,0,False,False,5.15,2,0,none,"Pass 4B: 13 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_5_1440x900,test quit,1440x900,0,False,False,9.56,0,0,none,"Pass 5: 119 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_5_980x685,test quit,980x685,0,False,False,10.09,0,0,none,"Pass 5: 119 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_5_head,test quit,head,0,False,False,7.84,0,0,none,"Pass 5: 101 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_6_1440x900,test quit,1440x900,0,False,False,18.97,0,0,none,"Pass 6: 251 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_6_980x685,test quit,980x685,0,False,False,18.73,0,0,none,"Pass 6: 251 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_6_head,test quit,head,0,False,False,19.31,0,0,none,"Pass 6: 216 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_7_1440x900,test quit,1440x900,0,False,False,7.49,0,0,none,"Pass 7: 98 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_7_980x685,test quit,980x685,0,False,False,7.07,0,0,none,"Pass 7: 98 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_7_head,test quit,head,0,False,False,6.24,0,0,none,"Pass 7: 87 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_8_1440x900,test quit,1440x900,0,False,False,9.0,0,0,none,"Pass 8: 219 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_8_980x685,test quit,980x685,0,False,False,8.75,0,0,none,"Pass 8: 219 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_8_head,test quit,head,0,False,False,7.57,0,0,none,"Pass 8: 193 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_9_1440x900,test quit,1440x900,0,False,False,12.96,0,0,none,"Pass 9: 141 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_9_980x685,test quit,980x685,0,False,False,6.36,0,0,none,"Pass 9: 130 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_9_head,test quit,head,0,False,False,5.98,0,0,none,"Pass 9: 117 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v17_anatomy_1440x900,test quit,1440x900,0,False,False,13.95,1,0,none,V17_RESULT passed=66 failed=0
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v17_anatomy_head,test quit,head,0,False,False,1.73,0,0,none,V17_RESULT passed=17 failed=0
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_animation_workflows_1440x900,test quit,1440x900,0,False,False,5.99,0,0,none,"V1.3 animation workflows: 77 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_animation_workflows_980x685,test quit,980x685,0,False,False,5.71,0,0,none,"V1.3 animation workflows: 77 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_animation_workflows_head,test quit,head,0,False,False,5.87,0,0,none,"V1.3 animation workflows: 72 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_character_continuity_1440x900,test quit,1440x900,0,False,False,11.01,6,0,none,"V1.6 continuity: 121 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_character_continuity_980x685,test quit,980x685,0,False,False,11.04,6,0,none,"V1.6 continuity: 121 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_character_continuity_head,test quit,head,0,False,False,11.29,6,0,none,"V1.6 continuity: 113 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_character_production_head,test quit,head,0,False,False,11.16,0,0,none,"V1.5 production: 78 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_game_sprites_1440x900,test quit,1440x900,0,False,False,26.06,0,0,none,"V1.4 game sprites: 78 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_game_sprites_980x685,test quit,980x685,0,False,False,25.91,0,0,none,"V1.4 game sprites: 78 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_game_sprites_head,test quit,head,0,False,False,29.11,0,0,none,"V1.4 game sprites: 78 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_learning_and_sprites_1440x900,test quit,1440x900,0,False,False,8.15,4,0,none,"V1.2 interactive checks: 76 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_learning_and_sprites_980x685,test quit,980x685,0,False,False,8.16,4,0,none,"V1.2 interactive checks: 76 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_learning_and_sprites_head,test quit,head,0,False,False,10.12,4,0,none,"V1.2 interactive checks: 67 checks, 0 failures"
+finalcore,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_picture_conversion_head,test quit,head,0,False,False,10.42,0,0,none,"V2 conversion: 57 checks, 0 failures"
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-00-startup-1440x900,File menu signal,1440x900,0,False,False,5.63,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-01-welcome-1440x900,WM notification via test,1440x900,0,False,False,5.07,0,0,none,V190 EXIT PASS checks=2
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-02-workspaces-1440x900,close controller,1440x900,0,False,False,6.7,0,0,none,V190 EXIT PASS checks=24
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-03-saved-1440x900,File menu signal,1440x900,0,False,False,3.67,0,0,none,V190 EXIT PASS checks=6
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-04-save-1440x900,WM notification via test,1440x900,0,False,False,4.28,0,0,none,V190 EXIT PASS checks=8
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-05-discard-1440x900,close controller,1440x900,0,False,False,3.84,0,0,none,V190 EXIT PASS checks=7 / unchanged saved hash
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-06-cancel-1440x900,File menu signal,1440x900,0,False,False,5.07,0,0,none,V190 EXIT PASS checks=12 / original intact then new edit saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-07-recovery-1440x900,WM notification via test,1440x900,0,False,False,4.77,0,0,none,V190 EXIT PASS checks=9 / checkpoint and saved edit
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-08-thumbnail-1440x900,close controller,1440x900,0,False,False,5.95,0,0,none,V190 EXIT PASS checks=7
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-09-library-1440x900,File menu signal,1440x900,0,False,False,6.14,0,0,none,V190 EXIT PASS checks=23 / 17 readable indexed files
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-10-conversion-1440x900,WM notification via test,1440x900,0,False,False,4.31,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-11-online-1440x900,close controller,1440x900,0,False,False,5.81,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-12-arrived-1440x900,File menu signal,1440x900,0,False,False,7.05,0,0,none,V190 EXIT PASS checks=6 / simulated PNG and history reopened
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-13-archive-1440x900,WM notification via test,1440x900,0,False,False,6.23,0,0,none,V190 EXIT PASS checks=5 / simulated PNG and history reopened
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-14-installation-1440x900,close controller,1440x900,0,False,False,5.48,0,0,none,V190 EXIT PASS checks=5 / runtime installed
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-15-download-1440x900,File menu signal,1440x900,0,False,False,6.09,0,0,none,V190 EXIT PASS checks=5 / partial transfer gone
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-16-playback-1440x900,WM notification via test,1440x900,0,False,False,7.04,0,0,none,V190 EXIT PASS checks=5
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-17-export-1440x900,close controller,1440x900,0,False,False,7.17,0,0,none,V190 EXIT PASS checks=6 / timeline PNG decoded
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-18-practice-1440x900,File menu signal,1440x900,0,False,False,6.93,0,0,none,V190 EXIT PASS checks=6 / exercise saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-19-guide-1440x900,WM notification via test,1440x900,0,False,False,6.01,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-20-fitting-1440x900,close controller,1440x900,0,False,False,8.07,0,0,none,V190 EXIT PASS checks=5
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-21-render-1440x900,File menu signal,1440x900,0,False,False,7.29,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-22-rendered-1440x900,WM notification via test,1440x900,0,False,False,4.96,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-23-capture-1440x900,close controller,1440x900,0,False,False,4.49,0,0,none,V190 EXIT PASS checks=6 / 2D and 3D motion rig and model saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-24-extended-1440x900,File menu signal,1440x900,0,False,False,22.02,0,0,none,V190 EXIT PASS checks=135
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-25-visit-0-1440x900,WM notification via test,1440x900,0,False,False,5.88,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-26-visit-9-1440x900,close controller,1440x900,0,False,False,5.37,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-27-startup-980x685,File menu signal,980x685,0,False,False,5.15,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-28-welcome-980x685,WM notification via test,980x685,0,False,False,5.6,0,0,none,V190 EXIT PASS checks=2
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-29-workspaces-980x685,close controller,980x685,0,False,False,8.37,0,0,none,V190 EXIT PASS checks=24
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-30-saved-980x685,File menu signal,980x685,0,False,False,3.98,0,0,none,V190 EXIT PASS checks=6
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-31-save-980x685,WM notification via test,980x685,0,False,False,4.34,0,0,none,V190 EXIT PASS checks=8
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-32-discard-980x685,close controller,980x685,0,False,False,3.99,0,0,none,V190 EXIT PASS checks=7 / unchanged saved hash
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-33-cancel-980x685,File menu signal,980x685,0,False,False,5.07,0,0,none,V190 EXIT PASS checks=12 / original intact then new edit saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-34-recovery-980x685,WM notification via test,980x685,0,False,False,4.62,0,0,none,V190 EXIT PASS checks=9 / checkpoint and saved edit
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-35-thumbnail-980x685,close controller,980x685,0,False,False,4.26,0,0,none,V190 EXIT PASS checks=7
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-36-library-980x685,File menu signal,980x685,0,False,False,4.83,0,0,none,V190 EXIT PASS checks=23 / 17 readable indexed files
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-37-conversion-980x685,WM notification via test,980x685,0,False,False,4.67,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-38-online-980x685,close controller,980x685,0,False,False,5.04,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-39-arrived-980x685,File menu signal,980x685,0,False,False,6.96,0,0,none,V190 EXIT PASS checks=6 / simulated PNG and history reopened
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-40-archive-980x685,WM notification via test,980x685,0,False,False,4.59,0,0,none,V190 EXIT PASS checks=5 / simulated PNG and history reopened
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-41-installation-980x685,close controller,980x685,0,False,False,5.44,0,0,none,V190 EXIT PASS checks=5 / runtime installed
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-42-download-980x685,File menu signal,980x685,0,False,False,5.87,0,0,none,V190 EXIT PASS checks=5 / partial transfer gone
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-43-playback-980x685,WM notification via test,980x685,0,False,False,4.27,0,0,none,V190 EXIT PASS checks=5
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-44-export-980x685,close controller,980x685,0,False,False,5.3,0,0,none,V190 EXIT PASS checks=6 / timeline PNG decoded
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-45-practice-980x685,File menu signal,980x685,0,False,False,6.1,0,0,none,V190 EXIT PASS checks=6 / exercise saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-46-guide-980x685,WM notification via test,980x685,0,False,False,6.37,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-47-fitting-980x685,close controller,980x685,0,False,False,5.36,0,0,none,V190 EXIT PASS checks=5
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-48-render-980x685,File menu signal,980x685,0,False,False,5.77,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-49-rendered-980x685,WM notification via test,980x685,0,False,False,5.25,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-50-capture-980x685,close controller,980x685,0,False,False,5.14,0,0,none,V190 EXIT PASS checks=6 / 2D and 3D motion rig and model saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-51-extended-980x685,File menu signal,980x685,0,False,False,25.26,0,0,none,V190 EXIT PASS checks=135
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-52-visit-0-980x685,WM notification via test,980x685,0,False,False,4.35,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-53-visit-9-980x685,close controller,980x685,0,False,False,4.6,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-00-startup-1440x900,File menu signal,1440x900,0,False,False,6.25,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-01-welcome-1440x900,WM notification via test,1440x900,0,False,False,6.44,0,0,none,V190 EXIT PASS checks=2
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-02-workspaces-1440x900,close controller,1440x900,0,False,False,8.15,0,0,none,V190 EXIT PASS checks=24
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-03-saved-1440x900,File menu signal,1440x900,0,False,False,5.1,0,0,none,V190 EXIT PASS checks=6
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-04-save-1440x900,WM notification via test,1440x900,0,False,False,5.72,0,0,none,V190 EXIT PASS checks=8
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-05-discard-1440x900,close controller,1440x900,0,False,False,5.27,0,0,none,V190 EXIT PASS checks=7 / unchanged saved hash
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-06-cancel-1440x900,File menu signal,1440x900,0,False,False,7.06,0,0,none,V190 EXIT PASS checks=12 / original intact then new edit saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-07-recovery-1440x900,WM notification via test,1440x900,0,False,False,6.55,0,0,none,V190 EXIT PASS checks=9 / checkpoint and saved edit
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-08-thumbnail-1440x900,close controller,1440x900,0,False,False,8.93,0,0,none,V190 EXIT PASS checks=7
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-09-library-1440x900,File menu signal,1440x900,0,False,False,9.29,0,0,none,V190 EXIT PASS checks=23 / 17 readable indexed files
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-10-conversion-1440x900,WM notification via test,1440x900,0,False,False,6.03,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-11-online-1440x900,close controller,1440x900,0,False,False,7.82,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-12-arrived-1440x900,File menu signal,1440x900,0,False,False,9.64,0,0,none,V190 EXIT PASS checks=6 / simulated PNG and history reopened
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-13-archive-1440x900,WM notification via test,1440x900,0,False,False,8.59,0,0,none,V190 EXIT PASS checks=5 / simulated PNG and history reopened
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-14-installation-1440x900,close controller,1440x900,0,False,False,7.34,0,0,none,V190 EXIT PASS checks=5 / runtime installed
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-15-download-1440x900,File menu signal,1440x900,0,False,False,8.77,1,0,none,V190 EXIT PASS checks=5 / partial transfer gone
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-16-playback-1440x900,WM notification via test,1440x900,0,False,False,10.32,0,0,none,V190 EXIT PASS checks=5
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-17-export-1440x900,close controller,1440x900,0,False,False,9.76,0,0,none,V190 EXIT PASS checks=6 / timeline PNG decoded
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-18-practice-1440x900,File menu signal,1440x900,0,False,False,8.9,0,0,none,V190 EXIT PASS checks=6 / exercise saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-19-guide-1440x900,WM notification via test,1440x900,0,False,False,8.19,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-20-fitting-1440x900,close controller,1440x900,0,False,False,10.68,0,0,none,V190 EXIT PASS checks=5
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-21-render-1440x900,File menu signal,1440x900,0,False,False,9.91,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-22-rendered-1440x900,WM notification via test,1440x900,0,False,False,6.96,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-23-capture-1440x900,close controller,1440x900,0,False,False,6.19,0,0,none,V190 EXIT PASS checks=6 / 2D and 3D motion rig and model saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-24-extended-1440x900,File menu signal,1440x900,0,False,False,26.28,0,0,none,V190 EXIT PASS checks=135
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-25-visit-0-1440x900,WM notification via test,1440x900,0,False,False,6.99,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-26-visit-9-1440x900,close controller,1440x900,0,False,False,8.02,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-27-startup-980x685,File menu signal,980x685,0,False,False,7.09,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-28-welcome-980x685,WM notification via test,980x685,0,False,False,7.56,0,0,none,V190 EXIT PASS checks=2
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-29-workspaces-980x685,close controller,980x685,0,False,False,10.54,0,0,none,V190 EXIT PASS checks=24
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-30-saved-980x685,File menu signal,980x685,0,False,False,5.93,0,0,none,V190 EXIT PASS checks=6
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-31-save-980x685,WM notification via test,980x685,0,False,False,5.97,0,0,none,V190 EXIT PASS checks=8
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-32-discard-980x685,close controller,980x685,0,False,False,5.88,0,0,none,V190 EXIT PASS checks=7 / unchanged saved hash
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-33-cancel-980x685,File menu signal,980x685,0,False,False,7.02,0,0,none,V190 EXIT PASS checks=12 / original intact then new edit saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-34-recovery-980x685,WM notification via test,980x685,0,False,False,6.63,0,0,none,V190 EXIT PASS checks=9 / checkpoint and saved edit
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-35-thumbnail-980x685,close controller,980x685,0,False,False,6.28,0,0,none,V190 EXIT PASS checks=7
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-36-library-980x685,File menu signal,980x685,0,False,False,6.88,0,0,none,V190 EXIT PASS checks=23 / 17 readable indexed files
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-37-conversion-980x685,WM notification via test,980x685,0,False,False,6.66,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-38-online-980x685,close controller,980x685,0,False,False,6.99,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-39-arrived-980x685,File menu signal,980x685,0,False,False,8.27,0,0,none,V190 EXIT PASS checks=6 / simulated PNG and history reopened
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-40-archive-980x685,WM notification via test,980x685,0,False,False,6.5,0,0,none,V190 EXIT PASS checks=5 / simulated PNG and history reopened
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-41-installation-980x685,close controller,980x685,0,False,False,7.44,0,0,none,V190 EXIT PASS checks=5 / runtime installed
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-42-download-980x685,File menu signal,980x685,0,False,False,7.7,0,0,none,V190 EXIT PASS checks=5 / partial transfer gone
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-43-playback-980x685,WM notification via test,980x685,0,False,False,5.89,0,0,none,V190 EXIT PASS checks=5
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-44-export-980x685,close controller,980x685,0,False,False,7.25,0,0,none,V190 EXIT PASS checks=6 / timeline PNG decoded
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-45-practice-980x685,File menu signal,980x685,0,False,False,8.16,0,0,none,V190 EXIT PASS checks=6 / exercise saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-46-guide-980x685,WM notification via test,980x685,0,False,False,8.39,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-47-fitting-980x685,close controller,980x685,0,False,False,7.63,0,0,none,V190 EXIT PASS checks=5
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-48-render-980x685,File menu signal,980x685,0,False,False,7.9,0,0,none,V190 EXIT PASS checks=4
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-49-rendered-980x685,WM notification via test,980x685,0,False,False,6.84,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-50-capture-980x685,close controller,980x685,0,False,False,7.11,0,0,none,V190 EXIT PASS checks=6 / 2D and 3D motion rig and model saved
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-51-extended-980x685,File menu signal,980x685,0,False,False,30.04,0,0,none,V190 EXIT PASS checks=135
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-52-visit-0-980x685,WM notification via test,980x685,0,False,False,6.52,0,0,none,V190 EXIT PASS checks=3
+acceptance,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-53-visit-9-980x685,close controller,980x685,0,False,False,6.55,0,0,none,V190 EXIT PASS checks=3
+profilesrc,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,test,test quit,980x685,0,False,False,7.8,0,0,none,"PROFILE_RESULT 19 checks, 0 failures"
+profilepkg,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,test,test quit,980x685,0,False,False,6.1,0,0,none,"PROFILE_RESULT 19 checks, 0 failures"
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,conversion,test quit,980x685,0,False,False,4.73,0,0,none,Packaged conversion verification failures 0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,gallery,test quit,head,0,False,False,1.33,0,0,none,GALLERY_FORMATS 11 errors=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,native,close controller,980x685,0,False,False,7.33,0,0,none,three renders and two frames per mode saved
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,restart_1440x900,test quit,1440x900,0,False,False,4.7,0,0,none,"RESULT restart 5 checks, 0 failures"
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,restart_980x685,test quit,980x685,0,False,False,6.85,0,0,none,"RESULT restart 5 checks, 0 failures"
+extended,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,seed,test quit,980x685,0,False,False,5.0,2,0,none,"Profile upgrade 1.8.4 · 7 checks, 0 failures."
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,upgrade-check,test quit,980x685,0,False,False,4.86,4,0,none,"Profile upgrade 1.9.0 · 8 checks, 0 failures."
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v17_anatomy_1440x900,test quit,1440x900,0,False,False,14.53,1,0,none,V17_RESULT passed=66 failed=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v17_anatomy_980x685,test quit,980x685,0,False,False,19.2,1,0,none,V17_RESULT passed=65 failed=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v181_preparation_1440x900,test quit,1440x900,0,False,False,38.04,7,0,none,PREPARATION_RESULT passed=82 failed=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v181_preparation_980x685,test quit,980x685,0,False,False,41.05,7,0,none,PREPARATION_RESULT passed=82 failed=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v182_files_1440x900,test quit,1440x900,0,False,False,9.7,0,0,none,"RESULT files 58 checks, 0 failures"
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v182_files_980x685,test quit,980x685,0,False,False,10.15,0,0,none,"RESULT files 58 checks, 0 failures"
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v182_save_as_1440x900,test quit,1440x900,0,False,False,11.04,0,0,none,"RESULT Save As 27 checks, 0 failures"
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v182_save_as_980x685,test quit,980x685,0,False,False,9.97,0,0,none,"RESULT Save As 27 checks, 0 failures"
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v183_progress_1440x900,test quit,1440x900,0,False,False,6.12,0,0,none,"PROGRESS_RESULT 31 checks, 0 failures"
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v183_progress_980x685,test quit,980x685,0,False,False,6.01,0,0,none,"PROGRESS_RESULT 31 checks, 0 failures"
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v184_art_1440x900,test quit,1440x900,0,False,False,26.82,0,0,none,ART_RESULT passed=41 failed=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v184_art_980x685,test quit,980x685,0,False,False,30.7,0,0,none,ART_RESULT passed=41 failed=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v184_connected_1440x900,test quit,1440x900,0,False,False,5.03,0,0,none,CONNECTED_RESULT passed=16 failed=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v184_connected_980x685,test quit,980x685,0,False,False,5.55,0,0,none,CONNECTED_RESULT passed=16 failed=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v184_movement_1440x900,test quit,1440x900,0,False,False,46.76,2,0,none,MOVEMENT_RESULT passed=93 failed=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v184_movement_980x685,test quit,980x685,0,False,False,44.97,2,0,none,MOVEMENT_RESULT passed=93 failed=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v18_alignment_1440x900,test quit,1440x900,0,False,False,5.34,0,0,none,ALIGNMENT_RESULT passed=18 errors=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v18_alignment_980x685,test quit,980x685,0,False,False,8.21,0,0,none,ALIGNMENT_RESULT passed=18 errors=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v18_fitting_1440x900,test quit,1440x900,0,False,False,24.59,1,0,none,V18_RESULT passed=98 failed=0
+extended,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v18_fitting_980x685,test quit,980x685,0,False,False,24.74,1,0,none,V18_RESULT passed=98 failed=0
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,comfy,test quit,head,0,False,False,23.13,0,0,none,"V1.5 production: 85 checks, 0 failures"
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-00,test quit,head,0,False,False,2.62,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-01,test quit,head,0,False,False,3.55,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-02,test quit,head,0,False,False,4.2,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-03,test quit,head,0,False,False,2.13,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-04,test quit,head,0,False,False,1.86,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-05,test quit,head,0,False,False,1.86,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-06,test quit,head,0,False,False,1.72,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-07,test quit,head,0,False,False,1.99,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-08,test quit,head,0,False,False,2.42,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-09,test quit,head,0,False,False,3.72,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-10,test quit,head,0,False,False,2.6,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-11,test quit,head,0,False,False,2.71,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-12,test quit,head,0,False,False,2.15,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-13,test quit,head,0,False,False,2.6,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-14,test quit,head,0,False,False,2.17,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-15,test quit,head,0,False,False,2.25,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-16,test quit,head,0,False,False,2.63,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-17,test quit,head,0,False,False,2.15,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-18,test quit,head,0,False,False,2.42,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-19,test quit,head,0,False,False,2.42,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-20,test quit,head,0,False,False,2.62,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-21,test quit,head,0,False,False,2.59,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-22,test quit,head,0,False,False,2.45,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-23,test quit,head,0,False,False,4.25,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-24,test quit,head,0,False,False,2.29,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-25,test quit,head,0,False,False,3.01,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-26,test quit,head,0,False,False,2.76,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-27,test quit,head,0,False,False,2.75,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-28,test quit,head,0,False,False,3.22,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-29,test quit,head,0,False,False,2.43,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-30,test quit,head,0,False,False,2.16,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-31,test quit,head,0,False,False,2.15,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-32,test quit,head,0,False,False,2.46,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-33,test quit,head,0,False,False,2.16,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-34,test quit,head,0,False,False,2.3,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-35,test quit,head,0,False,False,2.64,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-36,test quit,head,0,False,False,2.36,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-37,test quit,head,0,False,False,2.01,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-38,test quit,head,0,False,False,2.0,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-39,test quit,head,0,False,False,2.15,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-40,test quit,head,0,False,False,2.14,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-41,test quit,head,0,False,False,2.14,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-42,test quit,head,0,False,False,1.85,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-43,test quit,head,0,False,False,1.71,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-44,test quit,head,0,False,False,2.26,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-45,test quit,head,0,False,False,2.0,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-46,test quit,head,0,False,False,1.99,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-47,test quit,head,0,False,False,2.16,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-48,test quit,head,0,False,False,2.02,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-49,test quit,head,0,False,False,1.85,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-50,test quit,head,0,False,False,1.85,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-51,test quit,head,0,False,False,1.86,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-52,test quit,head,0,False,False,1.85,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-53,test quit,head,0,False,False,2.11,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-pre-54,test quit,head,0,False,False,2.11,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkgsmoke,quit after 3 frames,head,0,False,False,3.27,0,0,none,three frames / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkgweb,test quit,head,0,False,False,2.67,0,0,none,PROVIDER_LOAD PASS
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-00,test quit,head,0,False,False,6.9,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-01,test quit,head,0,False,False,5.2,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-02,test quit,head,0,False,False,10.18,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-03,test quit,head,0,False,False,4.64,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-04,test quit,head,0,False,False,3.73,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-05,test quit,head,0,False,False,4.03,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-06,test quit,head,0,False,False,3.16,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-07,test quit,head,0,False,False,3.55,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-08,test quit,head,0,False,False,4.32,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-09,test quit,head,0,False,False,5.0,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-10,test quit,head,0,False,False,5.43,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-11,test quit,head,0,False,False,4.65,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-12,test quit,head,0,False,False,4.63,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-13,test quit,head,0,False,False,3.62,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-14,test quit,head,0,False,False,3.86,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-15,test quit,head,0,False,False,4.09,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-16,test quit,head,0,False,False,3.86,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-17,test quit,head,0,False,False,4.97,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-18,test quit,head,0,False,False,3.89,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-19,test quit,head,0,False,False,5.14,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-20,test quit,head,0,False,False,4.79,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-21,test quit,head,0,False,False,6.89,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-22,test quit,head,0,False,False,4.3,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-23,test quit,head,0,False,False,4.96,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-24,test quit,head,0,False,False,4.15,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-25,test quit,head,0,False,False,4.3,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-26,test quit,head,0,False,False,5.29,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-27,test quit,head,0,False,False,5.57,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-28,test quit,head,0,False,False,4.6,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-29,test quit,head,0,False,False,4.6,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-30,test quit,head,0,False,False,4.14,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-31,test quit,head,0,False,False,4.35,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-32,test quit,head,0,False,False,4.05,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-33,test quit,head,0,False,False,4.73,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-34,test quit,head,0,False,False,3.77,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-35,test quit,head,0,False,False,4.06,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-36,test quit,head,0,False,False,4.34,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-37,test quit,head,0,False,False,3.88,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-38,test quit,head,0,False,False,4.18,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-39,test quit,head,0,False,False,3.88,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-40,test quit,head,0,False,False,3.59,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-41,test quit,head,0,False,False,5.15,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-42,test quit,head,0,False,False,3.69,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-43,test quit,head,0,False,False,3.9,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-44,test quit,head,0,False,False,3.29,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-45,test quit,head,0,False,False,3.57,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-46,test quit,head,0,False,False,3.31,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-47,test quit,head,0,False,False,3.69,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-48,test quit,head,0,False,False,4.49,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-49,test quit,head,0,False,False,3.32,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-50,test quit,head,0,False,False,3.43,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-51,test quit,head,0,False,False,3.44,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-52,test quit,head,0,False,False,3.29,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-53,test quit,head,0,False,False,3.56,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-pre-54,test quit,head,0,False,False,3.83,0,0,none,main scene loaded / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,srcsmoke,quit after 3 frames,head,0,False,False,9.2,0,0,none,three frames / no artwork
+extra,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,srcweb,test quit,head,0,False,False,5.21,0,0,none,PROVIDER_LOAD PASS
+repeats,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_2_head,test quit,head,0,False,False,27.58,0,0,none,"Pass 2: 114 checks, 0 failures."
+repeats,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_4b_head,test quit,head,0,False,False,6.59,2,0,none,"Pass 4B: 13 checks, 0 failures"
+repeats,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_8_head,test quit,head,0,False,False,11.35,0,0,none,"Pass 8: 193 checks, 0 failures"
+repeats,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_9_1440x900,test quit,1440x900,0,False,False,18.87,0,0,none,"Pass 9: 141 checks, 0 failures"
+repeats,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_character_continuity_head,test quit,head,0,False,False,14.61,6,0,none,"V1.6 continuity: 113 checks, 0 failures"
+repeats,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_game_sprites_980x685,test quit,980x685,0,False,False,35.56,0,0,none,"V1.4 game sprites: 78 checks, 0 failures"
+repeats,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_learning_and_sprites_1440x900,test quit,1440x900,0,False,False,12.97,4,0,none,"V1.2 interactive checks: 76 checks, 0 failures"
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_3,test quit,1440x900,0,False,False,12.82,0,0,none,"Pass 3: 74 checks, 0 failures."
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_5,test quit,980x685,0,False,False,11.2,0,0,none,"Pass 5: 119 checks, 0 failures"
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_7,test quit,head,0,False,False,6.82,0,0,none,"Pass 7: 87 checks, 0 failures"
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,pass_8,test quit,1440x900,0,False,False,13.18,0,0,none,"Pass 8: 219 checks, 0 failures"
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,photo-1440x900,test quit,1440x900,0,False,False,18.07,0,0,none,"Pass 10: 43 checks, 0 failures"
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,photo-980x685,test quit,980x685,0,False,False,18.59,0,0,none,"Pass 10: 43 checks, 0 failures"
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,photo-head,test quit,head,0,False,False,18.08,0,0,none,"Pass 10: 42 checks, 0 failures"
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v17_anatomy,test quit,980x685,0,False,False,16.52,1,0,none,V17_RESULT passed=65 failed=0
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v181_preparation,test quit,980x685,0,False,False,30.56,7,0,none,PREPARATION_RESULT passed=82 failed=0
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v183_progress,test quit,980x685,0,False,False,6.64,0,0,none,"PROGRESS_RESULT 31 checks, 0 failures"
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,v184_movement,test quit,980x685,0,False,False,39.41,2,0,none,MOVEMENT_RESULT passed=93 failed=0
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_animation_workflows,test quit,1440x900,0,False,False,9.37,0,0,none,"V1.3 animation workflows: 77 checks, 0 failures"
+additional,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,v2_character_continuity,test quit,980x685,0,False,False,15.74,6,0,none,"V1.6 continuity: 121 checks, 0 failures"
+mouse,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,portable,Windows X / cancel then save,980x685,0,False,False,86.64,0,0,none,saved pixel visible after restart
+mouse,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,reopened,Alt+F4,1440x900,0,False,False,14.84,0,0,none,saved pixel visible after restart
+srcwalk,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,source,Alt+F4,980x685,0,False,False,23.49,0,0,none,live 3D view / no edits
+cmdcheck,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,isolated CMD launcher,File via mouse,default,0,False,False,14.18,2,0,none,empty recent list and isolated title
+check9,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg9,test quit,1440x900,3221225477,True,False,8.07,2,0,ERROR: The specified artwork profile could not be opened.,FAILED / see exceptions
+guard,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-history,File menu signal,980x685,0,False,False,3.72,0,0,none,V190 EXIT PASS checks=12 / unsaved result protected and independent pixels saved
+guard,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src-history,File menu signal,980x685,0,False,False,4.85,0,0,none,V190 EXIT PASS checks=12 / unsaved result protected and independent pixels saved
+p9repeat,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg9-0,test quit,1440x900,0,False,False,12.24,0,0,none,"Pass 9: 141 checks, 0 failures"
+p9repeat,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg9-1,test quit,head,0,False,False,3.17,0,0,none,"Pass 9: 117 checks, 0 failures"
+p9repeat,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg9-2,test quit,980x685,0,False,False,5.51,0,0,none,"Pass 9: 130 checks, 0 failures"
+p9repeat,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg9-3,test quit,1440x900,0,False,False,12.22,0,0,none,"Pass 9: 141 checks, 0 failures"
+p9repeat,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src9-0,test quit,1440x900,0,False,False,16.83,0,0,none,"Pass 9: 141 checks, 0 failures"
+p9repeat,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src9-1,test quit,head,1,False,False,6.77,0,0,FAIL: editing an imported project leaves the original file intact,FAILED / see exceptions
+p9repeat,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src9-2,test quit,980x685,0,False,False,9.36,0,0,none,"Pass 9: 130 checks, 0 failures"
+p9repeat,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source,src9-3,test quit,1440x900,0,False,False,18.5,0,0,none,"Pass 9: 141 checks, 0 failures"
+beforelock,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-lock,test quit,head,1,False,False,0.42,0,0,FAIL Saved through a short read / FAIL New revision readable,FAILED / see exceptions
+beforelock,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-lock,test quit,head,1,False,False,0.55,0,0,FAIL Saved through a short read / FAIL New revision readable,FAILED / see exceptions
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,pass_10_980x685,test quit,980x685,0,False,False,20.8,0,0,none,"Pass 10: 38 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_10_head,test quit,head,0,False,False,14.72,0,0,none,"Pass 10: 37 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_1_head,test quit,head,0,False,False,12.0,0,0,none,"Pass 1: 104 checks, 0 failures."
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_2_head,test quit,head,0,False,False,25.69,0,0,none,"Pass 2: 114 checks, 0 failures."
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_3_1440x900,test quit,1440x900,0,False,False,13.34,0,0,none,"Pass 3: 74 checks, 0 failures."
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_3_head,test quit,head,0,False,False,9.71,0,0,none,"Pass 3: 65 checks, 0 failures."
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_4_1440x900,test quit,1440x900,0,False,False,9.06,0,0,none,"Pass 4: 98 checks, 0 failures."
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_4_head,test quit,head,0,False,False,6.58,0,0,none,"Pass 4: 92 checks, 0 failures."
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_4b_head,test quit,head,0,False,False,6.55,2,0,none,"Pass 4B: 13 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_5_1440x900,test quit,1440x900,0,False,False,11.86,0,0,none,"Pass 5: 119 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_5_980x685,test quit,980x685,0,False,False,12.92,0,0,none,"Pass 5: 119 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_5_head,test quit,head,0,False,False,9.21,0,0,none,"Pass 5: 101 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_6_1440x900,test quit,1440x900,0,False,False,23.23,0,0,none,"Pass 6: 251 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_6_980x685,test quit,980x685,0,False,False,22.55,0,0,none,"Pass 6: 251 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_6_head,test quit,head,0,False,False,21.7,0,0,none,"Pass 6: 216 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_7_1440x900,test quit,1440x900,0,False,False,9.04,0,0,none,"Pass 7: 98 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_7_980x685,test quit,980x685,0,False,False,9.13,0,0,none,"Pass 7: 98 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_7_head,test quit,head,0,False,False,7.68,0,0,none,"Pass 7: 87 checks, 0 failures"
+confirmed,1.9.0,overlap e48b3f7c / 29fb65ec,source,pass_8_1440x900,test quit,1440x900,0,False,False,11.6,0,0,none,"Pass 8: 219 checks, 0 failures"
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,pass_8_980x685,test quit,980x685,0,False,False,10.59,0,0,none,"Pass 8: 219 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_8_head,test quit,head,0,False,False,7.91,0,0,none,"Pass 8: 193 checks, 0 failures"
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,pass_9_1440x900,test quit,1440x900,0,False,False,20.99,0,0,none,"Pass 9: 141 checks, 0 failures"
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,pass_9_980x685,test quit,980x685,0,False,False,12.17,0,0,none,"Pass 9: 130 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,pass_9_head,test quit,head,0,False,False,6.23,0,0,none,"Pass 9: 117 checks, 0 failures"
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,v17_anatomy_1440x900,test quit,1440x900,0,False,False,26.07,1,0,none,V17_RESULT passed=66 failed=0
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,v17_anatomy_head,test quit,head,0,False,False,1.88,0,0,none,V17_RESULT passed=17 failed=0
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,v2_animation_workflows_1440x900,test quit,1440x900,0,False,False,8.87,0,0,none,"V1.3 animation workflows: 77 checks, 0 failures"
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,v2_animation_workflows_980x685,test quit,980x685,0,False,False,10.73,0,0,none,"V1.3 animation workflows: 77 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,v2_animation_workflows_head,test quit,head,0,False,False,6.0,0,0,none,"V1.3 animation workflows: 72 checks, 0 failures"
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,v2_character_continuity_1440x900,test quit,1440x900,0,False,False,31.5,6,0,none,"V1.6 continuity: 121 checks, 0 failures"
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,v2_character_continuity_980x685,test quit,980x685,0,False,False,27.1,6,0,none,"V1.6 continuity: 121 checks, 0 failures"
+confirmed,1.9.0,overlap e48b3f7c / 29fb65ec,source,v2_character_continuity_head,test quit,head,0,False,False,11.89,6,0,none,"V1.6 continuity: 113 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,v2_character_production_head,test quit,head,0,False,False,11.6,0,0,none,"V1.5 production: 78 checks, 0 failures"
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,v2_game_sprites_1440x900,test quit,1440x900,0,False,False,41.72,0,0,none,"V1.4 game sprites: 78 checks, 0 failures"
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,v2_game_sprites_980x685,test quit,980x685,0,False,False,47.93,0,0,none,"V1.4 game sprites: 78 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,v2_game_sprites_head,test quit,head,0,False,False,30.84,0,0,none,"V1.4 game sprites: 78 checks, 0 failures"
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,v2_learning_and_sprites_1440x900,test quit,1440x900,0,False,False,14.03,4,0,none,"V1.2 interactive checks: 76 checks, 0 failures"
+confirmed,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,v2_learning_and_sprites_980x685,test quit,980x685,0,False,False,15.31,4,0,none,"V1.2 interactive checks: 76 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,v2_learning_and_sprites_head,test quit,head,0,False,False,9.26,4,0,none,"V1.2 interactive checks: 67 checks, 0 failures"
+confirmed,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,v2_picture_conversion_head,test quit,head,0,False,False,10.25,0,0,none,"V2 conversion: 57 checks, 0 failures"
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-00-startup-1440x900,File menu signal,1440x900,0,False,False,5.92,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-00-startup-980x685,File menu signal,980x685,0,False,False,5.53,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-01-welcome-1440x900,WM notification via test,1440x900,0,False,False,5.74,0,0,none,V190 EXIT PASS checks=2
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-01-welcome-980x685,WM notification via test,980x685,0,False,False,6.7,0,0,none,V190 EXIT PASS checks=2
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-02-workspaces-1440x900,close controller,1440x900,0,False,False,8.62,0,0,none,V190 EXIT PASS checks=24
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-02-workspaces-980x685,close controller,980x685,0,False,False,12.53,0,0,none,V190 EXIT PASS checks=24
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-03-saved-1440x900,File menu signal,1440x900,0,False,False,4.59,0,0,none,V190 EXIT PASS checks=6
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-03-saved-980x685,File menu signal,980x685,0,False,False,5.28,0,0,none,V190 EXIT PASS checks=6
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-04-save-1440x900,WM notification via test,1440x900,0,False,False,4.73,0,0,none,V190 EXIT PASS checks=8
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-04-save-980x685,WM notification via test,980x685,0,False,False,6.18,0,0,none,V190 EXIT PASS checks=8
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-05-discard-1440x900,close controller,1440x900,0,False,False,4.73,0,0,none,V190 EXIT PASS checks=7 / unchanged saved hash
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-05-discard-980x685,close controller,980x685,0,False,False,5.24,0,0,none,V190 EXIT PASS checks=7 / unchanged saved hash
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-06-cancel-1440x900,File menu signal,1440x900,0,False,False,5.43,0,0,none,V190 EXIT PASS checks=12 / original intact then new edit saved
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-06-cancel-980x685,File menu signal,980x685,0,False,False,5.47,0,0,none,V190 EXIT PASS checks=12 / original intact then new edit saved
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-07-recovery-1440x900,WM notification via test,1440x900,0,False,False,5.3,0,0,none,V190 EXIT PASS checks=9 / checkpoint and saved edit
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-07-recovery-980x685,WM notification via test,980x685,0,False,False,5.13,0,0,none,V190 EXIT PASS checks=9 / checkpoint and saved edit
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-08-thumbnail-1440x900,close controller,1440x900,0,False,False,4.92,0,0,none,V190 EXIT PASS checks=7
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-08-thumbnail-980x685,close controller,980x685,0,False,False,6.02,0,0,none,V190 EXIT PASS checks=7
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-09-library-1440x900,File menu signal,1440x900,0,False,False,4.56,0,0,none,V190 EXIT PASS checks=23 / 17 readable indexed files
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-09-library-980x685,File menu signal,980x685,0,False,False,5.83,0,0,none,V190 EXIT PASS checks=23 / 17 readable indexed files
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-10-conversion-1440x900,WM notification via test,1440x900,0,False,False,4.63,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-10-conversion-980x685,WM notification via test,980x685,0,False,False,4.71,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-11-online-1440x900,close controller,1440x900,0,False,False,3.98,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-11-online-980x685,close controller,980x685,0,False,False,5.09,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-12-arrived-1440x900,File menu signal,1440x900,0,False,False,3.85,0,0,none,V190 EXIT PASS checks=6 / simulated PNG and history reopened
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-12-arrived-980x685,File menu signal,980x685,0,False,False,6.19,0,0,none,V190 EXIT PASS checks=6 / simulated PNG and history reopened
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-13-archive-1440x900,WM notification via test,1440x900,0,False,False,4.86,0,0,none,V190 EXIT PASS checks=5 / simulated PNG and history reopened
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-13-archive-980x685,WM notification via test,980x685,0,False,False,5.42,0,0,none,V190 EXIT PASS checks=5 / simulated PNG and history reopened
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-14-installation-1440x900,close controller,1440x900,0,False,False,5.1,0,0,none,V190 EXIT PASS checks=5 / runtime installed
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-14-installation-980x685,close controller,980x685,0,False,False,5.71,0,0,none,V190 EXIT PASS checks=5 / runtime installed
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-15-download-1440x900,File menu signal,1440x900,0,False,False,4.21,0,0,none,V190 EXIT PASS checks=5 / partial transfer gone
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-15-download-980x685,File menu signal,980x685,0,False,False,4.81,0,0,none,V190 EXIT PASS checks=5 / partial transfer gone
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-16-playback-1440x900,WM notification via test,1440x900,0,False,False,4.03,0,0,none,V190 EXIT PASS checks=5
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-16-playback-980x685,WM notification via test,980x685,0,False,False,4.98,0,0,none,V190 EXIT PASS checks=5
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-17-export-1440x900,close controller,1440x900,0,False,False,3.81,0,0,none,V190 EXIT PASS checks=6 / timeline PNG decoded
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-17-export-980x685,close controller,980x685,0,False,False,5.56,0,0,none,V190 EXIT PASS checks=6 / timeline PNG decoded
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-18-practice-1440x900,File menu signal,1440x900,0,False,False,4.27,0,0,none,V190 EXIT PASS checks=6 / exercise saved
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-18-practice-980x685,File menu signal,980x685,0,False,False,6.6,0,0,none,V190 EXIT PASS checks=6 / exercise saved
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-19-guide-1440x900,WM notification via test,1440x900,0,False,False,4.76,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-19-guide-980x685,WM notification via test,980x685,0,False,False,6.37,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-20-fitting-1440x900,close controller,1440x900,0,False,False,4.35,0,0,none,V190 EXIT PASS checks=5
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-20-fitting-980x685,close controller,980x685,0,False,False,5.63,0,0,none,V190 EXIT PASS checks=5
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-21-render-1440x900,File menu signal,1440x900,0,False,False,4.93,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-21-render-980x685,File menu signal,980x685,0,False,False,5.65,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-22-rendered-1440x900,WM notification via test,1440x900,0,False,False,4.36,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-22-rendered-980x685,WM notification via test,980x685,0,False,False,5.69,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-23-capture-1440x900,close controller,1440x900,0,False,False,4.91,0,0,none,V190 EXIT PASS checks=6 / 2D and 3D motion rig and model saved
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-23-capture-980x685,close controller,980x685,0,False,False,7.0,0,0,none,V190 EXIT PASS checks=6 / 2D and 3D motion rig and model saved
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-24-extended-1440x900,File menu signal,1440x900,0,False,False,22.71,0,0,none,V190 EXIT PASS checks=135
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-24-extended-980x685,File menu signal,980x685,0,False,False,39.31,0,0,none,V190 EXIT PASS checks=135
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-25-visit-0-1440x900,WM notification via test,1440x900,0,False,False,7.32,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-25-visit-0-980x685,WM notification via test,980x685,0,False,False,14.98,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-26-visit-9-1440x900,close controller,1440x900,0,False,False,6.27,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable,pkg-26-visit-9-980x685,close controller,980x685,0,False,False,9.28,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-00-startup-1440x900,File menu signal,1440x900,0,False,False,8.07,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-00-startup-980x685,File menu signal,980x685,0,False,False,7.68,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-01-welcome-1440x900,WM notification via test,1440x900,0,False,False,7.41,0,0,none,V190 EXIT PASS checks=2
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-01-welcome-980x685,WM notification via test,980x685,0,False,False,8.29,0,0,none,V190 EXIT PASS checks=2
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-02-workspaces-1440x900,close controller,1440x900,0,False,False,11.02,0,0,none,V190 EXIT PASS checks=24
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-02-workspaces-980x685,close controller,980x685,0,False,False,11.92,0,0,none,V190 EXIT PASS checks=24
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-03-saved-1440x900,File menu signal,1440x900,0,False,False,6.63,0,0,none,V190 EXIT PASS checks=6
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-03-saved-980x685,File menu signal,980x685,0,False,False,7.57,0,0,none,V190 EXIT PASS checks=6
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-04-save-1440x900,WM notification via test,1440x900,0,False,False,7.12,0,0,none,V190 EXIT PASS checks=8
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-04-save-980x685,WM notification via test,980x685,0,False,False,8.07,0,0,none,V190 EXIT PASS checks=8
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-05-discard-1440x900,close controller,1440x900,0,False,False,7.4,0,0,none,V190 EXIT PASS checks=7 / unchanged saved hash
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-05-discard-980x685,close controller,980x685,0,False,False,8.12,0,0,none,V190 EXIT PASS checks=7 / unchanged saved hash
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-06-cancel-1440x900,File menu signal,1440x900,0,False,False,6.67,0,0,none,V190 EXIT PASS checks=12 / original intact then new edit saved
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-06-cancel-980x685,File menu signal,980x685,0,False,False,7.06,0,0,none,V190 EXIT PASS checks=12 / original intact then new edit saved
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-07-recovery-1440x900,WM notification via test,1440x900,0,False,False,6.59,0,0,none,V190 EXIT PASS checks=9 / checkpoint and saved edit
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-07-recovery-980x685,WM notification via test,980x685,0,False,False,7.13,0,0,none,V190 EXIT PASS checks=9 / checkpoint and saved edit
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-08-thumbnail-1440x900,close controller,1440x900,0,False,False,5.8,0,0,none,V190 EXIT PASS checks=7
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-08-thumbnail-980x685,close controller,980x685,0,False,False,8.03,0,0,none,V190 EXIT PASS checks=7
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-09-library-1440x900,File menu signal,1440x900,0,False,False,6.68,0,0,none,V190 EXIT PASS checks=23 / 17 readable indexed files
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-09-library-980x685,File menu signal,980x685,0,False,False,10.41,0,0,none,V190 EXIT PASS checks=23 / 17 readable indexed files
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-10-conversion-1440x900,WM notification via test,1440x900,0,False,False,6.34,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-10-conversion-980x685,WM notification via test,980x685,0,False,False,13.9,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-11-online-1440x900,close controller,1440x900,0,False,False,5.92,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-11-online-980x685,close controller,980x685,0,False,False,14.55,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-12-arrived-1440x900,File menu signal,1440x900,0,False,False,5.8,0,0,none,V190 EXIT PASS checks=6 / simulated PNG and history reopened
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-12-arrived-980x685,File menu signal,980x685,0,False,False,15.05,0,0,none,V190 EXIT PASS checks=6 / simulated PNG and history reopened
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-13-archive-1440x900,WM notification via test,1440x900,0,False,False,5.54,0,0,none,V190 EXIT PASS checks=5 / simulated PNG and history reopened
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-13-archive-980x685,WM notification via test,980x685,0,False,False,12.82,0,0,none,V190 EXIT PASS checks=5 / simulated PNG and history reopened
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-14-installation-1440x900,close controller,1440x900,0,False,False,6.05,0,0,none,V190 EXIT PASS checks=5 / runtime installed
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-14-installation-980x685,close controller,980x685,0,False,False,11.87,0,0,none,V190 EXIT PASS checks=5 / runtime installed
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-15-download-1440x900,File menu signal,1440x900,0,False,False,6.08,0,0,none,V190 EXIT PASS checks=5 / partial transfer gone
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-15-download-980x685,File menu signal,980x685,0,False,False,13.45,1,0,none,V190 EXIT PASS checks=5 / partial transfer gone
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-16-playback-1440x900,WM notification via test,1440x900,0,False,False,5.56,0,0,none,V190 EXIT PASS checks=5
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-16-playback-980x685,WM notification via test,980x685,0,False,False,12.27,0,0,none,V190 EXIT PASS checks=5
+final,1.9.0,e48b3f7c44fb8ed99223eed5d25aab4fa8c53046,source,src-17-export-1440x900,close controller,1440x900,0,False,False,5.86,0,0,none,V190 EXIT PASS checks=6 / timeline PNG decoded
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-17-export-980x685,close controller,980x685,0,False,False,8.78,0,0,none,V190 EXIT PASS checks=6 / timeline PNG decoded
+final,1.9.0,overlap e48b3f7c / 29fb65ec,source,src-18-practice-1440x900,File menu signal,1440x900,0,False,False,6.27,0,0,none,V190 EXIT PASS checks=6 / exercise saved
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-18-practice-980x685,File menu signal,980x685,0,False,False,11.69,0,0,none,V190 EXIT PASS checks=6 / exercise saved
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-19-guide-1440x900,WM notification via test,1440x900,0,False,False,6.31,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-19-guide-980x685,WM notification via test,980x685,0,False,False,10.18,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-20-fitting-1440x900,close controller,1440x900,0,False,False,6.66,0,0,none,V190 EXIT PASS checks=5
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-20-fitting-980x685,close controller,980x685,0,False,False,17.46,0,0,none,V190 EXIT PASS checks=5
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-21-render-1440x900,File menu signal,1440x900,0,False,False,11.28,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-21-render-980x685,File menu signal,980x685,0,False,False,14.53,0,0,none,V190 EXIT PASS checks=4
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-22-rendered-1440x900,WM notification via test,1440x900,0,False,False,8.65,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-22-rendered-980x685,WM notification via test,980x685,0,False,False,12.07,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-23-capture-1440x900,close controller,1440x900,0,False,False,9.84,0,0,none,V190 EXIT PASS checks=6 / 2D and 3D motion rig and model saved
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-23-capture-980x685,close controller,980x685,0,False,False,11.15,0,0,none,V190 EXIT PASS checks=6 / 2D and 3D motion rig and model saved
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-24-extended-1440x900,File menu signal,1440x900,0,False,False,36.37,0,0,none,V190 EXIT PASS checks=135
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-24-extended-980x685,File menu signal,980x685,0,False,False,39.72,0,0,none,V190 EXIT PASS checks=135
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-25-visit-0-1440x900,WM notification via test,1440x900,0,False,False,8.94,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-25-visit-0-980x685,WM notification via test,980x685,0,False,False,7.27,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-26-visit-9-1440x900,close controller,1440x900,0,False,False,6.65,0,0,none,V190 EXIT PASS checks=3
+final,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,src-26-visit-9-980x685,close controller,980x685,0,False,False,6.76,0,0,none,V190 EXIT PASS checks=3
+stableextended,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,seed,test quit,980x685,0,False,False,25.98,2,0,none,"Profile upgrade 1.8.4 · 7 checks, 0 failures."
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,v190-cancel,test quit,head,0,False,False,23.56,5,0,none,CANCEL_MS 4 / LOCAL_RESULT sd15 cpu failures=0
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,v190-closing,test quit,980x685,1,False,False,31.96,5,0,"ERROR: Can't create shader cache folder, no shader caching will happen: user:// / FAIL Isolated launch",FAILED / see exceptions
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-fixtures9,test quit,head,0,False,False,27.73,7,0,8 sandbox known-folder lookups denied,"Pass 9: 126 checks, 0 failures. Godot tracked peak 157.2 MiB."
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-full4b,test quit,head,0,False,False,172.93,19,0,none,"Pass 4B: 27 checks, 0 failures. Godot tracked allocation peak: 155.8 MiB."
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-full5,test quit,head,0,False,False,27.06,8,0,32 sandbox known-folder lookups denied,"Pass 5: 120 checks, 0 failures. Godot tracked allocation peak: 230.8 MiB."
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-full6,test quit,head,0,False,False,35.26,8,0,12 sandbox known-folder lookups denied,"Pass 6: 237 checks, 0 failures. Godot tracked peak 157.3 MiB."
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-full7,test quit,head,0,False,False,24.28,8,0,4 sandbox known-folder lookups denied,"Pass 7: 98 checks, 0 failures. Godot tracked peak 157.4 MiB."
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-full8,test quit,head,0,False,False,25.18,8,0,24 sandbox known-folder lookups denied,"Pass 8: 199 checks, 0 failures. Godot tracked peak 158.3 MiB."
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-full9,test quit,head,1,False,False,24.26,8,0,FAIL: write split sheets for godot / FAIL: include the Godot SpriteFrames reader,FAILED / see exceptions
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-fullacl,test quit,head,1,False,False,5.12,5,0,"ERROR: Condition ""res != ((HRESULT)0x00000000)"" is true. Returning: String() / FAIL: editing an imported project leaves the original file intact",FAILED / see exceptions
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-fullown,test quit,head,0,False,False,5.5,5,0,8 sandbox known-folder lookups denied,"Pass 9: 117 checks, 0 failures. Godot tracked peak 157.2 MiB."
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-fullprobe,test quit,head,1,False,False,5.21,6,0,"ERROR: Condition ""res != ((HRESULT)0x00000000)"" is true. Returning: String() / FAIL: editing an imported project leaves the original file intact",FAILED / see exceptions
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-fullreal,test quit,head,1,False,False,23.97,8,0,"ERROR: Condition ""res != ((HRESULT)0x00000000)"" is true. Returning: String() / FAIL: editing an imported project leaves the original file intact",FAILED / see exceptions
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,v190-native9,test quit,head,1,False,False,26.76,9,0,"FAIL: original version-one artwork still indexes and opens / ERROR: Condition ""res != ((HRESULT)0x00000000)"" is true. Returning: String()",FAILED / see exceptions
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,v190-parts15,test quit,head,0,False,False,38.88,11,0,none,LOCAL_RESULT model=sd15 passed=16 failed=0
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,v190-partsxl,test quit,head,0,False,False,185.45,11,0,none,LOCAL_RESULT model=sdxl passed=16 failed=0
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,v190-probe,test quit,head,1,False,False,26.23,5,0,FAIL Isolated launch,FAILED / see exceptions
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,v190-progress15,test quit,head,0,False,False,44.34,11,0,none,LOCAL_RESULT sd15 vulkan failures=0
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,v190-progressxl,test quit,head,0,False,False,126.67,11,0,none,LOCAL_RESULT sdxl vulkan failures=0
+network isolated,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source copy,v190-retest8,test quit,head,1,False,False,1.0,6,0,ERROR: Cannot open file 'res://studio.tscn'. / ERROR: Failed loading resource: res://studio.tscn.,FAILED / see exceptions
+network isolated,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,v190-shutdown,File menu signal,head,0,False,False,25.25,5,0,none,V190 ready local File checks=2 / V190 EXIT PASS checks=7
+base,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 pass_2.gd,debugged test quit,head,3221225477,True,False,85.37,unmeasured,unmeasured,AV RVA 3b52c11,114 checks before exit
+base,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-0 v183_progress.gd,debugged test quit,head,3221225477,True,False,120.81,unmeasured,unmeasured,FAIL Details fit / AV RVA 2b3ff51,31 checks / Details fit failed
+bis0funcnone,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.40,unmeasured,unmeasured,none,load only / no artwork
+bis10funcrequest_problem,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis11funcstart,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis12funcmake_request,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis13func_upload,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis14func_stability_mask,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis15func_json,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis16funcmultipart,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis17func_process,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis18func_send,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis19func_complete,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis1func_init,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.40,unmeasured,unmeasured,none,load only / no artwork
+bis20functoken_usage,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.40,unmeasured,unmeasured,none,load only / no artwork
+bis21funcvalid_flux_url,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis22func_picture,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis23funcdecode,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis24funccancel,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis25func_finish,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis26func_exit_tree,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis2Art,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.40,unmeasured,unmeasured,none,load only / no artwork
+bis2funcpick_model,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis3Artwork,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.40,unmeasured,unmeasured,none,load only / no artwork
+bis3func_ready,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.40,unmeasured,unmeasured,none,load only / no artwork
+bis4funcconnect_key,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis4MAX_BODY,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.30,unmeasured,unmeasured,none,load only / no artwork
+bis5funcdisconnect_key,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.40,unmeasured,unmeasured,none,load only / no artwork
+bis5SIZES,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.30,unmeasured,unmeasured,none,load only / no artwork
+bis6ASPECTS,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.30,unmeasured,unmeasured,none,load only / no artwork
+bis6funcready_to_create,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis7funcis_simulated,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis8funcrequest_output,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bis9funcallowance_estimate,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.59,unmeasured,unmeasured,none,load only / no artwork
+bisbase,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bisdup,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.49,unmeasured,unmeasured,none,load only / no artwork
+bisget,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bisnoinit,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bisomit1,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bisomit10,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bisomit11,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.60,unmeasured,unmeasured,none,load only / no artwork
+bisomit3,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.48,unmeasured,unmeasured,none,load only / no artwork
+bisomit5,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bisomit6,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bisomit7,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bisomit8,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+bisomit9,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+chain,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 pre.gd,debugged test quit,head,0,False,False,2.85,unmeasured,unmeasured,none,load only / no artwork
+chain,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-1 pre.gd,debugged test quit,head,0,False,False,3.18,unmeasured,unmeasured,none,load only / no artwork
+chain,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-2 pre.gd,debugged test quit,head,0,False,False,2.70,unmeasured,unmeasured,none,load only / no artwork
+chain,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-3 pre.gd,debugged test quit,head,0,False,False,3.09,unmeasured,unmeasured,none,load only / no artwork
+first-artwork,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_artwork.gd,debugged test quit,head,1,False,False,0.33,unmeasured,unmeasured,"SCRIPT ERROR: Parse Error: Cannot find member ""resource_path"" in base ""res://src/artwork.gd"". / ERROR: Failed to load script ""res://build/v190/probe_artwork.gd"" with error ""Parse error"".",invalid probe
+first-assisted_view,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_assisted_view.gd,debugged test quit,head,1,False,False,0.31,unmeasured,unmeasured,"SCRIPT ERROR: Parse Error: Cannot find member ""resource_path"" in base ""res://src/assisted_view.gd"". / ERROR: Failed to load script ""res://build/v190/probe_assisted_view.gd"" with error ""Parse error"".",invalid probe
+first-comfy_image_provider,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_comfy_image_provider.gd,debugged test quit,head,1,False,False,0.34,unmeasured,unmeasured,"SCRIPT ERROR: Parse Error: Cannot find member ""resource_path"" in base ""res://src/comfy_image_provider.gd"". / ERROR: Failed to load script ""res://build/v190/probe_comfy_image_provider.gd"" with error ""Parse error"".",invalid probe
+first-offline_image_provider,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_offline_image_provider.gd,debugged test quit,head,1,False,False,0.41,unmeasured,unmeasured,"SCRIPT ERROR: Parse Error: Cannot find member ""resource_path"" in base ""res://src/offline_image_provider.gd"". / ERROR: Failed to load script ""res://build/v190/probe_offline_image_provider.gd"" with error ""Parse error"".",invalid probe
+first-openai_image_provider,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_openai_image_provider.gd,debugged test quit,head,1,False,False,0.34,unmeasured,unmeasured,"SCRIPT ERROR: Parse Error: Cannot find member ""resource_path"" in base ""res://src/openai_image_provider.gd"". / ERROR: Failed to load script ""res://build/v190/probe_openai_image_provider.gd"" with error ""Parse error"".",invalid probe
+first-preparation_canvas,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_preparation_canvas.gd,debugged test quit,head,1,False,False,0.35,unmeasured,unmeasured,"SCRIPT ERROR: Parse Error: Cannot find member ""resource_path"" in base ""res://src/preparation_canvas.gd"". / ERROR: Failed to load script ""res://build/v190/probe_preparation_canvas.gd"" with error ""Parse error"".",invalid probe
+first-studio,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-0 probe_studio.gd,debugged test quit,head,1,False,False,0.34,unmeasured,unmeasured,"SCRIPT ERROR: Parse Error: Cannot find member ""resource_path"" in base ""res://src/studio.gd"". / ERROR: Failed to load script ""build/v190/probe_studio.gd"" with error ""Parse error"".",invalid probe
+first-studio,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-0 probe_studio.gd,debugged test quit,head,1,False,False,0.33,unmeasured,unmeasured,"SCRIPT ERROR: Parse Error: Cannot find member ""resource_path"" in base ""res://src/studio.gd"". / ERROR: Failed to load script ""build/v190/probe_studio.gd"" with error ""Parse error"".",invalid probe
+first-studio,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-0 probe_studio.gd,debugged test quit,head,1,False,False,0.32,unmeasured,unmeasured,"SCRIPT ERROR: Parse Error: Cannot find member ""resource_path"" in base ""res://src/studio.gd"". / ERROR: Failed to load script ""build/v190/probe_studio.gd"" with error ""Parse error"".",invalid probe
+first-web_image_provider,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_web_image_provider.gd,debugged test quit,head,1,False,False,0.32,unmeasured,unmeasured,"SCRIPT ERROR: Parse Error: Cannot find member ""resource_path"" in base ""res://src/web_image_provider.gd"". / ERROR: Failed to load script ""res://build/v190/probe_web_image_provider.gd"" with error ""Parse error"".",invalid probe
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-0 pre.gd,debugged test quit,head,0,False,False,2.53,unmeasured,unmeasured,none,load only / no artwork
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-1 pre.gd,debugged test quit,head,0,False,False,2.52,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-0 pre.gd,debugged test quit,head,3221225477,True,False,5.16,unmeasured,unmeasured,AV RVA 53d445,load only / no artwork
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-2 pre.gd,debugged test quit,head,0,False,False,2.72,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-1 pre.gd,debugged test quit,head,0,False,False,2.91,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-3 pre.gd,debugged test quit,head,0,False,False,2.53,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-2 pre.gd,debugged test quit,head,0,False,False,2.73,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-4 pre.gd,debugged test quit,head,0,False,False,2.54,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-3 pre.gd,debugged test quit,head,0,False,False,2.72,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-5 pre.gd,debugged test quit,head,0,False,False,2.52,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-4 pre.gd,debugged test quit,head,0,False,False,2.63,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-6 pre.gd,debugged test quit,head,0,False,False,2.83,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-5 pre.gd,debugged test quit,head,0,False,False,3.10,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-7 pre.gd,debugged test quit,head,0,False,False,2.55,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-6 pre.gd,debugged test quit,head,0,False,False,2.63,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-8 pre.gd,debugged test quit,head,0,False,False,2.44,unmeasured,unmeasured,none,load only / no artwork
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-9 pre.gd,debugged test quit,head,0,False,False,2.63,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-7 pre.gd,debugged test quit,head,3221225477,True,False,5.07,unmeasured,unmeasured,AV RVA 53d445,load only / no artwork
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-10 pre.gd,debugged test quit,head,0,False,False,2.60,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-8 pre.gd,debugged test quit,head,0,False,False,2.53,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-11 pre.gd,debugged test quit,head,0,False,False,2.44,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-9 pre.gd,debugged test quit,head,0,False,False,2.72,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-12 pre.gd,debugged test quit,head,0,False,False,2.43,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-10 pre.gd,debugged test quit,head,0,False,False,2.63,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-13 pre.gd,debugged test quit,head,0,False,False,2.52,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-11 pre.gd,debugged test quit,head,0,False,False,2.64,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-14 pre.gd,debugged test quit,head,0,False,False,2.51,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-12 pre.gd,debugged test quit,head,0,False,False,2.63,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-15 pre.gd,debugged test quit,head,0,False,False,2.54,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-13 pre.gd,debugged test quit,head,0,False,False,2.82,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-16 pre.gd,debugged test quit,head,0,False,False,2.65,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-14 pre.gd,debugged test quit,head,0,False,False,2.73,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-17 pre.gd,debugged test quit,head,0,False,False,2.53,unmeasured,unmeasured,none,load only / no artwork
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-15 pre.gd,debugged test quit,head,0,False,False,2.74,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-0 pre.gd,debugged test quit,head,0,False,False,2.76,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-16 pre.gd,debugged test quit,head,0,False,False,2.74,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-1 pre.gd,debugged test quit,head,0,False,False,2.74,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-17 pre.gd,debugged test quit,head,0,False,False,2.64,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-2 pre.gd,debugged test quit,head,0,False,False,2.73,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-3 pre.gd,debugged test quit,head,0,False,False,2.45,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-4 pre.gd,debugged test quit,head,0,False,False,2.36,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-5 pre.gd,debugged test quit,head,0,False,False,2.64,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-6 pre.gd,debugged test quit,head,0,False,False,2.35,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-7 pre.gd,debugged test quit,head,0,False,False,2.53,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-8 pre.gd,debugged test quit,head,0,False,False,2.45,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-9 pre.gd,debugged test quit,head,0,False,False,2.63,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-10 pre.gd,debugged test quit,head,0,False,False,2.73,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-11 pre.gd,debugged test quit,head,0,False,False,2.63,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-12 pre.gd,debugged test quit,head,0,False,False,2.17,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-13 pre.gd,debugged test quit,head,0,False,False,2.36,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-14 pre.gd,debugged test quit,head,0,False,False,2.54,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-15 pre.gd,debugged test quit,head,0,False,False,2.62,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-16 pre.gd,debugged test quit,head,0,False,False,2.63,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+history,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-17 pre.gd,debugged test quit,head,0,False,False,2.64,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+isolate0,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.50,unmeasured,unmeasured,none,load only / no artwork
+isolate1,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate10,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate11,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.41,unmeasured,unmeasured,none,load only / no artwork
+isolate12,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.49,unmeasured,unmeasured,none,load only / no artwork
+isolate13,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.52,unmeasured,unmeasured,none,load only / no artwork
+isolate14,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate15,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate16,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate17,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate18,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate19,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate2,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.40,unmeasured,unmeasured,none,load only / no artwork
+isolate3,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.40,unmeasured,unmeasured,none,load only / no artwork
+isolate4,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate5,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate6,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate7,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate8,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+isolate9,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff / reduced,source,v184-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.39,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-0 pre.gd,debugged test quit,head,0,False,False,2.06,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 pre.gd,debugged test quit,head,0,False,False,3.73,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-1 pre.gd,debugged test quit,head,0,False,False,2.04,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-2 pre.gd,debugged test quit,head,0,False,False,2.04,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-1 pre.gd,debugged test quit,head,0,False,False,3.82,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-3 pre.gd,debugged test quit,head,0,False,False,2.04,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-4 pre.gd,debugged test quit,head,0,False,False,2.05,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-2 pre.gd,debugged test quit,head,0,False,False,3.73,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-5 pre.gd,debugged test quit,head,0,False,False,1.96,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-6 pre.gd,debugged test quit,head,0,False,False,1.95,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-3 pre.gd,debugged test quit,head,0,False,False,3.65,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-7 pre.gd,debugged test quit,head,0,False,False,1.85,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-8 pre.gd,debugged test quit,head,0,False,False,1.86,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-9 pre.gd,debugged test quit,head,0,False,False,2.13,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-4 pre.gd,debugged test quit,head,3221225477,True,False,6.56,unmeasured,unmeasured,AV RVA 53d445,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-10 pre.gd,debugged test quit,head,0,False,False,1.94,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-5 pre.gd,debugged test quit,head,0,False,False,3.63,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-11 pre.gd,debugged test quit,head,3221225477,True,False,4.11,unmeasured,unmeasured,AV RVA 4924f0,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-12 pre.gd,debugged test quit,head,0,False,False,2.04,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-6 pre.gd,debugged test quit,head,0,False,False,3.64,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-13 pre.gd,debugged test quit,head,0,False,False,2.04,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-7 pre.gd,debugged test quit,head,0,False,False,3.63,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-14 pre.gd,debugged test quit,head,0,False,False,1.95,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-8 pre.gd,debugged test quit,head,0,False,False,3.45,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-15 pre.gd,debugged test quit,head,3221225477,True,False,3.80,unmeasured,unmeasured,AV RVA 4924f0,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-16 pre.gd,debugged test quit,head,0,False,False,1.75,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-9 pre.gd,debugged test quit,head,0,False,False,3.36,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-17 pre.gd,debugged test quit,head,0,False,False,1.66,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-10 pre.gd,debugged test quit,head,0,False,False,3.83,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-18 pre.gd,debugged test quit,head,3221225477,True,False,3.80,unmeasured,unmeasured,AV RVA 4924f0,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-11 pre.gd,debugged test quit,head,0,False,False,3.74,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-19 pre.gd,debugged test quit,head,3221225477,True,False,3.75,unmeasured,unmeasured,AV RVA 4924f0,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-20 pre.gd,debugged test quit,head,0,False,False,1.95,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-12 pre.gd,debugged test quit,head,0,False,False,3.73,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-21 pre.gd,debugged test quit,head,0,False,False,1.96,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-22 pre.gd,debugged test quit,head,0,False,False,1.85,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-13 pre.gd,debugged test quit,head,0,False,False,3.60,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-23 pre.gd,debugged test quit,head,0,False,False,1.85,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-24 pre.gd,debugged test quit,head,0,False,False,1.96,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-14 pre.gd,debugged test quit,head,0,False,False,3.65,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-25 pre.gd,debugged test quit,head,0,False,False,1.76,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-15 pre.gd,debugged test quit,head,0,False,False,3.65,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-26 pre.gd,debugged test quit,head,3221225477,True,False,4.02,unmeasured,unmeasured,AV RVA 4924f0,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-27 pre.gd,debugged test quit,head,0,False,False,1.95,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-16 pre.gd,debugged test quit,head,0,False,False,3.84,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-28 pre.gd,debugged test quit,head,0,False,False,2.13,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-29 pre.gd,debugged test quit,head,0,False,False,2.14,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-17 pre.gd,debugged test quit,head,0,False,False,3.93,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-30 pre.gd,debugged test quit,head,0,False,False,2.05,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-31 pre.gd,debugged test quit,head,0,False,False,2.23,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-18 pre.gd,debugged test quit,head,0,False,False,4.02,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-32 pre.gd,debugged test quit,head,0,False,False,1.95,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-19 pre.gd,debugged test quit,head,0,False,False,3.83,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-33 pre.gd,debugged test quit,head,0,False,False,2.04,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-34 pre.gd,debugged test quit,head,0,False,False,2.05,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-20 pre.gd,debugged test quit,head,0,False,False,3.84,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-35 pre.gd,debugged test quit,head,0,False,False,2.06,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-36 pre.gd,debugged test quit,head,0,False,False,1.95,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-21 pre.gd,debugged test quit,head,0,False,False,3.57,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-37 pre.gd,debugged test quit,head,0,False,False,1.66,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-38 pre.gd,debugged test quit,head,0,False,False,1.68,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-22 pre.gd,debugged test quit,head,0,False,False,3.44,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-39 pre.gd,debugged test quit,head,0,False,False,1.84,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-40 pre.gd,debugged test quit,head,0,False,False,1.95,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-23 pre.gd,debugged test quit,head,0,False,False,3.44,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-41 pre.gd,debugged test quit,head,0,False,False,1.77,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-42 pre.gd,debugged test quit,head,0,False,False,1.85,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-24 pre.gd,debugged test quit,head,0,False,False,3.75,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-43 pre.gd,debugged test quit,head,0,False,False,2.15,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-44 pre.gd,debugged test quit,head,0,False,False,1.86,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-25 pre.gd,debugged test quit,head,0,False,False,3.56,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-45 pre.gd,debugged test quit,head,0,False,False,1.94,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-46 pre.gd,debugged test quit,head,0,False,False,2.24,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-26 pre.gd,debugged test quit,head,0,False,False,3.92,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-47 pre.gd,debugged test quit,head,0,False,False,2.05,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-48 pre.gd,debugged test quit,head,0,False,False,2.05,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-27 pre.gd,debugged test quit,head,0,False,False,3.83,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-49 pre.gd,debugged test quit,head,0,False,False,1.76,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-28 pre.gd,debugged test quit,head,0,False,False,3.47,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-50 pre.gd,debugged test quit,head,0,False,False,1.96,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-29 pre.gd,debugged test quit,head,0,False,False,3.53,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-51 pre.gd,debugged test quit,head,3221225477,True,False,3.88,unmeasured,unmeasured,AV RVA 4924f0,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-52 pre.gd,debugged test quit,head,0,False,False,1.95,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-30 pre.gd,debugged test quit,head,0,False,False,3.44,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-53 pre.gd,debugged test quit,head,0,False,False,1.76,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,portable,old-54 pre.gd,debugged test quit,head,0,False,False,2.16,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-31 pre.gd,debugged test quit,head,0,False,False,3.55,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-32 pre.gd,debugged test quit,head,0,False,False,2.70,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-33 pre.gd,debugged test quit,head,0,False,False,2.88,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-34 pre.gd,debugged test quit,head,0,False,False,3.07,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-35 pre.gd,debugged test quit,head,0,False,False,2.70,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-36 pre.gd,debugged test quit,head,0,False,False,2.70,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-37 pre.gd,debugged test quit,head,0,False,False,2.60,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-38 pre.gd,debugged test quit,head,0,False,False,2.51,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-39 pre.gd,debugged test quit,head,0,False,False,2.51,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-40 pre.gd,debugged test quit,head,0,False,False,2.88,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-41 pre.gd,debugged test quit,head,3221225477,True,False,4.59,unmeasured,unmeasured,AV RVA 53d445,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-42 pre.gd,debugged test quit,head,0,False,False,2.69,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-43 pre.gd,debugged test quit,head,0,False,False,2.60,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-44 pre.gd,debugged test quit,head,0,False,False,2.51,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-45 pre.gd,debugged test quit,head,0,False,False,2.59,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-46 pre.gd,debugged test quit,head,0,False,False,2.42,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-47 pre.gd,debugged test quit,head,0,False,False,2.60,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-48 pre.gd,debugged test quit,head,3221225477,True,False,6.08,unmeasured,unmeasured,AV RVA 53d445,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-49 pre.gd,debugged test quit,head,0,False,False,3.55,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-50 pre.gd,debugged test quit,head,0,False,False,3.44,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-51 pre.gd,debugged test quit,head,0,False,False,3.53,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-52 pre.gd,debugged test quit,head,0,False,False,3.36,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-53 pre.gd,debugged test quit,head,0,False,False,3.35,unmeasured,unmeasured,none,load only / no artwork
+parse,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-54 pre.gd,debugged test quit,head,0,False,False,3.72,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-0 pre.gd,debugged test quit,head,0,False,False,3.84,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-1 pre.gd,debugged test quit,head,0,False,False,3.83,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-2 pre.gd,debugged test quit,head,0,False,False,3.64,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-3 pre.gd,debugged test quit,head,0,False,False,3.73,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-4 pre.gd,debugged test quit,head,0,False,False,3.66,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-5 pre.gd,debugged test quit,head,0,False,False,3.72,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-6 pre.gd,debugged test quit,head,0,False,False,3.92,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-7 pre.gd,debugged test quit,head,0,False,False,3.73,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-8 pre.gd,debugged test quit,head,0,False,False,3.73,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-9 pre.gd,debugged test quit,head,0,False,False,3.63,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-10 pre.gd,debugged test quit,head,0,False,False,3.54,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-11 pre.gd,debugged test quit,head,0,False,False,3.74,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-12 pre.gd,debugged test quit,head,0,False,False,3.46,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-13 pre.gd,debugged test quit,head,0,False,False,3.55,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-14 pre.gd,debugged test quit,head,0,False,False,3.93,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-15 pre.gd,debugged test quit,head,0,False,False,3.45,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-16 pre.gd,debugged test quit,head,0,False,False,3.82,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-17 pre.gd,debugged test quit,head,0,False,False,3.46,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-18 pre.gd,debugged test quit,head,0,False,False,3.26,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-19 pre.gd,debugged test quit,head,0,False,False,3.28,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-20 pre.gd,debugged test quit,head,0,False,False,3.55,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-21 pre.gd,debugged test quit,head,0,False,False,3.68,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-22 pre.gd,debugged test quit,head,0,False,False,3.57,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-23 pre.gd,debugged test quit,head,0,False,False,3.47,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-24 pre.gd,debugged test quit,head,0,False,False,3.46,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-25 pre.gd,debugged test quit,head,0,False,False,3.55,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-26 pre.gd,debugged test quit,head,0,False,False,3.09,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-27 pre.gd,debugged test quit,head,0,False,False,3.38,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-28 pre.gd,debugged test quit,head,0,False,False,3.18,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-29 pre.gd,debugged test quit,head,0,False,False,3.27,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-30 pre.gd,debugged test quit,head,0,False,False,2.99,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-31 pre.gd,debugged test quit,head,0,False,False,3.28,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-32 pre.gd,debugged test quit,head,0,False,False,3.56,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-33 pre.gd,debugged test quit,head,0,False,False,3.10,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-34 pre.gd,debugged test quit,head,0,False,False,3.37,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-35 pre.gd,debugged test quit,head,0,False,False,3.34,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-36 pre.gd,debugged test quit,head,0,False,False,3.30,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-37 pre.gd,debugged test quit,head,0,False,False,2.61,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-38 pre.gd,debugged test quit,head,0,False,False,2.41,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-39 pre.gd,debugged test quit,head,0,False,False,2.60,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-40 pre.gd,debugged test quit,head,0,False,False,2.61,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-41 pre.gd,debugged test quit,head,0,False,False,2.60,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-42 pre.gd,debugged test quit,head,0,False,False,2.60,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-43 pre.gd,debugged test quit,head,0,False,False,2.61,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-44 pre.gd,debugged test quit,head,0,False,False,2.51,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-45 pre.gd,debugged test quit,head,0,False,False,2.60,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-46 pre.gd,debugged test quit,head,0,False,False,2.60,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-47 pre.gd,debugged test quit,head,0,False,False,2.60,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-48 pre.gd,debugged test quit,head,0,False,False,2.80,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-49 pre.gd,debugged test quit,head,0,False,False,2.60,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-50 pre.gd,debugged test quit,head,0,False,False,2.61,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-51 pre.gd,debugged test quit,head,0,False,False,3.36,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-52 pre.gd,debugged test quit,head,0,False,False,2.61,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-53 pre.gd,debugged test quit,head,0,False,False,2.69,unmeasured,unmeasured,none,load only / no artwork
+repaired,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-54 pre.gd,debugged test quit,head,0,False,False,2.52,unmeasured,unmeasured,none,load only / no artwork
+repaired2,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-0 pass_2.gd,debugged test quit,head,0,False,False,22.86,unmeasured,unmeasured,none,114 checks before exit
+repaired2,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-1 pass_2.gd,debugged test quit,head,0,False,False,22.11,unmeasured,unmeasured,none,114 checks before exit
+repaired2,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-2 pass_2.gd,debugged test quit,head,0,False,False,21.39,unmeasured,unmeasured,none,114 checks before exit
+repaired2,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-3 pass_2.gd,debugged test quit,head,0,False,False,21.32,unmeasured,unmeasured,none,114 checks before exit
+repaired2,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-4 pass_2.gd,debugged test quit,head,0,False,False,21.23,unmeasured,unmeasured,none,114 checks before exit
+repaired2,1.8.4,2c9da2e9e7ac5b4f3810b3c80b1bcdafe08dd368 / isolated delta,source,src-5 pass_2.gd,debugged test quit,head,0,False,False,20.96,unmeasured,unmeasured,none,114 checks before exit
+second-artwork,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_artwork.gd,debugged test quit,head,0,False,False,0.42,unmeasured,unmeasured,none,load only / no artwork
+second-assisted_view,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_assisted_view.gd,debugged test quit,head,0,False,False,1.05,unmeasured,unmeasured,none,load only / no artwork
+second-comfy_image_provider,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_comfy_image_provider.gd,debugged test quit,head,0,False,False,0.53,unmeasured,unmeasured,none,load only / no artwork
+second-offline_image_provider,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_offline_image_provider.gd,debugged test quit,head,0,False,False,0.61,unmeasured,unmeasured,none,load only / no artwork
+second-openai_image_provider,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_openai_image_provider.gd,debugged test quit,head,0,False,False,0.53,unmeasured,unmeasured,none,load only / no artwork
+second-preparation_canvas,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_preparation_canvas.gd,debugged test quit,head,0,False,False,0.31,unmeasured,unmeasured,none,load only / no artwork
+second-studio,1.6.0,614f50db7aad7284dc39980c977c4d26ef3da802,source,v16-0 probe_studio.gd,debugged test quit,head,0,False,False,2.83,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 8 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+second-studio,1.4.0,76ff5283a61a9009c517505896e53dfb9d912207,source,v14-0 probe_studio.gd,debugged test quit,head,0,False,False,3.19,unmeasured,unmeasured,none,load only / no artwork
+second-studio,1.5.0,868461f9bbd68adc97ff4c36dbb7c35535ee2294,source,v15-0 probe_studio.gd,debugged test quit,head,0,False,False,3.58,unmeasured,unmeasured,WARNING: ObjectDB instances leaked at exit (run with --verbose for details). / ERROR: 7 resources still in use at exit (run with --verbose for details).,load only / no artwork / retained resources
+second-web_image_provider,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 probe_web_image_provider.gd,debugged test quit,head,0,False,False,0.54,unmeasured,unmeasured,none,load only / no artwork
+watches,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-0 pre.gd,debugged test quit,head,0,False,False,24.49,unmeasured,unmeasured,none,load only / no artwork
+watches,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-1 pre.gd,debugged test quit,head,0,False,False,3.08,unmeasured,unmeasured,none,load only / no artwork
+watches,1.8.4,2232bda07c1aecf60b53c90de32bc4f4fdd7ccff,source,src-2 pre.gd,debugged test quit,head,0,False,False,2.91,unmeasured,unmeasured,none,load only / no artwork
+check9,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,baseline,debugged Pass 9,1440x900,3221225477,True,False,unmeasured,unmeasured,unmeasured,ERROR: The specified artwork profile could not be opened.,invalid profile / before test assertions
+check9,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,trace,debugged Pass 9,1440x900,3221225477,True,False,unmeasured,unmeasured,unmeasured,ERROR: The specified artwork profile could not be opened.,invalid profile / before test assertions
+check9,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,pathonly,debugged Pass 9,1440x900,2,False,False,unmeasured,unmeasured,unmeasured,ERROR: The specified artwork profile could not be opened.,invalid profile / before test assertions
+check9,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,portable copy,adapted,debugged Pass 9,1440x900,0,False,False,unmeasured,unmeasured,unmeasured,none,141 checks passed
+control,1.9.0,72418604c20e783413e55c0e3a3e431d1bcb193b,source copy,Pass 9 regular,test quit,head,0,False,False,unmeasured,unmeasured,unmeasured,none,saved imported copy / original hash unchanged / 117 checks
+lockafter,1.9.0,29fb65ec72ba0df0799dc799fb2ecabf8cb83ba3,source,file lock,test quit,head,0,False,False,unmeasured,unmeasured,unmeasured,none,8 checks including preserved bytes

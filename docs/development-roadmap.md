@@ -1,5 +1,7 @@
 ﻿# Development roadmap
 
+The [V1.9.0 stability review](v190-reliability.md) retains the V1.8.4 studio, including 2D and 3D work. The next step is independent owner testing with **Launch isolated testing.cmd**. Further changes need separate authorization.
+
 The ten completed V1 passes established the core workflows. **[V1.8.4](v184-movement-completion.md) is ready for owner testing.** It adds reviewed layer corrections, optional overlap controls and explicit draft safeguards to the [1.8.3 progress controls](v183-progress-completion.md) and [1.8.2 thumbnail browser](v182-file-browser-completion.md). Further refinements depend on that review and separate authorization. [V1.6 character continuity](v2-character-continuity.md) · [V1.7 Anatomy & Pose](v17-anatomy-completion.md) · [V1.8 fitting and gallery](v18-fitting-completion.md)
 
 ## Movement review

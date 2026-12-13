@@ -1,5 +1,15 @@
 # Make your first artwork
 
+## Try the studio with an empty library
+
+Extract the whole Windows ZIP into a new folder. Open **Launch isolated testing.cmd** and look for **Isolated testing 1.9.0** in the title bar. Use this launcher each time you want to return to your test drawings. The normal **Pixel Art Studio.exe** opens your personal profile.
+
+Choose **File → Artwork and app folders** to find the test folder. Copy a picture into its **Artwork** folder to try importing it. Leave the original in its usual place. For existing offline models, see [testing with local copies](windows-install-and-update.md#test-without-changing-your-usual-work).
+
+To finish, close any open panels asking for a decision, then choose **File → Close Pixel Art Studio**. **Save and continue** keeps the edit. **Cancel** takes you back to the same artwork. **Discard changes** gives up unsaved edits. If another program has the file open and it cannot be saved, keep the drawing open and use **Save As** with a different name.
+
+If a picture is still being created online, **Keep waiting** lets the studio receive it. The provider can still charge for a submitted job if you stop waiting. If History cannot save a picture, keep a separate editable copy before dismissing it. For an animation, save the original GIF.
+
 ## Watch an AI request
 
 The bar **just below the studio tabs** follows the request when you go back to drawing. It appears after you start an offline request or approve an online one. Testing a model in **Offline AI** uses the same bar.
