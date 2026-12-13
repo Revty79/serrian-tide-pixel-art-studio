@@ -1265,6 +1265,20 @@ static func write_atomic(file_path: String, writer: Callable) -> Error:
 	file.close()
 	if status == OK:
 		status = DirAccess.rename_absolute(temporary, file_path)
+		# Windows can refuse replacement while a thumbnail is reading the
+		# destination. Retry only the finished file, never the writer or a
+		# provider request. Stop if someone has changed the destination.
+		if status == FAILED and OS.get_name() == "Windows" and FileAccess.file_exists(file_path) and FileAccess.file_exists(temporary):
+			var previous := FileAccess.get_sha256(file_path)
+			for delay in [64, 128]:
+				if previous.is_empty():
+					break
+				OS.delay_msec(delay)
+				if not FileAccess.file_exists(temporary) or not FileAccess.file_exists(file_path) or FileAccess.get_sha256(file_path) != previous:
+					break
+				status = DirAccess.rename_absolute(temporary, file_path)
+				if status != FAILED:
+					break
 	if status != OK:
 		DirAccess.remove_absolute(temporary)
 	return status
