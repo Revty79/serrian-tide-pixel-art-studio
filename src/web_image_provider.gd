@@ -28,16 +28,18 @@ var _estimated_cost := -1
 
 func _init(id := "") -> void:
 	provider_id = id
-	if id.is_empty():
-		return
-	var settings: Array = SERVICES[id]
-	destination = settings[0]
-	provider_title = destination + " · Online"
-	models.assign(settings.slice(1))
-	online = true
-	sizes.assign(SIZES)
-	qualities.assign(["Provider default"])
-	pick_model(0)
+	# ComfyUI supplies its own settings. Keep a single exit from _init.
+	# In Godot 4.5.2 an explicit return here retains this script and its
+	# base until the unsafe script-list walk at shutdown (Godot #117975).
+	if not id.is_empty():
+		var settings: Array = SERVICES[id]
+		destination = settings[0]
+		provider_title = destination + " · Online"
+		models.assign(settings.slice(1))
+		online = true
+		sizes.assign(SIZES)
+		qualities.assign(["Provider default"])
+		pick_model(0)
 
 
 func pick_model(index: int) -> void:
