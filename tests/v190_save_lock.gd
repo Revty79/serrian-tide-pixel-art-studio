@@ -62,4 +62,3 @@ func _initialize() -> void:
 	check(drawing.save_project(path) == OK and Art.load_project(path).has("document"), "Can save once free")
 	print("LOCK_RESULT ", checks, " checks, ", failed, " failures")
 	quit(1 if failed else 0)
-
